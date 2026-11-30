@@ -1,0 +1,95 @@
+import type { LevelDef, Progress } from './types';
+
+const STORAGE_KEY = 'bukvy.progress.v1';
+
+export const DEFAULT_PROGRESS: Progress = {
+  completed: {},
+  settings: {
+    sound: true,
+    classicRules: false,
+  },
+};
+
+function cloneDefault(): Progress {
+  return {
+    completed: {},
+    settings: { ...DEFAULT_PROGRESS.settings },
+  };
+}
+
+export function loadProgress(): Progress {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return cloneDefault();
+    const parsed = JSON.parse(raw) as Partial<Progress> | null;
+    if (!parsed || typeof parsed !== 'object') return cloneDefault();
+
+    const completed: Record<string, number> = {};
+    for (const [id, stars] of Object.entries(parsed.completed ?? {})) {
+      if (typeof stars === 'number' && stars >= 1 && stars <= 3) {
+        completed[id] = Math.round(stars);
+      }
+    }
+
+    return {
+      completed,
+      settings: {
+        sound: parsed.settings?.sound !== false,
+        classicRules: parsed.settings?.classicRules === true,
+      },
+    };
+  } catch {
+    return cloneDefault();
+  }
+}
+
+export function saveProgress(progress: Progress): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  } catch {
+    // Приватный режим или переполнение — игра продолжает работать без сохранения.
+  }
+}
+
+export function resetProgress(): Progress {
+  const progress = cloneDefault();
+  saveProgress(progress);
+  return progress;
+}
+
+export function recordWin(
+  progress: Progress,
+  levelId: string,
+  stars: number,
+): Progress {
+  const previous = progress.completed[levelId] ?? 0;
+  progress.completed[levelId] = Math.max(previous, Math.max(1, Math.min(3, stars)));
+  saveProgress(progress);
+  return progress;
+}
+
+export function isLevelUnlocked(
+  index: number,
+  levels: LevelDef[],
+  progress: Progress,
+): boolean {
+  if (index <= 0) return true;
+  const previous = levels[index - 1];
+  if (!previous) return false;
+  return (progress.completed[previous.id] ?? 0) > 0;
+}
+
+export function firstUnfinishedIndex(
+  levels: LevelDef[],
+  progress: Progress,
+): number {
+  const index = levels.findIndex((level) => !(progress.completed[level.id] > 0));
+  return index === -1 ? Math.max(0, levels.length - 1) : index;
+}
+
+export function totalStars(levels: LevelDef[], progress: Progress): number {
+  return levels.reduce(
+    (sum, level) => sum + (progress.completed[level.id] ?? 0),
+    0,
+  );
+}
