@@ -17,24 +17,27 @@ export const LETTER_NAMES: Record<string, string> = {
   Ъ: 'твёрдый знак', Ы: 'ы', Ь: 'мягкий знак', Э: 'э', Ю: 'ю', Я: 'я',
 };
 
-export type LetterKind = 'vowel' | 'consonant' | 'sign';
+export type LetterKind = 'vowel' | 'consonant' | 'sign' | 'syllable';
 
 const VOWELS = new Set(['А', 'Е', 'Ё', 'И', 'О', 'У', 'Ы', 'Э', 'Ю', 'Я']);
 const SIGNS = new Set(['Ъ', 'Ь']);
 
 export function letterKind(letter: string): LetterKind {
+  if (letter.length > 1) return 'syllable';
   if (VOWELS.has(letter)) return 'vowel';
   if (SIGNS.has(letter)) return 'sign';
   return 'consonant';
 }
 
-/** Акцентный цвет группы: гласные, согласные, знаки. */
+/** Акцентный цвет группы: гласные, согласные, знаки, слоги. */
 export function letterAccent(letter: string): string {
   switch (letterKind(letter)) {
     case 'vowel':
       return '#b23a2e';
     case 'sign':
       return '#a06a1f';
+    case 'syllable':
+      return '#2e6f9e';
     default:
       return '#1f6b4f';
   }

@@ -1,7 +1,7 @@
 import { Sfx } from './core/audio';
 import { Game } from './core/game';
 import { letterAccent } from './core/letters';
-import { LEVELS } from './core/levels';
+import { LEVEL_GROUPS, levelsFor, type Mode } from './core/levels';
 import { LAYOUTS } from './core/layouts';
 import {
   firstUnfinishedIndex,
@@ -12,12 +12,21 @@ import {
   saveProgress,
   totalStars,
 } from './core/storage';
-import type { LevelDef, Progress } from './core/types';
+import type { LevelDef, Progress, Tile } from './core/types';
+import { Voice } from './core/voice';
 import { BoardView } from './ui/board';
 import { icon } from './ui/icons';
 
 type Screen = 'home' | 'levels' | 'game' | 'settings';
-type SoundName = 'select' | 'click' | 'match' | 'blocked' | 'shuffle' | 'win';
+type SoundName =
+  | 'select'
+  | 'click'
+  | 'match'
+  | 'blocked'
+  | 'shuffle'
+  | 'knock'
+  | 'win';
+type SpeechKind = 'letter' | 'syllable' | 'word';
 
 const DECOR_TILES = [
   { letter: 'А', style: 'left:7%;top:16%;--rot:-11deg;--delay:0s' },
@@ -31,11 +40,16 @@ const DECOR_TILES = [
 export class App {
   private progress: Progress;
   private readonly sfx: Sfx;
+  private readonly voice: Voice;
 
   private game: Game | null = null;
   private board: BoardView | null = null;
   private screen: Screen = 'home';
+  private mode: Mode = 'letters';
   private currentLevelIndex = 0;
+
+  private sayResolve: (() => void) | null = null;
+  private sayToken: string | null = null;
 
   private resetArmed = false;
   private resetTimer = 0;
@@ -43,12 +57,19 @@ export class App {
   constructor(private readonly root: HTMLElement) {
     this.progress = loadProgress();
     this.sfx = new Sfx(this.progress.settings.sound);
+    this.voice = new Voice(
+      this.progress.settings.sound && this.progress.settings.voice,
+    );
 
     this.root.addEventListener('click', this.onClick);
     this.root.addEventListener('change', this.onChange);
     window.addEventListener('pointerdown', () => this.sfx.unlock(), { once: true });
 
     this.render();
+  }
+
+  private get levels(): LevelDef[] {
+    return levelsFor(this.mode);
   }
 
   private onClick = (event: MouseEvent): void => {
@@ -59,10 +80,16 @@ export class App {
 
     const action = target.dataset.action;
     switch (action) {
-      case 'play': {
-        this.startLevel(firstUnfinishedIndex(LEVELS, this.progress));
+      case 'play':
+        this.startLevel(this.mode, firstUnfinishedIndex(this.levels, this.progress));
         break;
-      }
+      case 'play-syllables':
+        this.mode = 'syllables';
+        this.startLevel(
+          'syllables',
+          firstUnfinishedIndex(levelsFor('syllables'), this.progress),
+        );
+        break;
       case 'levels':
         this.show('levels');
         break;
@@ -73,10 +100,22 @@ export class App {
       case 'back':
         this.show('home');
         break;
+      case 'set-mode': {
+        const mode = target.dataset.mode as Mode | undefined;
+        if (!mode || !(mode in LEVEL_GROUPS)) return;
+        this.mode = mode;
+        this.currentLevelIndex = firstUnfinishedIndex(
+          levelsFor(mode),
+          this.progress,
+        );
+        this.show('levels');
+        break;
+      }
       case 'start-level': {
         const index = Number(target.dataset.level);
-        if (!Number.isInteger(index) || !LEVELS[index]) return;
-        if (!isLevelUnlocked(index, LEVELS, this.progress)) {
+        const levels = this.levels;
+        if (!Number.isInteger(index) || !levels[index]) return;
+        if (!isLevelUnlocked(index, levels, this.progress)) {
           this.sfx.blocked();
           target.classList.remove('is-shake');
           void target.offsetWidth;
@@ -84,7 +123,7 @@ export class App {
           window.setTimeout(() => target.classList.remove('is-shake'), 460);
           return;
         }
-        this.startLevel(index);
+        this.startLevel(this.mode, index);
         break;
       }
       case 'hint':
@@ -93,12 +132,18 @@ export class App {
       case 'sound':
         this.setSound(!this.progress.settings.sound);
         break;
+      case 'say-done':
+        this.closeSayGate(true);
+        break;
+      case 'say-replay':
+        if (this.sayToken) void this.voice.speakToken(this.sayToken, this.speechKind(this.sayToken));
+        break;
       case 'replay':
-        this.startLevel(this.currentLevelIndex);
+        this.startLevel(this.mode, this.currentLevelIndex);
         break;
       case 'next': {
         const next = this.currentLevelIndex + 1;
-        if (next < LEVELS.length) this.startLevel(next);
+        if (next < this.levels.length) this.startLevel(this.mode, next);
         else this.show('levels');
         break;
       }
@@ -119,8 +164,13 @@ export class App {
       return;
     }
 
-    if (input.dataset.setting === 'classic') {
-      this.progress.settings.classicRules = input.checked;
+    if (input.dataset.setting === 'voice') {
+      this.setVoice(input.checked);
+      return;
+    }
+
+    if (input.dataset.setting === 'askRepeat') {
+      this.progress.settings.askRepeat = input.checked;
       saveProgress(this.progress);
       this.sfx.click();
     }
@@ -131,10 +181,12 @@ export class App {
     this.render();
   }
 
-  private startLevel(index: number): void {
-    const level = LEVELS[index];
+  private startLevel(mode: Mode, index: number): void {
+    const levels = levelsFor(mode);
+    const level = levels[index];
     if (!level) return;
-    if (index > 0 && !isLevelUnlocked(index, LEVELS, this.progress)) return;
+    if (index > 0 && !isLevelUnlocked(index, levels, this.progress)) return;
+    this.mode = mode;
     this.currentLevelIndex = index;
     this.screen = 'game';
     this.render();
@@ -161,13 +213,14 @@ export class App {
   }
 
   private destroyBoard(): void {
+    this.closeSayGate(false);
     this.board?.destroy();
     this.board = null;
     this.game = null;
   }
 
   private renderGame(): void {
-    const level = LEVELS[this.currentLevelIndex];
+    const level = this.levels[this.currentLevelIndex];
     if (!level) {
       this.screen = 'home';
       this.root.innerHTML = this.homeTemplate();
@@ -176,7 +229,7 @@ export class App {
 
     let game: Game;
     try {
-      game = new Game(level, this.progress.settings.classicRules);
+      game = new Game(level);
     } catch (error) {
       console.error('Не удалось собрать поле', error);
       this.screen = 'home';
@@ -192,11 +245,95 @@ export class App {
 
     this.board = new BoardView(boardEl, game, {
       sound: (name) => this.playSound(name),
+      onMatch: (pair) => this.afterMatch(pair),
       onWin: () => this.finishLevel(),
       onProgress: () => this.updateMeter(),
     });
     this.board.mount();
     this.updateMeter();
+  }
+
+  /** После пары: произнести букву/слог и, если включено, попросить повторить. */
+  private async afterMatch(pair: [Tile, Tile]): Promise<void> {
+    const token = pair[0].letter;
+    const kind = this.speechKind(token);
+
+    if (this.progress.settings.askRepeat) {
+      await this.showSayGate(token, kind);
+      return;
+    }
+
+    if (this.progress.settings.voice) {
+      void this.voice.speakToken(token, kind);
+    }
+  }
+
+  private speechKind(token: string): SpeechKind {
+    if (token.length === 1) return 'letter';
+    if (token.length > 2) return 'word';
+    return 'syllable';
+  }
+
+  private showSayGate(token: string, kind: SpeechKind): Promise<void> {
+    this.closeSayGate(false);
+    const screen = this.root.querySelector<HTMLElement>('.game-screen');
+    if (!screen) return Promise.resolve();
+
+    this.sayToken = token;
+    const display = token;
+    const isLong = token.length > 2;
+
+    return new Promise((resolve) => {
+      this.sayResolve = resolve;
+      screen.insertAdjacentHTML(
+        'beforeend',
+        `
+        <div class="say-gate" data-say-gate role="dialog" aria-modal="true" aria-label="Повтори">
+          <div class="say-card">
+            <span class="say-kicker">Повтори</span>
+            <div class="say-token${isLong ? ' is-long' : ''}" style="--accent:${letterAccent(
+              token,
+            )}">${display}</div>
+            <div class="say-actions">
+              <button type="button" class="say-listen" data-action="say-replay" aria-label="Послушать ещё раз" title="Послушать ещё раз">${icon('sound')}</button>
+              <button type="button" class="say-done" data-action="say-done" disabled aria-label="Я сказал" title="Я сказал">${icon('check')}<span>Я сказал</span></button>
+            </div>
+            <p class="say-note">Скажи вслух: ${token}</p>
+          </div>
+        </div>
+        `,
+      );
+
+      const gate = screen.querySelector<HTMLElement>('[data-say-gate]');
+      if (!gate) {
+        resolve();
+        return;
+      }
+
+      const done = gate.querySelector<HTMLButtonElement>('[data-action="say-done"]');
+      const spoken = this.progress.settings.voice
+        ? this.voice.speakToken(token, kind)
+        : Promise.resolve();
+      const minimum = new Promise<void>((r) => window.setTimeout(r, 750));
+
+      void Promise.all([spoken, minimum]).then(() => {
+        if (done && !this.sayToken) return;
+        if (done) {
+          done.disabled = false;
+          done.focus();
+        }
+      });
+    });
+  }
+
+  private closeSayGate(praise = false): void {
+    const resolve = this.sayResolve;
+    const token = this.sayToken;
+    this.sayResolve = null;
+    this.sayToken = null;
+    this.root.querySelector('[data-say-gate]')?.remove();
+    if (praise && token) void this.voice.playPhrase('wellDone');
+    resolve?.();
   }
 
   private finishLevel(): void {
@@ -252,10 +389,10 @@ export class App {
   }
 
   private setSound(enabled: boolean): void {
-    if (this.progress.settings.sound === enabled) return;
     this.progress.settings.sound = enabled;
     saveProgress(this.progress);
     this.sfx.setEnabled(enabled);
+    this.voice.setEnabled(enabled && this.progress.settings.voice);
     if (enabled) this.sfx.click();
 
     this.root
@@ -270,6 +407,19 @@ export class App {
 
     const checkbox = this.root.querySelector<HTMLInputElement>(
       '[data-setting="sound"]',
+    );
+    if (checkbox) checkbox.checked = enabled;
+  }
+
+  private setVoice(enabled: boolean): void {
+    this.progress.settings.voice = enabled;
+    saveProgress(this.progress);
+    this.voice.setEnabled(this.progress.settings.sound && enabled);
+    if (enabled) void this.voice.playPhrase('listen');
+    else this.sfx.click();
+
+    const checkbox = this.root.querySelector<HTMLInputElement>(
+      '[data-setting="voice"]',
     );
     if (checkbox) checkbox.checked = enabled;
   }
@@ -313,6 +463,9 @@ export class App {
       case 'shuffle':
         this.sfx.shuffle();
         break;
+      case 'knock':
+        this.sfx.knock();
+        break;
       case 'win':
         this.sfx.win();
         break;
@@ -332,10 +485,14 @@ export class App {
     const screen = this.root.querySelector<HTMLElement>('.game-screen');
     if (!screen) return;
 
-    const hasNext = this.currentLevelIndex + 1 < LEVELS.length;
+    const hasNext = this.currentLevelIndex + 1 < this.levels.length;
     const nextButton = hasNext
       ? `<button type="button" class="round-btn primary" data-action="next" aria-label="Следующий уровень" title="Дальше">${icon('next')}</button>`
       : `<button type="button" class="round-btn primary" data-action="levels" aria-label="К уровням" title="К уровням">${icon('grid')}</button>`;
+    const text =
+      this.mode === 'letters'
+        ? `Фигура «${level.name}» собрана`
+        : `Уровень «${level.name}» пройден`;
 
     screen.insertAdjacentHTML(
       'beforeend',
@@ -345,7 +502,7 @@ export class App {
           <div class="win-badge">${icon('sparkle')}</div>
           <div class="win-stars">${this.starsMarkup(stars)}</div>
           <h2>Молодец!</h2>
-          <p>Фигура «${level.name}» собрана</p>
+          <p>${text}</p>
           <div class="win-figure" aria-hidden="true">${this.layoutPreview(level)}</div>
           <div class="win-actions">
             <button type="button" class="round-btn" data-action="replay" aria-label="Ещё раз" title="Ещё раз">${icon('replay')}</button>
@@ -408,17 +565,17 @@ export class App {
     const rects = layout.positions
       .map((position) => {
         const opacity = position.z > 0 ? 0.42 : 0.8;
-        return `<rect x="${(position.x - minX + 0.06).toFixed(
+        return `<rect x="${((position.x - minX) * 0.8 + 0.02).toFixed(
           2,
-        )}" y="${(position.y - minY + 0.06 - position.z * 0.08).toFixed(
+        )}" y="${((position.y - minY) * 1 + 0.03 - position.z * 0.08).toFixed(
           2,
-        )}" width="0.88" height="0.88" rx="0.2" fill="currentColor" opacity="${opacity}"/>`;
+        )}" width="0.78" height="0.92" rx="0.18" fill="currentColor" opacity="${opacity}"/>`;
       })
       .join('');
 
-    return `<svg class="layout-preview" viewBox="-0.08 -0.08 ${width + 0.16} ${
-      height + 0.16
-    }" aria-hidden="true">${rects}</svg>`;
+    const viewW = (width - 1) * 0.8 + 0.78 + 0.12;
+    const viewH = (height - 1) * 1 + 0.92 + 0.12;
+    return `<svg class="layout-preview" viewBox="-0.06 -0.06 ${viewW} ${viewH}" aria-hidden="true">${rects}</svg>`;
   }
 
   private homeTemplate(): string {
@@ -450,6 +607,9 @@ export class App {
             <button type="button" class="pill-btn" data-action="levels">
               <span class="pill-icon">${icon('grid')}</span>Уровни
             </button>
+            <button type="button" class="pill-btn" data-action="play-syllables">
+              <span class="pill-icon">${icon('chat')}</span>Слоги
+            </button>
             <button type="button" class="pill-btn" data-action="settings">
               <span class="pill-icon">${icon('gear')}</span>Родителям
             </button>
@@ -461,56 +621,80 @@ export class App {
   }
 
   private levelsTemplate(): string {
-    const total = totalStars(LEVELS, this.progress);
-    const completed = LEVELS.filter(
+    const levels = this.levels;
+    const info = LEVEL_GROUPS[this.mode];
+    const total = totalStars(levels, this.progress);
+    const completed = levels.filter(
       (level) => (this.progress.completed[level.id] ?? 0) > 0,
     ).length;
 
-    const cards = LEVELS.map((level, index) => {
-      const unlocked = isLevelUnlocked(index, LEVELS, this.progress);
-      const stars = this.progress.completed[level.id] ?? 0;
-      const classes = [
-        'level-card',
-        unlocked ? '' : 'is-locked',
-        stars > 0 ? 'is-done' : '',
-      ]
-        .filter(Boolean)
-        .join(' ');
-      const label = `Уровень ${index + 1}, ${level.name}${
-        unlocked ? '' : ', закрыт'
-      }`;
+    const tabs = (['letters', 'syllables'] as Mode[])
+      .map(
+        (mode) => `
+          <button type="button" class="mode-tab ${
+            this.mode === mode ? 'is-active' : ''
+          }" data-action="set-mode" data-mode="${mode}" aria-pressed="${
+            this.mode === mode
+          }">${LEVEL_GROUPS[mode].title}</button>
+        `,
+      )
+      .join('');
 
-      return `
-        <button type="button" class="${classes}" data-action="start-level" data-level="${index}" aria-label="${label}">
-          <span class="level-index">${index + 1}</span>
-          <span class="level-art">${this.layoutPreview(level)}</span>
-          <span class="level-meta">
-            <span class="level-name">${level.name}</span>
-            <span class="level-stars">${this.starsMarkup(stars)}</span>
-          </span>
-          ${
-            unlocked
-              ? stars > 0
-                ? `<span class="level-check">${icon('check')}</span>`
-                : ''
-              : `<span class="level-lock">${icon('lock')}</span>`
-          }
-        </button>
-      `;
-    }).join('');
+    const sectionTitles: Record<number, string> =
+      this.mode === 'letters' ? { 0: 'Первые буквы', 3: 'Сложные фигуры' } : {};
+
+    const cards = levels
+      .map((level, index) => {
+        const unlocked = isLevelUnlocked(index, levels, this.progress);
+        const stars = this.progress.completed[level.id] ?? 0;
+        const classes = [
+          'level-card',
+          unlocked ? '' : 'is-locked',
+          stars > 0 ? 'is-done' : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const label = `Уровень ${index + 1}, ${level.name}${
+          unlocked ? '' : ', закрыт'
+        }`;
+        const header = sectionTitles[index]
+          ? `<div class="level-section">${sectionTitles[index]}</div>`
+          : '';
+
+        return `${header}
+          <button type="button" class="${classes}" data-action="start-level" data-level="${index}" aria-label="${label}">
+            <span class="level-index">${index + 1}</span>
+            <span class="level-art">${this.layoutPreview(level)}</span>
+            <span class="level-meta">
+              <span class="level-name">${level.name}</span>
+              <span class="level-stars">${this.starsMarkup(stars)}</span>
+            </span>
+            ${
+              unlocked
+                ? stars > 0
+                  ? `<span class="level-check">${icon('check')}</span>`
+                  : ''
+                : `<span class="level-lock">${icon('lock')}</span>`
+            }
+          </button>
+        `;
+      })
+      .join('');
 
     return `
       <section class="screen levels-screen">
         <header class="topbar">
           <button type="button" class="icon-btn" data-action="home" aria-label="Назад">${icon('back')}</button>
           <div class="topbar-title">
-            <h2>Выбери фигуру</h2>
-            <span>${completed} из ${LEVELS.length} собрано</span>
+            <h2>${this.mode === 'letters' ? 'Выбери фигуру' : 'Выбери слоги'}</h2>
+            <span>${completed} из ${levels.length} собрано</span>
           </div>
           <div class="star-pill" aria-label="Всего звёзд: ${total}">${icon('star')}<span>${total}</span></div>
         </header>
+        <div class="mode-tabs" role="tablist" aria-label="Режим">${tabs}</div>
+        <p class="mode-subtitle">${info.subtitle}</p>
         <div class="level-grid">${cards}</div>
-        <p class="screen-note">Новые буквы появляются постепенно. С 4-го уровня — заглавные и строчные.</p>
+        <p class="screen-note">Свободные кубики яркие, закрытые — тусклые. Кубик можно взять, только если сверху ничего нет и хотя бы одна длинная сторона свободна.</p>
       </section>
     `;
   }
@@ -530,8 +714,8 @@ export class App {
         <div class="settings-card">
           <label class="setting-row">
             <span class="setting-copy">
-              <strong>Звук</strong>
-              <small>Щелчки, колокольчики и победа</small>
+              <strong>Звук и голос</strong>
+              <small>Щелчки, стук, колокольчики и произношение букв</small>
             </span>
             <span class="switch-wrap">
               <input type="checkbox" data-setting="sound" ${this.progress.settings.sound ? 'checked' : ''}>
@@ -541,19 +725,31 @@ export class App {
 
           <label class="setting-row">
             <span class="setting-copy">
-              <strong>Правила маджонга</strong>
-              <small>Брать только свободные кубики. Для первых игр лучше выключить.</small>
+              <strong>Проговаривать после пары</strong>
+              <small>Игра называет букву или слог, когда пара исчезает</small>
             </span>
             <span class="switch-wrap">
-              <input type="checkbox" data-setting="classic" ${this.progress.settings.classicRules ? 'checked' : ''}>
+              <input type="checkbox" data-setting="voice" ${this.progress.settings.voice ? 'checked' : ''}>
+              <span class="switch" aria-hidden="true"></span>
+            </span>
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-copy">
+              <strong>Просить повторить</strong>
+              <small>Показать большую букву и подождать, пока ребёнок скажет её вслух</small>
+            </span>
+            <span class="switch-wrap">
+              <input type="checkbox" data-setting="askRepeat" ${this.progress.settings.askRepeat ? 'checked' : ''}>
               <span class="switch" aria-hidden="true"></span>
             </span>
           </label>
 
           <div class="howto">
             <h3>Как играть</h3>
-            <p>Ребёнок ищет две одинаковые буквы и нажимает на них. С 4-го уровня одна буква заглавная, другая строчная — это готовит к чтению.</p>
-            <p>Подсказка подсвечивает пару, но не отнимает прогресс. Ошибиться нельзя: игра только подсказывает и хвалит.</p>
+            <p>Кубик можно взять, если сверху на нём ничего не лежит и хотя бы одна длинная (левая или правая) сторона свободна. Свободные кубики яркие, закрытые — тусклые.</p>
+            <p>С 4-го уровня буквы идут парами «заглавная + строчная». В режиме «Слоги» ребёнок читает ОН, УН, МА, ПА и первые слова.</p>
+            <p>Подсказка подсвечивает пару и не отнимает прогресс. Ошибиться нельзя: игра только подсказывает и хвалит.</p>
           </div>
 
           <div class="danger-zone">
@@ -564,8 +760,9 @@ export class App {
 
           <div class="about">
             <h3>Про голос</h3>
-            <p>В следующей версии появится локальное распознавание речи: ребёнок называет букву, игра слушает. Голос не будет уходить в интернет.</p>
-            <p>Сейчас прототип работает полностью офлайн после загрузки. Версия 0.1.</p>
+            <p>Игра использует локальные записи голоса и просит ребёнка повторить букву. Распознавания речи пока нет: игра не проверяет произношение, а даёт время сказать вслух.</p>
+            <p>Аудио не уходит в интернет. Следующий шаг — локальное распознавание речи на устройстве.</p>
+            <p>Версия 0.2 · работает офлайн после установки.</p>
           </div>
         </div>
       </section>
@@ -578,7 +775,7 @@ export class App {
         <header class="hud">
           <button type="button" class="icon-btn" data-action="home" aria-label="Домой">${icon('home')}</button>
           <div class="hud-title">
-            <span class="hud-kicker">Уровень ${this.currentLevelIndex + 1} из ${LEVELS.length}</span>
+            <span class="hud-kicker">${LEVEL_GROUPS[this.mode].title} · уровень ${this.currentLevelIndex + 1} из ${this.levels.length}</span>
             <h2>${level.name}</h2>
           </div>
           <div class="hud-actions">

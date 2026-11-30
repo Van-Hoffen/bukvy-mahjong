@@ -6,7 +6,8 @@ export const DEFAULT_PROGRESS: Progress = {
   completed: {},
   settings: {
     sound: true,
-    classicRules: false,
+    voice: true,
+    askRepeat: true,
   },
 };
 
@@ -35,7 +36,8 @@ export function loadProgress(): Progress {
       completed,
       settings: {
         sound: parsed.settings?.sound !== false,
-        classicRules: parsed.settings?.classicRules === true,
+        voice: parsed.settings?.voice !== false,
+        askRepeat: parsed.settings?.askRepeat !== false,
       },
     };
   } catch {

@@ -112,6 +112,21 @@ export const LAYOUTS: Record<string, LayoutDef> = {
       p(0, 3), p(1, 3), p(4, 3), p(5, 3),
     ],
   },
+
+  tower: {
+    id: 'tower',
+    name: 'Башня',
+    positions: [
+      // основание 4×4
+      ...Array.from({ length: 4 }, (_, row) =>
+        Array.from({ length: 4 }, (_, col) => p(1 + col, 1 + row, 0)),
+      ).flat(),
+      // средний ярус 2×2
+      p(2, 2, 1), p(3, 2, 1), p(2, 3, 1), p(3, 3, 1),
+      // верхний ярус 2×2
+      p(2, 2, 2), p(3, 2, 2), p(2, 3, 2), p(3, 3, 2),
+    ],
+  },
 };
 
 export const LEVEL_LAYOUTS = Object.values(LAYOUTS);

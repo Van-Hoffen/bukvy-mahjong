@@ -41,6 +41,13 @@ export class Sfx {
     ]);
   }
 
+  /** Мягкий деревянный стук при столкновении кубиков. */
+  knock(): void {
+    this.tone(180, 0.12, { type: 'triangle', volume: 0.22 });
+    this.tone(90, 0.17, { type: 'sine', volume: 0.18, delay: 0.012 });
+    this.tone(430, 0.055, { type: 'triangle', volume: 0.08, delay: 0.02 });
+  }
+
   hint(): void {
     this.tone(880, 0.16, { type: 'sine', volume: 0.14 });
     this.tone(1320, 0.12, { type: 'sine', volume: 0.07, delay: 0.08 });

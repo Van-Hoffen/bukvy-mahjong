@@ -1,11 +1,13 @@
 import type { LevelDef } from './types';
 import { LAYOUTS } from './layouts';
 
+export type Mode = 'letters' | 'syllables';
+
 /**
  * Первые уровни — короткие и открытые.
  * Буквы добавляются волнами: старые повторяются, новые появляются по 2.
  */
-export const LEVELS: LevelDef[] = [
+export const LETTER_LEVELS: LevelDef[] = [
   {
     id: 'l1',
     name: 'Солнышко',
@@ -90,10 +92,102 @@ export const LEVELS: LevelDef[] = [
     letters: ['А', 'О', 'М', 'У', 'С', 'Х', 'П', 'К', 'Э', 'Ю', 'Я', 'Т'],
     mixedCase: true,
   },
+  {
+    id: 'l13',
+    name: 'Башня',
+    layoutId: 'tower',
+    letters: ['А', 'О', 'М', 'У', 'С', 'Х', 'П', 'К', 'Б', 'В', 'Г', 'Д'],
+    mixedCase: true,
+  },
 ];
 
+/**
+ * Слоги и первые слова. Токены могут быть длиннее одной буквы;
+ * плитка автоматически уменьшает шрифт.
+ */
+export const SYLLABLE_LEVELS: LevelDef[] = [
+  {
+    id: 's1',
+    name: 'Гласные',
+    layoutId: 'sun',
+    letters: ['А', 'О', 'У', 'И'],
+    mixedCase: false,
+  },
+  {
+    id: 's2',
+    name: 'ОН и УН',
+    layoutId: 'sun',
+    letters: ['ОН', 'УН', 'АН', 'ИН'],
+    mixedCase: false,
+  },
+  {
+    id: 's3',
+    name: 'Слоги с Н',
+    layoutId: 'house',
+    letters: ['ОН', 'УН', 'АН', 'ИН', 'ЭН', 'ЫН'],
+    mixedCase: false,
+  },
+  {
+    id: 's4',
+    name: 'Слоги с М',
+    layoutId: 'house',
+    letters: ['ОМ', 'УМ', 'АМ', 'ИМ', 'ЭМ', 'ЫМ'],
+    mixedCase: false,
+  },
+  {
+    id: 's5',
+    name: 'МА и ПА',
+    layoutId: 'house',
+    letters: ['МА', 'ПА', 'БА', 'ДА', 'НА', 'ТА'],
+    mixedCase: false,
+  },
+  {
+    id: 's6',
+    name: 'НО и НУ',
+    layoutId: 'house',
+    letters: ['НО', 'НУ', 'НИ', 'НЕ', 'НЫ', 'НА'],
+    mixedCase: false,
+  },
+  {
+    id: 's7',
+    name: 'СА и КА',
+    layoutId: 'house',
+    letters: ['СА', 'СО', 'СУ', 'СИ', 'КА', 'КО'],
+    mixedCase: false,
+  },
+  {
+    id: 's8',
+    name: 'Слова',
+    layoutId: 'sun',
+    letters: ['МАМА', 'ПАПА', 'БАБА', 'ДЕДА'],
+    mixedCase: false,
+  },
+];
+
+export const LEVEL_GROUPS: Record<
+  Mode,
+  { title: string; subtitle: string; levels: LevelDef[] }
+> = {
+  letters: {
+    title: 'Буквы',
+    subtitle: '33 буквы и фигуры',
+    levels: LETTER_LEVELS,
+  },
+  syllables: {
+    title: 'Слоги',
+    subtitle: 'ОН, УН, МА, ПА и первые слова',
+    levels: SYLLABLE_LEVELS,
+  },
+};
+
+export const ALL_LEVELS: LevelDef[] = [...LETTER_LEVELS, ...SYLLABLE_LEVELS];
+
+export function levelsFor(mode: Mode): LevelDef[] {
+  return LEVEL_GROUPS[mode].levels;
+}
+
 export function getLevel(id: string): LevelDef | undefined {
-  return LEVELS.find((level) => level.id === id);
+  return ALL_LEVELS.find((level) => level.id === id);
 }
 
 export function layoutFor(level: LevelDef) {

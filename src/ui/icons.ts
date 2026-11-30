@@ -12,7 +12,8 @@ export type IconName =
   | 'next'
   | 'grid'
   | 'check'
-  | 'sparkle';
+  | 'sparkle'
+  | 'chat';
 
 const PATHS: Record<IconName, string> = {
   play: '<path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="none"/>',
@@ -37,6 +38,8 @@ const PATHS: Record<IconName, string> = {
   check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
   sparkle:
     '<path d="M12 2.5c.3 4.8 2.2 6.7 7 7-4.8.3-6.7 2.2-7 7-.3-4.8-2.2-6.7-7-7 4.8-.3 6.7-2.2 7-7z" fill="currentColor" stroke="none"/>',
+  chat:
+    '<path d="M4 5.5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>',
 };
 
 export function icon(name: IconName, className = 'icon'): string {

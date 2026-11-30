@@ -63,6 +63,60 @@ interface Assignment {
 }
 
 /**
+ * Ищет порядок удаления пар, при котором на каждом шаге оба кубика свободны.
+ * Нужен для гарантии решаемости, особенно для высоких башен.
+ */
+function findRemovalSequence(
+  slots: Slot[],
+  rng: () => number,
+): Array<[Slot, Slot]> | null {
+  const indexById = new Map<number, number>(
+    slots.map((slot, index) => [slot.id, index]),
+  );
+  const failed = new Set<number>();
+  const allMask = (1 << slots.length) - 1;
+
+  const search = (mask: number): Array<[Slot, Slot]> | null => {
+    if (mask === 0) return [];
+    if (failed.has(mask)) return null;
+
+    const remaining = slots.filter((_, index) => mask & (1 << index));
+    const free = remaining.filter((slot) => isSlotFree(slot, remaining));
+    if (free.length < 2) {
+      failed.add(mask);
+      return null;
+    }
+
+    const candidates: Array<[Slot, Slot]> = [];
+    for (let i = 0; i < free.length; i += 1) {
+      for (let j = i + 1; j < free.length; j += 1) {
+        candidates.push([free[i], free[j]]);
+      }
+    }
+
+    // Сначала пробуем пары с самым «первым» свободным кубиком, затем остальные.
+    const priority = candidates.filter(([a]) => a.id === free[0].id);
+    const rest = shuffle(
+      candidates.filter(([a]) => a.id !== free[0].id),
+      rng,
+    );
+    for (const [a, b] of [...shuffle(priority, rng), ...rest]) {
+      const nextMask =
+        mask &
+        ~(1 << (indexById.get(a.id) ?? 0)) &
+        ~(1 << (indexById.get(b.id) ?? 0));
+      const tail = search(nextMask);
+      if (tail) return [[a, b], ...tail];
+    }
+
+    failed.add(mask);
+    return null;
+  };
+
+  return search(allMask);
+}
+
+/**
  * Собирает пары «обратным ходом»: на каждом шаге берём два свободных
  * кубика и назначаем им букву. Такой порядок гарантированно решаем.
  */
@@ -78,22 +132,18 @@ function assignPairs(
     );
   }
 
-  let remaining = [...slots];
+  const sequence = findRemovalSequence(slots, rng);
+  if (!sequence) {
+    throw new Error('Не удалось найти решаемый порядок для раскладки');
+  }
+
+  const shuffledLetters = shuffle(letters, rng);
   const pairs: Pair[] = [];
   const cases = new Map<number, FaceCase>();
 
-  for (const letter of letters) {
-    const free = remaining.filter((slot) => isSlotFree(slot, remaining));
-    if (free.length < 2) {
-      throw new Error(
-        `Раскладка зашла в тупик: осталось ${remaining.length} кубиков, свободных ${free.length}`,
-      );
-    }
-
-    const a = randomOf(free, rng);
-    const b = randomOf(free.filter((slot) => slot.id !== a.id), rng);
-
-    remaining = remaining.filter((slot) => slot.id !== a.id && slot.id !== b.id);
+  for (let index = 0; index < sequence.length; index += 1) {
+    const [a, b] = sequence[index];
+    const letter = shuffledLetters[index];
     pairs.push({ letter, a: a.id, b: b.id });
 
     if (mixedCase) {
@@ -135,8 +185,8 @@ export function createBoard(
   return { tiles, solution: pairs };
 }
 
-/** Все доступные сейчас пары (для подсказки и проверки тупика). */
-export function availablePairs(tiles: Tile[], blocking: boolean): Array<[Tile, Tile]> {
+/** Все доступные сейчас пары: оба кубика должны быть свободны. */
+export function availablePairs(tiles: Tile[]): Array<[Tile, Tile]> {
   const active = tiles.filter((tile) => !tile.removed);
   const groups = new Map<string, Tile[]>();
 
@@ -148,9 +198,7 @@ export function availablePairs(tiles: Tile[], blocking: boolean): Array<[Tile, T
 
   const result: Array<[Tile, Tile]> = [];
   for (const list of groups.values()) {
-    const candidates = blocking
-      ? list.filter((tile) => isTileFree(tile, tiles))
-      : list;
+    const candidates = list.filter((tile) => isTileFree(tile, tiles));
     if (candidates.length >= 2) {
       result.push([candidates[0], candidates[1]]);
     }
@@ -160,10 +208,9 @@ export function availablePairs(tiles: Tile[], blocking: boolean): Array<[Tile, T
 
 export function hintPair(
   tiles: Tile[],
-  blocking: boolean,
   rng: () => number = Math.random,
 ): [Tile, Tile] | null {
-  const pairs = availablePairs(tiles, blocking);
+  const pairs = availablePairs(tiles);
   return pairs.length > 0 ? randomOf(pairs, rng) : null;
 }
 

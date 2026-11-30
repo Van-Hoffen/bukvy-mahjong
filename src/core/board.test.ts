@@ -7,7 +7,7 @@ import {
   reshuffleRemaining,
 } from './board';
 import { Game } from './game';
-import { LEVELS } from './levels';
+import { ALL_LEVELS, LETTER_LEVELS, SYLLABLE_LEVELS } from './levels';
 import { LAYOUTS } from './layouts';
 import type { Slot, Tile } from './types';
 
@@ -42,7 +42,7 @@ const tile = (
 
 describe('раскладки', () => {
   it('у всех уровней чётное число кубиков и хватает букв', () => {
-    for (const level of LEVELS) {
+    for (const level of ALL_LEVELS) {
       const layout = LAYOUTS[level.layoutId];
       expect(layout).toBeDefined();
       expect(layout.positions.length % 2).toBe(0);
@@ -83,7 +83,7 @@ describe('правило свободного кубика', () => {
 
 describe('генерация поля', () => {
   it('каждый уровень собирается и решается по записанному порядку', () => {
-    for (const level of LEVELS) {
+    for (const level of ALL_LEVELS) {
       for (let seed = 1; seed <= 12; seed += 1) {
         const board = createBoard(level, mulberry32(seed));
         expect(board.tiles).toHaveLength(level.letters.length * 2);
@@ -122,7 +122,7 @@ describe('генерация поля', () => {
   });
 
   it('в смешанном режиме в каждой паре одна заглавная и одна строчная', () => {
-    const level = LEVELS.find((item) => item.mixedCase);
+    const level = ALL_LEVELS.find((item) => item.mixedCase);
     expect(level).toBeDefined();
     if (!level) return;
 
@@ -136,7 +136,7 @@ describe('генерация поля', () => {
 });
 
 describe('доступные пары', () => {
-  it('простой режим видит пару даже под верхним слоем', () => {
+  it('пара под верхним слоем недоступна', () => {
     const tiles: Tile[] = [
       tile(0, 0, 0, 'А', 0),
       tile(1, 2, 0, 'А', 0),
@@ -144,25 +144,24 @@ describe('доступные пары', () => {
       tile(3, 2, 0, 'Б', 1),
     ];
 
-    const simple = availablePairs(tiles, false).map((pair) => pair[0].letter);
-    expect(simple.sort()).toEqual(['А', 'Б']);
-
-    const classic = availablePairs(tiles, true).map((pair) => pair[0].letter);
-    expect(classic).toEqual(['Б']);
+    const pairs = availablePairs(tiles).map((pair) => pair[0].letter);
+    expect(pairs).toEqual(['Б']);
   });
 });
 
 describe('перемешивание', () => {
   it('сохраняет состав букв и оставляет ходы', () => {
-    const level = LEVELS.find((item) => item.mixedCase && item.letters.length >= 6);
+    const level = ALL_LEVELS.find(
+      (item) => item.mixedCase && item.letters.length >= 6,
+    );
     expect(level).toBeDefined();
     if (!level) return;
 
-    const game = new Game(level, true, mulberry32(3));
+    const game = new Game(level, mulberry32(3));
 
     // Убираем несколько пар, чтобы осталось поле для перемешивания.
     for (let index = 0; index < 3; index += 1) {
-      const pair = availablePairs(game.tiles, true)[0];
+      const pair = availablePairs(game.tiles)[0];
       if (!pair) break;
       pair[0].removed = true;
       pair[1].removed = true;
@@ -194,15 +193,16 @@ describe('перемешивание', () => {
       countsAfter.set(item.letter, (countsAfter.get(item.letter) ?? 0) + 1);
     }
     expect(countsAfter).toEqual(countsBefore);
-    expect(availablePairs(game.tiles, true).length).toBeGreaterThan(0);
+    expect(availablePairs(game.tiles).length).toBeGreaterThan(0);
   });
 });
 
 describe('игровой цикл', () => {
-  it('одинаковые буквы соединяются в пару', () => {
-    const game = new Game(LEVELS[0], false, mulberry32(1));
-    const pair = game.tiles.filter((item) => item.letter === 'А');
-    expect(pair).toHaveLength(2);
+  it('свободная пара соединяется', () => {
+    const game = new Game(LETTER_LEVELS[0], mulberry32(1));
+    const pair = availablePairs(game.tiles)[0];
+    expect(pair).toBeDefined();
+    if (!pair) return;
 
     const first = game.select(pair[0].id);
     expect(first.type).toBe('select');
@@ -212,10 +212,31 @@ describe('игровой цикл', () => {
     expect(pair[1].removed).toBe(true);
   });
 
+  it('слоги соединяются как целые токены', () => {
+    const game = new Game(SYLLABLE_LEVELS[1], mulberry32(11));
+    const pair = availablePairs(game.tiles)[0];
+    expect(pair).toBeDefined();
+    if (!pair) return;
+    expect(pair[0].letter.length).toBeGreaterThan(1);
+    expect(pair[0].letter).toBe(pair[1].letter);
+
+    expect(game.select(pair[0].id).type).toBe('select');
+    expect(game.select(pair[1].id).type).toBe('match');
+  });
+
+  it('закрытый кубик нельзя выбрать', () => {
+    const game = new Game(LETTER_LEVELS[0], mulberry32(6));
+    const blocked = game.tiles.find((item) => !isTileFree(item, game.tiles));
+    expect(blocked).toBeDefined();
+    if (!blocked) return;
+    expect(game.select(blocked.id).type).toBe('blocked');
+  });
+
   it('разные буквы не ошибка, а переключение выбора', () => {
-    const game = new Game(LEVELS[0], false, mulberry32(2));
-    const a = game.tiles.find((item) => item.letter === 'А');
-    const o = game.tiles.find((item) => item.letter === 'О');
+    const game = new Game(LETTER_LEVELS[0], mulberry32(2));
+    const free = game.tiles.filter((item) => isTileFree(item, game.tiles));
+    const a = free[0];
+    const o = free.find((item) => item.letter !== a?.letter);
     expect(a).toBeDefined();
     expect(o).toBeDefined();
     if (!a || !o) return;
@@ -227,7 +248,7 @@ describe('игровой цикл', () => {
   });
 
   it('подсказка уменьшает максимум звёзд', () => {
-    const game = new Game(LEVELS[0], false, mulberry32(4));
+    const game = new Game(LETTER_LEVELS[0], mulberry32(4));
     const hint = game.hint();
     expect(hint.ids).not.toBeNull();
     expect(game.hintsUsed).toBe(1);
@@ -235,11 +256,15 @@ describe('игровой цикл', () => {
   });
 
   it('поле можно пройти до победы', () => {
-    const game = new Game(LEVELS[0], false, mulberry32(5));
-    while (game.status === 'playing') {
-      const pair = availablePairs(game.tiles, false)[0];
-      expect(pair).toBeDefined();
-      if (!pair) break;
+    const game = new Game(LETTER_LEVELS[0], mulberry32(5));
+    let guard = 0;
+    while (game.status === 'playing' && guard < 100) {
+      guard += 1;
+      const pair = availablePairs(game.tiles)[0];
+      if (!pair) {
+        expect(game.ensurePlayable()).toBe(true);
+        continue;
+      }
       game.select(pair[0].id);
       const result = game.select(pair[1].id);
       expect(result.type).toBe('match');

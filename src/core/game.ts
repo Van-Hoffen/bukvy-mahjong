@@ -14,7 +14,6 @@ export interface HintResult {
 
 export class Game {
   readonly level: LevelDef;
-  readonly blocking: boolean;
   readonly tiles: Tile[];
 
   selectedId: number | null = null;
@@ -24,9 +23,8 @@ export class Game {
 
   private readonly rng: () => number;
 
-  constructor(level: LevelDef, blocking: boolean, rng: () => number = Math.random) {
+  constructor(level: LevelDef, rng: () => number = Math.random) {
     this.level = level;
-    this.blocking = blocking;
     this.rng = rng;
     this.tiles = createBoard(level, rng).tiles;
   }
@@ -49,7 +47,7 @@ export class Game {
     const tile = this.tiles.find((item) => item.id === id && !item.removed);
     if (!tile) return { type: 'ignored' };
 
-    if (this.blocking && !isTileFree(tile, this.tiles)) {
+    if (!isTileFree(tile, this.tiles)) {
       return { type: 'blocked', tile };
     }
 
@@ -86,18 +84,17 @@ export class Game {
 
   hint(): HintResult {
     const reshuffled = this.ensurePlayable();
-    const pair = hintPair(this.tiles, this.blocking, this.rng);
+    const pair = hintPair(this.tiles, this.rng);
     if (!pair) return { ids: null, reshuffled };
     this.hintsUsed += 1;
     return { ids: [pair[0].id, pair[1].id], reshuffled };
   }
 
-  /** Если по классическим правилам ходов нет — перемешиваем. */
+  /** Если свободных пар не осталось — перемешиваем. */
   ensurePlayable(): boolean {
     if (this.status === 'won') return false;
-    if (!this.blocking) return false;
     if (this.activeTiles.length === 0) return false;
-    if (availablePairs(this.tiles, true).length > 0) return false;
+    if (availablePairs(this.tiles).length > 0) return false;
 
     const ok = reshuffleRemaining(this.tiles, this.level.mixedCase, this.rng);
     if (ok) {

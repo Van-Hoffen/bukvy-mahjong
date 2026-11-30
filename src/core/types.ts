@@ -61,6 +61,9 @@ export interface Progress {
   completed: Record<string, number>;
   settings: {
     sound: boolean;
-    classicRules: boolean;
+    /** Проговаривать букву/слог после собранной пары. */
+    voice: boolean;
+    /** Показывать карточку «Повтори» и ждать подтверждения. */
+    askRepeat: boolean;
   };
 }
