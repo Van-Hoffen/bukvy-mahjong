@@ -1,7 +1,9 @@
 # HANDOFF — Буквы
 
 **Точка возврата:** 2026-11-30, M1 (играбельный прототип без голоса).  
-**Каталог:** `/home/pmb/mahjong-project`
+**Каталог:** `/home/pmb/mahjong-project`  
+**Живая версия:** https://van-hoffen.github.io/bukvy-mahjong/  
+**Репозиторий:** https://github.com/Van-Hoffen/bukvy-mahjong
 
 ## Что сделано
 

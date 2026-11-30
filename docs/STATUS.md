@@ -28,6 +28,10 @@
   - после `context.setOffline(true)` главный экран открывается из кэша;
   - ошибок консоли нет.
 - Скриншоты: `docs/screens/`.
+- **Опубликовано:** https://van-hoffen.github.io/bukvy-mahjong/
+  (GitHub Pages, ветка `gh-pages`, деплой из Actions).
+  Проверено: главный экран, manifest, service worker, офлайн-режим, 0 ошибок
+  консоли.
 
 ## Не готово
 

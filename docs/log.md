@@ -12,6 +12,8 @@
 - PWA: manifest, иконки, service worker, `autoUpdate`; проверен офлайн-режим.
 - Проверки: `npm test` 13/13, `npm run build`, Playwright smoke + offline.
 - Подготовлена документация: README, STATUS, voice plan, HANDOFF.
+- Опубликовано на GitHub Pages: https://van-hoffen.github.io/bukvy-mahjong/
+  (репозиторий `Van-Hoffen/bukvy-mahjong`, деплой в ветку `gh-pages`).
 
 ### Команды
 
