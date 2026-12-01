@@ -655,16 +655,16 @@ export class App {
         const registrations = (
           await navigator.serviceWorker.getRegistrations()
         ).filter((registration) => registration.scope.includes(basePath));
-        await Promise.allSettled(
-          registrations.map((registration) => registration.update()),
-        );
+
         for (const registration of registrations) {
-          registration.waiting?.postMessage({ type: 'SKIP_WAITING' });
+          try {
+            void registration.update().catch(() => {});
+            registration.waiting?.postMessage({ type: 'SKIP_WAITING' });
+            void registration.unregister().catch(() => {});
+          } catch {
+            // Продолжаем: главное — сбросить кэш и перезагрузиться.
+          }
         }
-        await new Promise((resolve) => window.setTimeout(resolve, 350));
-        await Promise.allSettled(
-          registrations.map((registration) => registration.unregister()),
-        );
       }
 
       if ('caches' in window) {
@@ -674,16 +674,12 @@ export class App {
         await Promise.allSettled(keys.map((key) => caches.delete(key)));
       }
 
-      try {
-        await fetch(new URL('./index.html', location.href), {
-          cache: 'no-store',
-        });
-      } catch {
-        // Если index.html не отдался — всё равно пробуем перезагрузиться.
-      }
-
       const url = new URL('./', location.href);
       url.searchParams.set('v', String(Date.now()));
+      window.setTimeout(() => {
+        // Если replace по какой-то причине не сработал.
+        if (document.visibilityState !== 'hidden') location.reload();
+      }, 1800);
       location.replace(url.toString());
     } catch {
       location.reload();
