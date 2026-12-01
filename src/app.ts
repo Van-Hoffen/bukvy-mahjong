@@ -14,7 +14,7 @@ import {
 } from './core/storage';
 import type { LevelDef, Progress, Tile } from './core/types';
 import { Voice } from './core/voice';
-import { wordHint, type WordHint } from './core/words';
+import { pickWordHint, type WordHint } from './core/words';
 import { BoardView } from './ui/board';
 import { icon } from './ui/icons';
 
@@ -30,7 +30,9 @@ type SoundName =
   | 'win';
 type SpeechKind = 'letter' | 'syllable' | 'word';
 
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.0';
+
+const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
 const DECOR_TILES = [
   { letter: 'А', style: 'left:7%;top:16%;--rot:-11deg;--delay:0s' },
@@ -49,14 +51,21 @@ export class App {
   private game: Game | null = null;
   private board: BoardView | null = null;
   private screen: Screen = 'home';
-  private mode: Mode = 'letters';
+  private mode: Mode = 'reading';
   private currentLevelIndex = 0;
 
   private sayResolve: (() => void) | null = null;
   private sayToken: string | null = null;
+  private sayHint: WordHint | null = null;
 
   private resetArmed = false;
   private resetTimer = 0;
+
+  private miniTimer = 0;
+  private miniTarget = 'А';
+  private miniCollected = 0;
+  private miniDone = false;
+  private pendingWin: { level: LevelDef; stars: number } | null = null;
 
   private mediaRecorder: MediaRecorder | null = null;
   private recordStream: MediaStream | null = null;
@@ -95,11 +104,11 @@ export class App {
       case 'play':
         this.startLevel(this.mode, firstUnfinishedIndex(this.levels, this.progress));
         break;
-      case 'play-syllables':
-        this.mode = 'syllables';
+      case 'play-reading':
+        this.mode = 'reading';
         this.startLevel(
-          'syllables',
-          firstUnfinishedIndex(levelsFor('syllables'), this.progress),
+          'reading',
+          firstUnfinishedIndex(levelsFor('reading'), this.progress),
         );
         break;
       case 'levels':
@@ -155,14 +164,14 @@ export class App {
           void this.voice.speakSequence(
             this.sayToken,
             this.speechKind(this.sayToken),
-            wordHint(this.sayToken),
+            this.sayHint ?? pickWordHint(this.sayToken),
           );
         }
         break;
       case 'voice-preview': {
         const token = target.dataset.token ?? 'А';
         const kind = (target.dataset.kind as SpeechKind | undefined) ?? 'letter';
-        void this.voice.speakSequence(token, kind, wordHint(token));
+        void this.voice.speakSequence(token, kind, pickWordHint(token));
         break;
       }
       case 'praise-preview':
@@ -193,6 +202,12 @@ export class App {
         break;
       case 'force-update':
         void this.forceUpdate();
+        break;
+      case 'mini-pop':
+        this.handleMiniPop(target);
+        break;
+      case 'mini-done':
+        this.closeMiniGame();
         break;
       case 'replay':
         this.startLevel(this.mode, this.currentLevelIndex);
@@ -302,6 +317,7 @@ export class App {
 
   private destroyBoard(): void {
     this.closeSayGate(false);
+    this.clearMiniGame();
     this.board?.destroy();
     this.board = null;
     this.game = null;
@@ -346,7 +362,7 @@ export class App {
   private async afterMatch(pair: [Tile, Tile]): Promise<void> {
     const token = pair[0].letter;
     const kind = this.speechKind(token);
-    const hint = wordHint(token);
+    const hint = pickWordHint(token);
 
     if (this.progress.settings.askRepeat) {
       await this.showSayGate(token, kind, hint);
@@ -386,11 +402,21 @@ export class App {
     if (!screen) return Promise.resolve();
 
     this.sayToken = token;
+    this.sayHint = hint ?? null;
     const display = token;
-    const isLong = token.length > 2;
-    const wordBlock = hint
-      ? `<div class="say-word">${this.wordMarkup(hint)}</div>`
-      : '';
+    const isWordToken = token.length >= 3 && Boolean(hint);
+    const wordBlock =
+      hint && !isWordToken
+        ? `<div class="say-word">${this.wordMarkup(hint)}</div>`
+        : '';
+    const bigBlock = isWordToken && hint
+      ? `<div class="say-token is-word">${this.wordMarkup(hint)}</div>`
+      : `<div class="say-token${token.length > 2 ? ' is-long' : ''}" style="--accent:${letterAccent(
+          token,
+        )}">${display}</div>`;
+    const note = isWordToken && hint
+      ? `Скажи: ${hint.word}`
+      : `Скажи: ${token}${hint ? ` — ${hint.word}` : ''}`;
 
     return new Promise((resolve) => {
       this.sayResolve = resolve;
@@ -400,13 +426,13 @@ export class App {
         <div class="say-gate" data-say-gate role="dialog" aria-modal="true" aria-label="Повтори">
           <div class="say-card" style="--accent:${letterAccent(token)}">
             <span class="say-kicker">Повтори</span>
-            <div class="say-token${isLong ? ' is-long' : ''}">${display}</div>
+            ${bigBlock}
             ${wordBlock}
             <div class="say-actions">
               <button type="button" class="say-listen" data-action="say-replay" aria-label="Послушать ещё раз" title="Послушать ещё раз">${icon('sound')}</button>
               <button type="button" class="say-done" data-action="say-done" disabled aria-label="Я сказал" title="Я сказал">${icon('check')}<span>Я сказал</span></button>
             </div>
-            <p class="say-note">Скажи: ${token}${hint ? ` — ${hint.word}` : ''}</p>
+            <p class="say-note">${note}</p>
           </div>
         </div>
         `,
@@ -449,6 +475,7 @@ export class App {
     const resolve = this.sayResolve;
     this.sayResolve = null;
     this.sayToken = null;
+    this.sayHint = null;
     this.root.querySelector('[data-say-gate]')?.remove();
     if (praise) {
       void this.voice.playPraise(
@@ -462,6 +489,7 @@ export class App {
   private finishLevel(): void {
     if (!this.game) return;
     if (this.root.querySelector('[data-overlay]')) return;
+    if (this.root.querySelector('[data-mini]')) return;
 
     const stars = this.game.stars();
     const level = this.game.level;
@@ -471,7 +499,118 @@ export class App {
       this.progress.settings.praiseText,
       this.progress.settings.praiseAudio,
     );
-    this.showWinOverlay(level, stars);
+
+    if (this.mode === 'reading' && (this.currentLevelIndex + 1) % 5 === 0) {
+      this.showMiniGame(level, stars);
+    } else {
+      this.showWinOverlay(level, stars);
+    }
+  }
+
+  private showMiniGame(level: LevelDef, stars: number): void {
+    const screen = this.root.querySelector<HTMLElement>('.game-screen');
+    if (!screen) {
+      this.showWinOverlay(level, stars);
+      return;
+    }
+
+    this.pendingWin = { level, stars };
+    this.miniCollected = 0;
+    this.miniDone = false;
+
+    const pool = level.letters
+      .map((token) => token[0]?.toUpperCase())
+      .filter((letter): letter is string => Boolean(letter));
+    this.miniTarget =
+      pool[Math.floor(Math.random() * pool.length)] ??
+      MINI_LETTERS[Math.floor(Math.random() * MINI_LETTERS.length)];
+
+    const colors = ['#f6d06f', '#7fc7a6', '#f19a86', '#9fc3ea', '#f0c7a1'];
+    const bubbles: string[] = [];
+    for (let index = 0; index < 12; index += 1) {
+      const isTarget = index < 6;
+      let letter = this.miniTarget;
+      if (!isTarget) {
+        const others = MINI_LETTERS.filter((item) => item !== this.miniTarget);
+        letter = others[Math.floor(Math.random() * others.length)];
+      }
+      const col = index % 4;
+      const row = Math.floor(index / 4);
+      const left = 9 + col * 22 + Math.random() * 5;
+      const top = 10 + row * 27 + Math.random() * 6;
+      bubbles.push(
+        `<button type="button" class="mini-bubble" data-action="mini-pop" data-letter="${letter}" aria-label="Буква ${letter}" style="left:${left}%;top:${top}%;--bubble:${colors[index % colors.length]};--delay:${(Math.random() * 2).toFixed(2)}s">${letter}</button>`,
+      );
+    }
+
+    screen.insertAdjacentHTML(
+      'beforeend',
+      `
+      <div class="mini-overlay" data-mini role="dialog" aria-modal="true" aria-label="Перемена">
+        <div class="mini-card">
+          <span class="mini-kicker">Перемена</span>
+          <h2 class="mini-title">Лопай пузыри</h2>
+          <p class="mini-hint">Найди и лопни букву</p>
+          <div class="mini-target">${this.miniTarget}</div>
+          <div class="mini-field">${bubbles.join('')}</div>
+          <div class="mini-progress" data-mini-progress>0 / 5</div>
+          <button type="button" class="mini-next" data-action="mini-done">Дальше</button>
+        </div>
+      </div>
+      `,
+    );
+
+    void this.voice.speakToken(this.miniTarget, 'letter');
+    this.miniTimer = window.setTimeout(() => this.finishMiniGame(), 20000);
+  }
+
+  private handleMiniPop(button: HTMLElement): void {
+    if (!this.pendingWin || this.miniDone) return;
+    const letter = button.dataset.letter;
+    if (letter !== this.miniTarget) {
+      this.sfx.blocked();
+      button.classList.remove('is-wrong');
+      void button.offsetWidth;
+      button.classList.add('is-wrong');
+      window.setTimeout(() => button.classList.remove('is-wrong'), 420);
+      return;
+    }
+    if (button.classList.contains('is-popped')) return;
+    button.classList.add('is-popped');
+    button.setAttribute('disabled', '');
+    this.sfx.select();
+    this.miniCollected += 1;
+    const progress = this.root.querySelector<HTMLElement>('[data-mini-progress]');
+    if (progress) progress.textContent = `${Math.min(5, this.miniCollected)} / 5`;
+    if (this.miniCollected >= 5) this.finishMiniGame();
+  }
+
+  private finishMiniGame(): void {
+    if (this.miniDone) return;
+    this.miniDone = true;
+    window.clearTimeout(this.miniTimer);
+    const overlay = this.root.querySelector<HTMLElement>('[data-mini]');
+    if (!overlay) return;
+    const title = overlay.querySelector<HTMLElement>('.mini-title');
+    if (title) title.textContent = 'Молодец!';
+    overlay.querySelector<HTMLElement>('[data-action="mini-done"]')?.classList.add('is-visible');
+  }
+
+  private closeMiniGame(): void {
+    window.clearTimeout(this.miniTimer);
+    const pending = this.pendingWin;
+    this.pendingWin = null;
+    this.miniDone = false;
+    this.miniCollected = 0;
+    this.root.querySelector('[data-mini]')?.remove();
+    if (pending) this.showWinOverlay(pending.level, pending.stars);
+  }
+
+  private clearMiniGame(): void {
+    window.clearTimeout(this.miniTimer);
+    this.pendingWin = null;
+    this.miniDone = false;
+    this.miniCollected = 0;
   }
 
   private useHint(): void {
@@ -543,7 +682,7 @@ export class App {
     saveProgress(this.progress);
     this.voice.setEnabled(this.progress.settings.sound && enabled);
     if (enabled) {
-      void this.voice.speakSequence('А', 'letter', wordHint('А'));
+      void this.voice.speakSequence('А', 'letter', pickWordHint('А'));
     } else {
       this.sfx.click();
     }
@@ -899,8 +1038,8 @@ export class App {
             <button type="button" class="pill-btn" data-action="levels">
               <span class="pill-icon">${icon('grid')}</span>Уровни
             </button>
-            <button type="button" class="pill-btn" data-action="play-syllables">
-              <span class="pill-icon">${icon('chat')}</span>Слоги
+            <button type="button" class="pill-btn" data-action="play-reading">
+              <span class="pill-icon">${icon('chat')}</span>Чтение
             </button>
             <button type="button" class="pill-btn" data-action="settings">
               <span class="pill-icon">${icon('gear')}</span>Родителям
@@ -920,7 +1059,7 @@ export class App {
       (level) => (this.progress.completed[level.id] ?? 0) > 0,
     ).length;
 
-    const tabs = (['letters', 'syllables'] as Mode[])
+    const tabs = (['reading', 'letters', 'syllables'] as Mode[])
       .map(
         (mode) => `
           <button type="button" class="mode-tab ${
@@ -933,7 +1072,11 @@ export class App {
       .join('');
 
     const sectionTitles: Record<number, string> =
-      this.mode === 'letters' ? { 0: 'Первые буквы', 3: 'Сложные фигуры' } : {};
+      this.mode === 'reading'
+        ? { 0: 'Первые шаги', 4: 'Слова и картинки' }
+        : this.mode === 'letters'
+          ? { 0: 'Первые буквы', 3: 'Сложные фигуры' }
+          : {};
 
     const cards = levels
       .map((level, index) => {
@@ -978,7 +1121,7 @@ export class App {
         <header class="topbar">
           <button type="button" class="icon-btn" data-action="home" aria-label="Назад">${icon('back')}</button>
           <div class="topbar-title">
-            <h2>${this.mode === 'letters' ? 'Выбери фигуру' : 'Выбери слоги'}</h2>
+            <h2>${this.mode === 'letters' ? 'Выбери фигуру' : this.mode === 'syllables' ? 'Выбери слоги' : 'Учимся читать'}</h2>
             <span>${completed} из ${levels.length} собрано</span>
           </div>
           <div class="star-pill" aria-label="Всего звёзд: ${total}">${icon('star')}<span>${total}</span></div>

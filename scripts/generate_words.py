@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WORDS_JSON = ROOT / "src" / "core" / "word-hints.json"
+VARIANTS_JSON = ROOT / "src" / "core" / "word-variants.json"
 PUBLIC = ROOT / "public" / "voice" / "words"
 PIPER = Path("/tmp/opencode/piper-venv/bin/piper")
 MODEL = Path("/tmp/opencode/piper-voices/ru_RU-irina-medium.onnx")
@@ -65,12 +66,18 @@ def main() -> int:
         return 1
 
     hints = json.loads(WORDS_JSON.read_text(encoding="utf-8"))
+    variants = json.loads(VARIANTS_JSON.read_text(encoding="utf-8")) if VARIANTS_JSON.exists() else {}
     seen: dict[str, str] = {}
     for token, item in hints.items():
         slug = item.get("audio")
         if not slug:
             continue
         seen[slug] = item["word"]
+    for items in variants.values():
+        for item in items:
+            slug = item.get("audio")
+            if slug:
+                seen[slug] = item["word"]
 
     for slug, word in seen.items():
         base = PUBLIC / slug

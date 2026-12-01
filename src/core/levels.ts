@@ -1,7 +1,7 @@
 import type { LevelDef } from './types';
 import { LAYOUTS } from './layouts';
 
-export type Mode = 'letters' | 'syllables';
+export type Mode = 'letters' | 'syllables' | 'reading';
 
 /**
  * Первые уровни — короткие и открытые.
@@ -164,10 +164,134 @@ export const SYLLABLE_LEVELS: LevelDef[] = [
   },
 ];
 
+export const READING_LEVELS: LevelDef[] = [
+  {
+    id: 'r1',
+    name: 'Буквы',
+    layoutId: 'sun',
+    letters: ['А', 'О', 'М', 'У'],
+    mixedCase: false,
+  },
+  {
+    id: 'r2',
+    name: 'Гласные слоги',
+    layoutId: 'sun',
+    letters: ['ОН', 'УН', 'АН', 'ИН'],
+    mixedCase: false,
+  },
+  {
+    id: 'r3',
+    name: 'Согласные',
+    layoutId: 'house',
+    letters: ['МА', 'ПА', 'КА', 'НО', 'СА', 'КИ'],
+    mixedCase: false,
+  },
+  {
+    id: 'r4',
+    name: 'Три буквы',
+    layoutId: 'house',
+    letters: ['ДОМ', 'КОТ', 'СЫР', 'НОС', 'СОК', 'МАК'],
+    mixedCase: true,
+  },
+  {
+    id: 'r5',
+    name: 'Семья',
+    layoutId: 'sun',
+    letters: ['МАМА', 'ПАПА', 'БАБА', 'ДЕДА'],
+    mixedCase: false,
+    picturePairs: {
+      МАМА: '👩',
+      ПАПА: '👨',
+      БАБА: '👵',
+      ДЕДА: '👴',
+    },
+  },
+  {
+    id: 'r6',
+    name: 'Звери',
+    layoutId: 'house',
+    letters: ['КОТ', 'ПЁС', 'ЛИСА', 'ЗАЯЦ', 'ВОЛК', 'СЛОН'],
+    mixedCase: false,
+    picturePairs: {
+      КОТ: '🐱',
+      ПЁС: '🐶',
+      ЛИСА: '🦊',
+      ЗАЯЦ: '🐰',
+      ВОЛК: '🐺',
+      СЛОН: '🐘',
+    },
+  },
+  {
+    id: 'r7',
+    name: 'Дом',
+    layoutId: 'house',
+    letters: ['ДОМ', 'ОКНО', 'СТУЛ', 'КЛЮЧ', 'СВЕТ', 'ДВОР'],
+    mixedCase: false,
+    picturePairs: {
+      ДОМ: '🏠',
+      ОКНО: '🪟',
+      СТУЛ: '🪑',
+      КЛЮЧ: '🔑',
+      СВЕТ: '💡',
+      ДВОР: '🏡',
+    },
+  },
+  {
+    id: 'r8',
+    name: 'Еда',
+    layoutId: 'house',
+    letters: ['СЫР', 'СОК', 'СУП', 'ТОРТ', 'ХЛЕБ', 'ЛУК'],
+    mixedCase: false,
+    picturePairs: {
+      СЫР: '🧀',
+      СОК: '🥤',
+      СУП: '🍲',
+      ТОРТ: '🎂',
+      ХЛЕБ: '🍞',
+      ЛУК: '🧅',
+    },
+  },
+  {
+    id: 'r9',
+    name: 'Природа',
+    layoutId: 'house',
+    letters: ['ЛЕС', 'ЛУНА', 'ГОРА', 'НЕБО', 'СНЕГ', 'РЕКА'],
+    mixedCase: false,
+    picturePairs: {
+      ЛЕС: '🌲',
+      ЛУНА: '🌙',
+      ГОРА: '⛰',
+      НЕБО: '☁️',
+      СНЕГ: '❄️',
+      РЕКА: '🏞',
+    },
+  },
+  {
+    id: 'r10',
+    name: 'Игрушки',
+    layoutId: 'house',
+    letters: ['МЯЧ', 'ЮЛА', 'ШАР', 'КОНЬ', 'КОЗА', 'ЛИСА'],
+    mixedCase: false,
+    picturePairs: {
+      МЯЧ: '⚽',
+      ЮЛА: '🌀',
+      ШАР: '🎈',
+      КОНЬ: '🐴',
+      КОЗА: '🐐',
+      ЛИСА: '🦊',
+    },
+  },
+];
+
 export const LEVEL_GROUPS: Record<
   Mode,
   { title: string; subtitle: string; levels: LevelDef[] }
 > = {
+  reading: {
+    title: 'Чтение',
+    subtitle: 'Слоги, слова и картинки',
+    levels: READING_LEVELS,
+  },
   letters: {
     title: 'Буквы',
     subtitle: '33 буквы и фигуры',
@@ -180,7 +304,11 @@ export const LEVEL_GROUPS: Record<
   },
 };
 
-export const ALL_LEVELS: LevelDef[] = [...LETTER_LEVELS, ...SYLLABLE_LEVELS];
+export const ALL_LEVELS: LevelDef[] = [
+  ...LETTER_LEVELS,
+  ...SYLLABLE_LEVELS,
+  ...READING_LEVELS,
+];
 
 export function levelsFor(mode: Mode): LevelDef[] {
   return LEVEL_GROUPS[mode].levels;

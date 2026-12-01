@@ -16,6 +16,10 @@ export interface Slot extends Position {
 export interface Tile extends Slot {
   letter: string;
   faceCase: FaceCase;
+  /** Что нарисовано на лице: слово/буква или картинка. */
+  face: 'token' | 'picture';
+  /** Эмодзи-картинка для пар «слово — картинка». */
+  picture?: string;
   removed: boolean;
 }
 
@@ -30,10 +34,15 @@ export interface LevelDef {
   id: string;
   name: string;
   layoutId: string;
-  /** По одной букве на пару. */
+  /** По одной букве/слову на пару. */
   letters: string[];
   /** true — в паре заглавная и строчная; false — обе заглавные. */
   mixedCase: boolean;
+  /**
+   * Для уровней «слово — картинка»: ключ пары → эмодзи.
+   * В каждой паре один кубик показывает слово, второй — картинку.
+   */
+  picturePairs?: Record<string, string>;
 }
 
 export interface Pair {

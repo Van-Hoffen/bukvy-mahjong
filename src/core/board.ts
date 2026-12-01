@@ -175,10 +175,22 @@ export function createBoard(
     letterById.set(pair.b, pair.letter);
   }
 
+  const pictureById = new Map<number, string>();
+  if (level.picturePairs) {
+    for (const pair of pairs) {
+      const picture = level.picturePairs[pair.letter];
+      if (!picture) continue;
+      const slotId = rng() < 0.5 ? pair.a : pair.b;
+      pictureById.set(slotId, picture);
+    }
+  }
+
   const tiles: Tile[] = slots.map((slot) => ({
     ...slot,
     letter: letterById.get(slot.id) ?? '',
     faceCase: cases.get(slot.id) ?? 'upper',
+    face: pictureById.has(slot.id) ? 'picture' : 'token',
+    picture: pictureById.get(slot.id),
     removed: false,
   }));
 

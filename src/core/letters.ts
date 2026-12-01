@@ -51,6 +51,15 @@ export function displayLetter(letter: string, faceCase: 'upper' | 'lower'): stri
   return faceCase === 'lower' ? lowercase(letter) : letter;
 }
 
+/** Разбивает длинное слово на строки для кубика. */
+export function tokenLines(token: string): string[] {
+  if (token.length <= 2) return [token];
+  if (token.length === 3) return token.split('');
+  if (token.length === 4) return [token.slice(0, 2), token.slice(2)];
+  const middle = Math.ceil(token.length / 2);
+  return [token.slice(0, middle), token.slice(middle)];
+}
+
 /** Проверка, что строка — одна из 33 букв. */
 export function isLetter(value: string): value is Letter {
   return (ALPHABET as readonly string[]).includes(value);

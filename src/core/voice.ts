@@ -56,13 +56,19 @@ export class Voice {
     return this.playSlug(slug, token);
   }
 
-  /** Буква/слог → небольшая пауза → слово. */
+  /** Буква/слог → небольшая пауза → слово; слово произносится один раз. */
   async speakSequence(
     token: string,
     kind: SpeechKind,
     hint?: WordHint,
   ): Promise<void> {
+    if (kind === 'word' && hint?.audio) {
+      await this.speakWord(hint.audio, hint.word);
+      return;
+    }
+
     await this.speakToken(token, kind);
+    if (kind === 'word') return;
     if (!hint?.audio) return;
     await new Promise((resolve) => window.setTimeout(resolve, 420));
     await this.speakWord(hint.audio, hint.word);

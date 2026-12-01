@@ -9,7 +9,7 @@ import {
 import { Game } from './game';
 import { ALL_LEVELS, LETTER_LEVELS, SYLLABLE_LEVELS } from './levels';
 import { LAYOUTS } from './layouts';
-import { WORD_HINTS } from './words';
+import { WORD_HINTS, WORD_VARIANTS } from './words';
 import type { Slot, Tile } from './types';
 
 function mulberry32(seed: number): () => number {
@@ -38,6 +38,7 @@ const tile = (
   z,
   letter,
   faceCase: 'upper',
+  face: 'token',
   removed: false,
 });
 
@@ -134,6 +135,22 @@ describe('генерация поля', () => {
       expect([a.faceCase, b.faceCase].sort()).toEqual(['lower', 'upper']);
     }
   });
+
+  it('в уровнях с картинками одна плашка — слово, вторая — картинка', () => {
+    const pictureLevels = ALL_LEVELS.filter((item) => item.picturePairs);
+    expect(pictureLevels.length).toBeGreaterThan(0);
+
+    for (const level of pictureLevels) {
+      const board = createBoard(level, mulberry32(13));
+      for (const pair of board.solution) {
+        const a = board.tiles[pair.a];
+        const b = board.tiles[pair.b];
+        expect([a.face, b.face].sort()).toEqual(['picture', 'token']);
+        const pictureTile = a.face === 'picture' ? a : b;
+        expect(pictureTile.picture).toBe(level.picturePairs?.[pair.letter]);
+      }
+    }
+  });
 });
 
 describe('доступные пары', () => {
@@ -215,16 +232,42 @@ describe('слова-подсказки', () => {
       expect(hint.start + hint.length).toBeLessThanOrEqual(hint.word.length);
 
       const marked = hint.word.slice(hint.start, hint.start + hint.length);
-      if (token.length === 1) {
+      if (token.length >= 3) {
+        expect(hint.word.toLowerCase()).toBe(token.toLowerCase());
+      } else if (token.length === 1) {
         if (token === 'Ъ' || token === 'Ь' || token === 'Ы') {
           expect(marked.toLowerCase()).toBe(token.toLowerCase());
         } else {
           expect(hint.word[0].toLowerCase()).toBe(token.toLowerCase());
         }
-      } else if (token === 'МАМА' || token === 'ПАПА' || token === 'БАБА' || token === 'ДЕДА') {
-        expect(hint.word.toLowerCase().startsWith(token.slice(0, 2).toLowerCase())).toBe(true);
       } else {
         expect(marked.toLowerCase()).toBe(token.toLowerCase());
+      }
+    }
+  });
+
+  it('у многих токенов есть дополнительные слова', () => {
+    expect(Object.keys(WORD_VARIANTS).length).toBeGreaterThan(30);
+    for (const [token, items] of Object.entries(WORD_VARIANTS)) {
+      expect(items.length).toBeGreaterThan(0);
+      for (const hint of items) {
+        expect(hint.word.length).toBeGreaterThan(0);
+        expect(hint.start).toBeGreaterThanOrEqual(0);
+        expect(hint.length).toBeGreaterThan(0);
+        expect(hint.start + hint.length).toBeLessThanOrEqual(hint.word.length);
+        const marked = hint.word.slice(
+          hint.start,
+          hint.start + hint.length,
+        );
+        if (token.length === 1) {
+          if (token === 'Ъ' || token === 'Ь' || token === 'Ы') {
+            expect(marked.toLowerCase()).toBe(token.toLowerCase());
+          } else {
+            expect(hint.word[0].toLowerCase()).toBe(token.toLowerCase());
+          }
+        } else {
+          expect(marked.toLowerCase()).toBe(token.toLowerCase());
+        }
       }
     }
   });

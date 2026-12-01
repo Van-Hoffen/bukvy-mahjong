@@ -1,5 +1,5 @@
 import { boardBounds, isTileFree, type BoardBounds } from '../core/board';
-import { displayLetter, letterAccent } from '../core/letters';
+import { displayLetter, letterAccent, tokenLines } from '../core/letters';
 import type { Game } from '../core/game';
 import type { Tile } from '../core/types';
 
@@ -26,6 +26,14 @@ const Y_STEP = 1;
 const TILE_W = 0.78;
 const TILE_H = 0.96;
 const TRAY_SLOTS = 4;
+
+function tileFontRatio(tile: Tile): number {
+  if (tile.face === 'picture') return 0.62;
+  if (tile.letter.length === 3) return 0.32;
+  if (tile.letter.length > 3) return 0.38;
+  if (tile.letter.length > 1) return 0.46;
+  return 0.66;
+}
 
 export class BoardView {
   private readonly boardEl: HTMLElement;
@@ -451,20 +459,17 @@ export class BoardView {
   private createFlightClone(
     tile: Tile,
     rect: DOMRect,
-  ): HTMLDivElement {
-    const clone = document.createElement('div');
+  ): HTMLButtonElement {
+    const clone = document.createElement('button');
+    clone.type = 'button';
     clone.className = 'tile flight-tile';
     clone.style.left = `${rect.left}px`;
     clone.style.top = `${rect.top}px`;
     clone.style.width = `${rect.width}px`;
     clone.style.height = `${rect.height}px`;
-    clone.style.fontSize = `${rect.width * (tile.letter.length > 1 ? 0.46 : 0.66)}px`;
-    clone.style.setProperty('--accent', letterAccent(tile.letter));
+    clone.style.fontSize = `${rect.width * tileFontRatio(tile)}px`;
     clone.style.setProperty('--cell', `${rect.width}px`);
-    clone.innerHTML = `<span class="tile-letter">${displayLetter(
-      tile.letter,
-      tile.faceCase,
-    )}</span>`;
+    this.setTileContent(clone, tile);
     document.body.append(clone);
     return clone;
   }
@@ -587,7 +592,7 @@ export class BoardView {
         insetY -
         tile.z * cell * 0.1
       }px`;
-      el.style.fontSize = `${tileW * (tile.letter.length > 1 ? 0.46 : 0.66)}px`;
+      el.style.fontSize = `${tileW * tileFontRatio(tile)}px`;
       el.style.zIndex = String(
         100 + tile.z * 100 + Math.round((tile.y - this.bounds.minY) * 2),
       );
@@ -598,7 +603,7 @@ export class BoardView {
   }
 
   private positionTrayTiles(): void {
-    for (const el of this.trayEls.values()) {
+    for (const [id, el] of this.trayEls) {
       const slotIndex = Number(el.dataset.slot ?? 0);
       const slot = this.traySlots[slotIndex];
       if (!slot) continue;
@@ -608,29 +613,44 @@ export class BoardView {
       el.style.height = `${height}px`;
       el.style.left = `${slot.offsetLeft}px`;
       el.style.top = `${slot.offsetTop}px`;
-      el.style.fontSize = `${width * 0.66}px`;
+      const tile = this.game.tiles.find((item) => item.id === id);
+      el.style.fontSize = `${width * (tile ? tileFontRatio(tile) : 0.46)}px`;
       el.style.setProperty('--cell', `${width}px`);
       el.style.zIndex = '10';
     }
   }
 
   private setTileContent(el: HTMLButtonElement, tile: Tile): void {
-    const isSyllable = tile.letter.length > 1;
     el.dataset.letter = tile.letter;
     el.dataset.case = tile.faceCase;
+    el.dataset.face = tile.face;
     el.style.setProperty('--accent', letterAccent(tile.letter));
+
+    if (tile.face === 'picture') {
+      el.setAttribute('aria-label', `Картинка: ${tile.letter}`);
+      el.innerHTML = `<span class="tile-picture">${tile.picture ?? '?'}</span>`;
+      el.classList.remove('is-lower', 'is-syllable', 'is-word');
+      el.classList.add('is-picture');
+      return;
+    }
+
+    const isWord = tile.letter.length >= 3;
+    const isSyllable = tile.letter.length > 1;
+    const shown = displayLetter(tile.letter, tile.faceCase);
+    const lines = tokenLines(shown);
     el.setAttribute(
       'aria-label',
-      `${isSyllable ? 'Слог' : 'Буква'} ${tile.letter}${
+      `${isWord ? 'Слово' : isSyllable ? 'Слог' : 'Буква'} ${tile.letter}${
         tile.faceCase === 'lower' ? ', строчная' : ''
       }`,
     );
-    el.innerHTML = `<span class="tile-letter">${displayLetter(
-      tile.letter,
-      tile.faceCase,
-    )}</span>`;
+    el.innerHTML = `<span class="tile-letter${
+      lines.length > 1 ? ' is-stacked' : ''
+    }">${lines.map((line) => `<span>${line}</span>`).join('')}</span>`;
     el.classList.toggle('is-lower', tile.faceCase === 'lower');
     el.classList.toggle('is-syllable', isSyllable);
+    el.classList.toggle('is-word', isWord);
+    el.classList.remove('is-picture');
   }
 
   private syncSelection(): void {

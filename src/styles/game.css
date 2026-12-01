@@ -251,6 +251,31 @@
   text-shadow: 0 1px 0 #fff, 0 2px 2px rgba(0, 0, 0, 0.14);
 }
 
+.tile-letter.is-stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+}
+
+.tile-letter.is-stacked > span {
+  display: block;
+}
+
+.tile-picture {
+  position: relative;
+  z-index: 1;
+  display: block;
+  line-height: 1;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.16));
+}
+
+.tile.is-picture::before {
+  opacity: 0.35;
+}
+
 .tile.is-lower .tile-letter {
   font-size: 1em;
 }
