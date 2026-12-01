@@ -1,4 +1,5 @@
 import manifest from './voice-manifest.json';
+import type { WordHint } from './words';
 
 type SpeechKind = 'letter' | 'syllable' | 'word';
 type PhraseName = 'wellDone' | 'repeat' | 'listen';
@@ -53,6 +54,22 @@ export class Voice {
     const slug = FILES[token];
     if (!slug) return this.speakFallback(token);
     return this.playSlug(slug, token);
+  }
+
+  /** Буква/слог → небольшая пауза → слово. */
+  async speakSequence(
+    token: string,
+    kind: SpeechKind,
+    hint?: WordHint,
+  ): Promise<void> {
+    await this.speakToken(token, kind);
+    if (!hint?.audio) return;
+    await new Promise((resolve) => window.setTimeout(resolve, 420));
+    await this.speakWord(hint.audio, hint.word);
+  }
+
+  speakWord(audio: string, word: string): Promise<void> {
+    return this.playUrl(`${this.base}voice/words/${audio}.${this.format}`, word, 1);
   }
 
   /**

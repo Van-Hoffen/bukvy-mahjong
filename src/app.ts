@@ -14,6 +14,7 @@ import {
 } from './core/storage';
 import type { LevelDef, Progress, Tile } from './core/types';
 import { Voice } from './core/voice';
+import { wordHint, type WordHint } from './core/words';
 import { BoardView } from './ui/board';
 import { icon } from './ui/icons';
 
@@ -29,7 +30,7 @@ type SoundName =
   | 'win';
 type SpeechKind = 'letter' | 'syllable' | 'word';
 
-const APP_VERSION = '0.3.1';
+const APP_VERSION = '0.4.0';
 
 const DECOR_TILES = [
   { letter: 'А', style: 'left:7%;top:16%;--rot:-11deg;--delay:0s' },
@@ -150,13 +151,18 @@ export class App {
         );
         break;
       case 'say-replay':
-        if (this.sayToken)
-          void this.voice.speakToken(this.sayToken, this.speechKind(this.sayToken));
+        if (this.sayToken) {
+          void this.voice.speakSequence(
+            this.sayToken,
+            this.speechKind(this.sayToken),
+            wordHint(this.sayToken),
+          );
+        }
         break;
       case 'voice-preview': {
         const token = target.dataset.token ?? 'А';
         const kind = (target.dataset.kind as SpeechKind | undefined) ?? 'letter';
-        void this.voice.speakToken(token, kind);
+        void this.voice.speakSequence(token, kind, wordHint(token));
         break;
       }
       case 'praise-preview':
@@ -340,14 +346,15 @@ export class App {
   private async afterMatch(pair: [Tile, Tile]): Promise<void> {
     const token = pair[0].letter;
     const kind = this.speechKind(token);
+    const hint = wordHint(token);
 
     if (this.progress.settings.askRepeat) {
-      await this.showSayGate(token, kind);
+      await this.showSayGate(token, kind, hint);
       return;
     }
 
     if (this.progress.settings.voice) {
-      void this.voice.speakToken(token, kind).then(() => {
+      void this.voice.speakSequence(token, kind, hint).then(() => {
         if (this.progress.settings.praiseEveryPair) {
           void this.voice.playPraise(
             this.progress.settings.praiseText,
@@ -369,7 +376,11 @@ export class App {
     return 'syllable';
   }
 
-  private showSayGate(token: string, kind: SpeechKind): Promise<void> {
+  private showSayGate(
+    token: string,
+    kind: SpeechKind,
+    hint?: WordHint,
+  ): Promise<void> {
     this.closeSayGate(false);
     const screen = this.root.querySelector<HTMLElement>('.game-screen');
     if (!screen) return Promise.resolve();
@@ -377,6 +388,9 @@ export class App {
     this.sayToken = token;
     const display = token;
     const isLong = token.length > 2;
+    const wordBlock = hint
+      ? `<div class="say-word">${this.wordMarkup(hint)}</div>`
+      : '';
 
     return new Promise((resolve) => {
       this.sayResolve = resolve;
@@ -384,16 +398,15 @@ export class App {
         'beforeend',
         `
         <div class="say-gate" data-say-gate role="dialog" aria-modal="true" aria-label="Повтори">
-          <div class="say-card">
+          <div class="say-card" style="--accent:${letterAccent(token)}">
             <span class="say-kicker">Повтори</span>
-            <div class="say-token${isLong ? ' is-long' : ''}" style="--accent:${letterAccent(
-              token,
-            )}">${display}</div>
+            <div class="say-token${isLong ? ' is-long' : ''}">${display}</div>
+            ${wordBlock}
             <div class="say-actions">
               <button type="button" class="say-listen" data-action="say-replay" aria-label="Послушать ещё раз" title="Послушать ещё раз">${icon('sound')}</button>
               <button type="button" class="say-done" data-action="say-done" disabled aria-label="Я сказал" title="Я сказал">${icon('check')}<span>Я сказал</span></button>
             </div>
-            <p class="say-note">Скажи вслух: ${token}</p>
+            <p class="say-note">Скажи: ${token}${hint ? ` — ${hint.word}` : ''}</p>
           </div>
         </div>
         `,
@@ -407,7 +420,7 @@ export class App {
 
       const done = gate.querySelector<HTMLButtonElement>('[data-action="say-done"]');
       const spoken = this.progress.settings.voice
-        ? this.voice.speakToken(token, kind)
+        ? this.voice.speakSequence(token, kind, hint)
         : Promise.resolve();
       const minimum = new Promise<void>((r) => window.setTimeout(r, 750));
 
@@ -419,6 +432,17 @@ export class App {
         }
       });
     });
+  }
+
+  private wordMarkup(hint: WordHint): string {
+    const before = this.escapeHtml(hint.word.slice(0, hint.start));
+    const mark = this.escapeHtml(
+      hint.word.slice(hint.start, hint.start + hint.length),
+    );
+    const after = this.escapeHtml(
+      hint.word.slice(hint.start + hint.length),
+    );
+    return `${before}<span class="word-mark">${mark}</span>${after}`;
   }
 
   private closeSayGate(praise = false): void {
@@ -518,8 +542,11 @@ export class App {
     this.progress.settings.voice = enabled;
     saveProgress(this.progress);
     this.voice.setEnabled(this.progress.settings.sound && enabled);
-    if (enabled) void this.voice.speakToken('А', 'letter');
-    else this.sfx.click();
+    if (enabled) {
+      void this.voice.speakSequence('А', 'letter', wordHint('А'));
+    } else {
+      this.sfx.click();
+    }
 
     const checkbox = this.root.querySelector<HTMLInputElement>(
       '[data-setting="voice"]',
@@ -991,7 +1018,7 @@ export class App {
           <label class="setting-row">
             <span class="setting-copy">
               <strong>Проговаривать после пары</strong>
-              <small>Игра называет букву или слог, когда пара исчезает</small>
+              <small>Буква или слог, пауза и простое слово</small>
             </span>
             <span class="switch-wrap">
               <input type="checkbox" data-setting="voice" ${this.progress.settings.voice ? 'checked' : ''}>
