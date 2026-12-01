@@ -113,6 +113,7 @@ while (guard < 20) {
   }
   const pair = pairs[0];
   await page.click(`.tile[data-id="${pair[0]}"]`);
+  await page.waitForTimeout(520);
   await page.click(`.tile[data-id="${pair[1]}"]`);
   await passGate();
 }

@@ -38,6 +38,7 @@ for (const t of free) {
 }
 const pair = [...groups.values()].find((ids) => ids.length >= 2);
 await page.click(`.tile[data-id="${pair[0]}"]`);
+await page.waitForTimeout(520);
 await page.click(`.tile[data-id="${pair[1]}"]`);
 await page.waitForSelector('[data-say-gate]', { timeout: 6000 });
 await page.waitForTimeout(250);
@@ -62,6 +63,7 @@ while (guard < 12) {
   const p = [...byLetter.values()].find((ids) => ids.length >= 2);
   if (!p) break;
   await page.click(`.tile[data-id="${p[0]}"]`);
+  await page.waitForTimeout(520);
   await page.click(`.tile[data-id="${p[1]}"]`);
   await page.waitForSelector('[data-say-gate]', { timeout: 6000 });
   await page.waitForSelector('[data-action="say-done"]:not([disabled])', {

@@ -48,6 +48,44 @@ export class Sfx {
     this.tone(430, 0.055, { type: 'triangle', volume: 0.08, delay: 0.02 });
   }
 
+  /** Хруст/осыпание после удара пары. */
+  shatter(): void {
+    if (!this.enabled) return;
+    try {
+      const ctx = this.ensure();
+      const duration = 0.32;
+      const buffer = ctx.createBuffer(
+        1,
+        Math.floor(ctx.sampleRate * duration),
+        ctx.sampleRate,
+      );
+      const data = buffer.getChannelData(0);
+      for (let index = 0; index < data.length; index += 1) {
+        const fade = 1 - index / data.length;
+        data[index] = (Math.random() * 2 - 1) * fade * fade;
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1600;
+      filter.Q.value = 0.7;
+      const gain = ctx.createGain();
+      const now = ctx.currentTime;
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.master ?? ctx.destination);
+      source.start(now);
+    } catch {
+      // ignore
+    }
+    this.knock();
+  }
+
   hint(): void {
     this.tone(880, 0.16, { type: 'sine', volume: 0.14 });
     this.tone(1320, 0.12, { type: 'sine', volume: 0.07, delay: 0.08 });

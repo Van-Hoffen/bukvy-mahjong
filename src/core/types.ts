@@ -48,12 +48,10 @@ export interface GeneratedBoard {
   solution: Pair[];
 }
 
-export type SelectResult =
-  | { type: 'select'; tile: Tile }
-  | { type: 'deselect'; tile: Tile }
-  | { type: 'switch'; previous: Tile; tile: Tile }
+export type PickResult =
   | { type: 'blocked'; tile: Tile }
-  | { type: 'match'; pair: [Tile, Tile] }
+  | { type: 'tray'; tile: Tile; returned?: Tile }
+  | { type: 'pair'; pair: [Tile, Tile] }
   | { type: 'ignored' };
 
 export interface Progress {

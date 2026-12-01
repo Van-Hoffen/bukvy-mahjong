@@ -5,175 +5,212 @@ import type { Tile } from '../core/types';
 
 export interface BoardCallbacks {
   sound: (
-    name: 'select' | 'click' | 'match' | 'blocked' | 'shuffle' | 'knock' | 'win',
+    name:
+      | 'select'
+      | 'click'
+      | 'match'
+      | 'blocked'
+      | 'shuffle'
+      | 'knock'
+      | 'shatter'
+      | 'win',
   ) => void;
-  /** Вызывается после анимации пары. Можно вернуть Promise — поле подождёт. */
+  /** Вызывается после разрушения пары. Можно вернуть Promise — поле подождёт. */
   onMatch?: (pair: [Tile, Tile]) => Promise<void> | void;
   onWin: () => void;
   onProgress: () => void;
 }
 
-/** Кубик уже, чем клетка: длинные стороны — левая и правая. */
 const X_STEP = 0.8;
 const Y_STEP = 1;
 const TILE_W = 0.78;
 const TILE_H = 0.96;
-
-const FLIGHT_MS = 520;
-const COLLAPSE_MS = 240;
-
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
-}
+const TRAY_SLOTS = 4;
 
 export class BoardView {
-  private readonly root: HTMLElement;
+  private readonly boardEl: HTMLElement;
+  private readonly trayEl: HTMLElement;
   private readonly game: Game;
   private readonly callbacks: BoardCallbacks;
   private readonly bounds: BoardBounds;
 
   private readonly tileEls = new Map<number, HTMLButtonElement>();
+  private readonly trayEls = new Map<number, HTMLButtonElement>();
+  private traySlots: HTMLElement[] = [];
   private blockedIds = new Set<number>();
 
   private resizeObserver: ResizeObserver | null = null;
+  private trayObserver: ResizeObserver | null = null;
   private frame = 0;
   private busy = false;
   private destroyed = false;
   private syncedFree = false;
 
-  constructor(root: HTMLElement, game: Game, callbacks: BoardCallbacks) {
-    this.root = root;
+  constructor(
+    boardEl: HTMLElement,
+    trayEl: HTMLElement,
+    game: Game,
+    callbacks: BoardCallbacks,
+  ) {
+    this.boardEl = boardEl;
+    this.trayEl = trayEl;
     this.game = game;
     this.callbacks = callbacks;
     this.bounds = boardBounds(game.level);
   }
 
   mount(): void {
-    this.root.innerHTML = '';
-    this.root.classList.add('board');
-    this.root.setAttribute('aria-label', `Поле «${this.game.level.name}»`);
+    this.boardEl.innerHTML = '';
+    this.boardEl.classList.add('board');
+    this.boardEl.setAttribute('aria-label', `Поле «${this.game.level.name}»`);
+    this.traySlots = Array.from(
+      this.trayEl.querySelectorAll<HTMLElement>('.tray-slot'),
+    ).slice(0, TRAY_SLOTS);
 
     for (const tile of this.game.tiles) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'tile';
-      button.dataset.id = String(tile.id);
-      button.addEventListener('click', () => this.handleClick(tile.id));
-      this.setTileContent(button, tile);
-      this.tileEls.set(tile.id, button);
-      this.root.append(button);
+      this.ensureBoardTile(tile);
     }
+    this.renderTray();
 
     this.layout();
     this.syncSelection();
     this.syncFreeStates();
     this.syncedFree = true;
 
-    if (this.root.parentElement) {
+    if (this.boardEl.parentElement) {
       this.resizeObserver = new ResizeObserver(() => this.scheduleLayout());
-      this.resizeObserver.observe(this.root.parentElement);
+      this.resizeObserver.observe(this.boardEl.parentElement);
     }
+    this.trayObserver = new ResizeObserver(() => this.scheduleLayout());
+    this.trayObserver.observe(this.trayEl);
     window.addEventListener('resize', this.scheduleLayout);
   }
 
   destroy(): void {
     this.destroyed = true;
     this.resizeObserver?.disconnect();
+    this.trayObserver?.disconnect();
     window.removeEventListener('resize', this.scheduleLayout);
     if (this.frame) cancelAnimationFrame(this.frame);
   }
 
-  flashHint(ids: [number, number]): void {
-    for (const id of ids) {
+  flashHint(boardIds: number[], trayId?: number): void {
+    const all: HTMLElement[] = [];
+    for (const id of boardIds) {
       const el = this.tileEls.get(id);
-      if (!el) continue;
+      if (el) all.push(el);
+    }
+    if (trayId !== undefined) {
+      const el = this.trayEls.get(trayId);
+      if (el) all.push(el);
+    }
+
+    for (const el of all) {
       el.classList.remove('is-hint');
       void el.offsetWidth;
       el.classList.add('is-hint');
     }
     window.setTimeout(() => {
-      for (const id of ids) this.tileEls.get(id)?.classList.remove('is-hint');
+      for (const el of all) el.classList.remove('is-hint');
     }, 1900);
   }
 
-  refreshTiles(animate = false): void {
+  /** Полная перерисовка после перемешивания/возврата лотка. */
+  refreshAll(animate = false): void {
+    const trayIds = new Set(this.game.tray.map((tile) => tile.id));
+    const activeIds = new Set<number>();
+
     for (const tile of this.game.tiles) {
-      const el = this.tileEls.get(tile.id);
-      if (!el) continue;
-      if (tile.removed) {
-        el.remove();
+      if (tile.removed && !trayIds.has(tile.id)) {
+        const el = this.tileEls.get(tile.id);
+        el?.remove();
         this.tileEls.delete(tile.id);
         continue;
       }
-      this.setTileContent(el, tile);
-      if (animate) {
+      activeIds.add(tile.id);
+      const el = this.ensureBoardTile(tile);
+      el.classList.toggle('is-in-tray', trayIds.has(tile.id));
+      el.disabled = trayIds.has(tile.id);
+      if (!trayIds.has(tile.id) && animate) {
         el.classList.remove('is-new');
         void el.offsetWidth;
         el.classList.add('is-new');
         window.setTimeout(() => el.classList.remove('is-new'), 700);
       }
     }
+
+    this.renderTray();
+    this.layout();
     this.syncSelection();
     this.syncFreeStates();
+    this.syncedFree = true;
   }
 
-  private handleClick(id: number): void {
+  private handleBoardClick(id: number): void {
     if (this.busy || this.destroyed || this.game.status === 'won') return;
 
-    const result = this.game.select(id);
-    switch (result.type) {
-      case 'select':
-        this.callbacks.sound('select');
-        this.syncSelection();
-        break;
-      case 'deselect':
-        this.callbacks.sound('click');
-        this.syncSelection();
-        break;
-      case 'switch':
-        this.callbacks.sound('click');
-        this.syncSelection();
-        break;
-      case 'blocked':
-        this.callbacks.sound('blocked');
-        this.nope(result.tile.id);
-        break;
-      case 'match':
-        void this.handleMatch(result.pair);
-        break;
-      case 'ignored':
-        break;
+    const result = this.game.pick(id);
+    if (result.type === 'blocked') {
+      this.callbacks.sound('blocked');
+      this.nope(id);
+      return;
     }
+    if (result.type === 'ignored') return;
+
+    void this.animatePick(result);
   }
 
-  private async handleMatch(pair: [Tile, Tile]): Promise<void> {
+  private async animatePick(
+    result:
+      | { type: 'tray'; tile: Tile; returned?: Tile }
+      | { type: 'pair'; pair: [Tile, Tile] },
+  ): Promise<void> {
     this.busy = true;
-    this.callbacks.sound('match');
-    this.callbacks.onProgress();
+    const picked = result.type === 'pair' ? result.pair[1] : result.tile;
+    const boardEl = this.tileEls.get(picked.id);
+    if (boardEl) {
+      boardEl.classList.add('is-in-tray');
+      boardEl.disabled = true;
+    }
+    this.syncFreeStates();
 
-    for (const tile of pair) {
-      const el = this.tileEls.get(tile.id);
-      if (!el) continue;
-      el.classList.remove('is-selected', 'is-hint');
-      el.disabled = true;
+    if (result.type === 'tray' && result.returned) {
+      await this.animateTrayToBoard(result.returned);
     }
 
-    await this.flyPair(pair);
-    if (this.destroyed) return;
+    const slot = this.firstFreeSlot();
+    await this.animateBoardToTray(picked, slot);
+
+    if (result.type === 'tray') {
+      const reshuffled = this.game.ensurePlayable();
+      if (reshuffled) {
+        this.callbacks.sound('shuffle');
+        this.refreshAll(true);
+      }
+      this.busy = false;
+      return;
+    }
+
+    const pair = result.pair;
+    const firstEl = this.trayEls.get(pair[0].id);
+    const secondEl = this.trayEls.get(pair[1].id);
+    if (firstEl && secondEl) {
+      await this.animatePair(firstEl, secondEl);
+    }
 
     for (const tile of pair) {
-      this.tileEls.get(tile.id)?.remove();
+      this.removeTrayTile(tile.id);
+      const el = this.tileEls.get(tile.id);
+      el?.remove();
       this.tileEls.delete(tile.id);
     }
 
+    this.callbacks.onProgress();
     const reshuffled = this.game.ensurePlayable();
     if (reshuffled) {
       this.callbacks.sound('shuffle');
-      this.refreshTiles(true);
+      this.refreshAll(true);
     }
-
-    this.syncSelection();
-    this.syncFreeStates();
 
     try {
       await this.callbacks.onMatch?.(pair);
@@ -189,112 +226,313 @@ export class BoardView {
     }
   }
 
-  /**
-   * Кубики взлетают к верхнему краю поля, сталкиваются и исчезают.
-   * Возвращает Promise, когда анимация закончена.
-   */
-  private async flyPair(pair: [Tile, Tile]): Promise<void> {
+  private handleTrayClick(id: number): void {
+    if (this.busy || this.destroyed || this.game.status === 'won') return;
+    const tile = this.game.returnFromTray(id);
+    if (!tile) return;
+    this.busy = true;
+    void this.animateTrayToBoard(tile).then(() => {
+      this.busy = false;
+    });
+  }
+
+  private async animateBoardToTray(tile: Tile, slot: number): Promise<void> {
+    const boardEl = this.tileEls.get(tile.id);
+    const slotEl = this.traySlots[slot];
+    if (!boardEl || !slotEl) {
+      this.createTrayTile(tile, slot);
+      return;
+    }
+
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) {
-      await wait(180);
+      this.createTrayTile(tile, slot);
       return;
     }
 
-    const items = pair
-      .map((tile) => this.tileEls.get(tile.id))
-      .filter((el): el is HTMLButtonElement => Boolean(el))
-      .map((el) => ({
-        el,
-        cx: el.offsetLeft + el.offsetWidth / 2,
-        cy: el.offsetTop + el.offsetHeight / 2,
-      }))
-      .sort((a, b) => a.cx - b.cx);
+    const from = boardEl.getBoundingClientRect();
+    const to = slotEl.getBoundingClientRect();
+    const clone = this.createFlightClone(tile, from);
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    const scaleX = to.width / from.width;
+    const scaleY = to.height / from.height;
 
-    if (items.length < 2) {
-      await wait(FLIGHT_MS);
+    await clone
+      .animate(
+        [
+          { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+          {
+            transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 36}px) scale(1.04)`,
+            opacity: 1,
+            offset: 0.55,
+          },
+          {
+            transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`,
+            opacity: 1,
+          },
+        ],
+        { duration: 430, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' },
+      )
+      .finished.catch(() => {});
+
+    clone.remove();
+    if (!this.destroyed) this.createTrayTile(tile, slot);
+  }
+
+  private async animateTrayToBoard(tile: Tile): Promise<void> {
+    const trayEl = this.trayEls.get(tile.id);
+    const boardEl = this.ensureBoardTile(tile);
+    if (!trayEl || !boardEl) {
+      this.showBoardTile(tile);
+      this.removeTrayTile(tile.id);
       return;
     }
 
-    const boardW = this.root.clientWidth;
-    const tileW = items[0].el.offsetWidth;
-    const tileH = items[0].el.offsetHeight;
-    const targetX = boardW / 2;
-    const targetY = tileH / 2 + 8;
-    const targetXs = [targetX - tileW * 0.42, targetX + tileW * 0.42];
+    const from = trayEl.getBoundingClientRect();
+    const to = boardEl.getBoundingClientRect();
+    const clone = this.createFlightClone(tile, from);
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    const scaleX = to.width / from.width;
+    const scaleY = to.height / from.height;
 
-    const flights = items.map((item, index) => {
-      const dx = targetXs[index] - item.cx;
-      const dy = targetY - item.cy;
+    await clone
+      .animate(
+        [
+          { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+          {
+            transform: `translate(${dx * 0.6}px, ${dy * 0.6 - 30}px) scale(1.04)`,
+            opacity: 1,
+            offset: 0.6,
+          },
+          {
+            transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`,
+            opacity: 1,
+          },
+        ],
+        { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' },
+      )
+      .finished.catch(() => {});
+
+    clone.remove();
+    this.removeTrayTile(tile.id);
+    this.showBoardTile(tile);
+  }
+
+  private async animatePair(
+    firstEl: HTMLButtonElement,
+    secondEl: HTMLButtonElement,
+  ): Promise<void> {
+    const trayRect = this.trayEl.getBoundingClientRect();
+    const leftMode = window.matchMedia(
+      '(min-width: 900px) and (orientation: landscape)',
+    ).matches;
+    const tileW = firstEl.offsetWidth;
+    const tileH = firstEl.offsetHeight;
+    const centerX = trayRect.left + trayRect.width / 2;
+    const centerY = trayRect.top + trayRect.height / 2;
+
+    const items = [firstEl, secondEl]
+      .map((el) => {
+        const rect = el.getBoundingClientRect();
+        return { el, cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2 };
+      })
+      .sort((a, b) => (leftMode ? a.cy - b.cy : a.cx - b.cx));
+
+    const targets = leftMode
+      ? [
+          { x: centerX + tileW * 0.85, y: centerY - tileH * 0.55 },
+          { x: centerX + tileW * 0.85, y: centerY + tileH * 0.55 },
+        ]
+      : [
+          { x: centerX - tileW * 0.55, y: centerY - tileH * 0.72 },
+          { x: centerX + tileW * 0.55, y: centerY - tileH * 0.72 },
+        ];
+
+    const animations = items.map((item, index) => {
+      const target = targets[index];
+      const sign = index === 0 ? -1 : 1;
+      const dx = target.x - item.cx;
+      const dy = target.y - item.cy;
+      const apart = leftMode
+        ? { x: target.x, y: target.y + sign * 15 }
+        : { x: target.x + sign * 15, y: target.y };
+      const collide = leftMode
+        ? { x: centerX + tileW * 0.85, y: centerY }
+        : { x: centerX, y: target.y };
+
       item.el.classList.add('is-flying');
-      item.el.style.zIndex = '1600';
+      item.el.style.zIndex = '2200';
       return {
         el: item.el,
-        dx,
-        dy,
         animation: item.el.animate(
           [
-            { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+            { transform: 'translate(0, 0) scale(1)', offset: 0 },
             {
-              transform: `translate(${dx * 0.62}px, ${dy * 0.78 - 28}px) scale(1.14)`,
-              opacity: 1,
-              offset: 0.62,
+              transform: `translate(${dx}px, ${dy}px) scale(1.04)`,
+              offset: 0.4,
             },
             {
-              transform: `translate(${dx}px, ${dy}px) scale(1.02)`,
-              opacity: 1,
+              transform: `translate(${dx}px, ${dy}px) scale(1.04)`,
+              offset: 0.55,
+            },
+            {
+              transform: `translate(${apart.x - item.cx}px, ${apart.y - item.cy}px) scale(1.04)`,
+              offset: 0.68,
+            },
+            {
+              transform: `translate(${collide.x - item.cx}px, ${collide.y - item.cy}px) scale(1.08)`,
+              offset: 0.84,
+            },
+            {
+              transform: `translate(${collide.x - item.cx}px, ${collide.y - item.cy}px) scale(1.08)`,
+              offset: 1,
             },
           ],
-          {
-            duration: FLIGHT_MS,
-            easing: 'cubic-bezier(.22,.72,.2,1)',
-            fill: 'forwards',
-          },
+          { duration: 760, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' },
         ),
       };
     });
 
-    await Promise.all(flights.map(({ animation }) => animation.finished.catch(() => {})));
-    if (this.destroyed) return;
-
-    this.callbacks.sound('knock');
-    this.spawnImpact(targetX, targetY);
+    window.setTimeout(() => {
+      if (this.destroyed) return;
+      const impactX = leftMode ? targets[0].x : centerX;
+      const impactY = leftMode ? centerY : targets[0].y;
+      this.callbacks.sound('shatter');
+      this.spawnShatter(
+        impactX,
+        impactY,
+        firstEl.style.getPropertyValue('--accent'),
+      );
+    }, 640);
 
     await Promise.all(
-      flights.map(({ el, dx, dy }) =>
-        el
-          .animate(
-            [
-              {
-                transform: `translate(${dx}px, ${dy}px) scale(1.02)`,
-                opacity: 1,
-              },
-              {
-                transform: `translate(${dx}px, ${dy}px) scale(0.18)`,
-                opacity: 0,
-              },
-            ],
-            { duration: COLLAPSE_MS, easing: 'ease-in', fill: 'forwards' },
-          )
-          .finished.catch(() => {}),
-      ),
+      animations.map(({ animation }) => animation.finished.catch(() => {})),
     );
   }
 
-  private spawnImpact(x: number, y: number): void {
+  private spawnShatter(x: number, y: number, accent: string): void {
+    const layer = document.createElement('div');
+    layer.className = 'shatter-layer';
+    layer.style.left = '0';
+    layer.style.top = '0';
+    document.body.append(layer);
+
     const impact = document.createElement('span');
-    impact.className = 'impact';
+    impact.className = 'shatter-impact';
     impact.style.left = `${x}px`;
     impact.style.top = `${y}px`;
-    for (let index = 0; index < 6; index += 1) {
-      const spark = document.createElement('i');
-      const angle = (Math.PI * 2 * index) / 6 + Math.random() * 0.4;
-      const distance = 22 + Math.random() * 18;
-      spark.style.setProperty('--dx', `${Math.cos(angle) * distance}px`);
-      spark.style.setProperty('--dy', `${Math.sin(angle) * distance}px`);
-      impact.append(spark);
+    layer.append(impact);
+
+    const colors = ['#fffdf4', '#f0e2c2', '#5a9370', accent || '#f0b64a'];
+    for (let index = 0; index < 18; index += 1) {
+      const shard = document.createElement('i');
+      shard.className = 'shard';
+      shard.style.left = `${x}px`;
+      shard.style.top = `${y}px`;
+      shard.style.width = `${5 + Math.random() * 8}px`;
+      shard.style.height = `${7 + Math.random() * 12}px`;
+      shard.style.background = colors[index % colors.length];
+      shard.style.setProperty('--dx', `${(Math.random() - 0.5) * 260}px`);
+      shard.style.setProperty(
+        '--dy',
+        `${window.innerHeight - y + 80 + Math.random() * 120}px`,
+      );
+      shard.style.setProperty('--rot', `${(Math.random() - 0.5) * 900}deg`);
+      shard.style.animationDelay = `${Math.random() * 0.12}s`;
+      shard.style.animationDuration = `${0.75 + Math.random() * 0.5}s`;
+      layer.append(shard);
     }
-    this.root.append(impact);
-    window.setTimeout(() => impact.remove(), 700);
+
+    window.setTimeout(() => layer.remove(), 1600);
+  }
+
+  private createFlightClone(
+    tile: Tile,
+    rect: DOMRect,
+  ): HTMLDivElement {
+    const clone = document.createElement('div');
+    clone.className = 'tile flight-tile';
+    clone.style.left = `${rect.left}px`;
+    clone.style.top = `${rect.top}px`;
+    clone.style.width = `${rect.width}px`;
+    clone.style.height = `${rect.height}px`;
+    clone.style.fontSize = `${rect.width * (tile.letter.length > 1 ? 0.46 : 0.66)}px`;
+    clone.style.setProperty('--accent', letterAccent(tile.letter));
+    clone.style.setProperty('--cell', `${rect.width}px`);
+    clone.innerHTML = `<span class="tile-letter">${displayLetter(
+      tile.letter,
+      tile.faceCase,
+    )}</span>`;
+    document.body.append(clone);
+    return clone;
+  }
+
+  private ensureBoardTile(tile: Tile): HTMLButtonElement {
+    const existing = this.tileEls.get(tile.id);
+    if (existing) {
+      this.setTileContent(existing, tile);
+      return existing;
+    }
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tile';
+    button.dataset.id = String(tile.id);
+    button.addEventListener('click', () => this.handleBoardClick(tile.id));
+    this.setTileContent(button, tile);
+    this.boardEl.append(button);
+    this.tileEls.set(tile.id, button);
+    return button;
+  }
+
+  private renderTray(): void {
+    for (const el of this.trayEls.values()) el.remove();
+    this.trayEls.clear();
+    for (let index = 0; index < this.game.tray.length; index += 1) {
+      this.createTrayTile(this.game.tray[index], index);
+    }
+    this.positionTrayTiles();
+  }
+
+  private createTrayTile(tile: Tile, slot: number): void {
+    this.removeTrayTile(tile.id);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tile tray-tile';
+    button.dataset.id = String(tile.id);
+    button.dataset.slot = String(slot);
+    button.setAttribute('aria-label', `Вернуть ${tile.letter} на поле`);
+    button.addEventListener('click', () => this.handleTrayClick(tile.id));
+    this.setTileContent(button, tile);
+    this.trayEl.append(button);
+    this.trayEls.set(tile.id, button);
+    this.positionTrayTiles();
+  }
+
+  private removeTrayTile(id: number): void {
+    this.trayEls.get(id)?.remove();
+    this.trayEls.delete(id);
+  }
+
+  private showBoardTile(tile: Tile): void {
+    const el = this.ensureBoardTile(tile);
+    el.classList.remove('is-in-tray');
+    el.disabled = false;
+    this.setTileContent(el, tile);
+    this.syncFreeStates();
+  }
+
+  private firstFreeSlot(): number {
+    const used = new Set<number>();
+    for (const el of this.trayEls.values()) {
+      used.add(Number(el.dataset.slot));
+    }
+    for (let index = 0; index < TRAY_SLOTS; index += 1) {
+      if (!used.has(index)) return index;
+    }
+    return 0;
   }
 
   private scheduleLayout = (): void => {
@@ -306,7 +544,7 @@ export class BoardView {
   };
 
   private layout(): void {
-    const parent = this.root.parentElement;
+    const parent = this.boardEl.parentElement;
     if (!parent) return;
     const rect = parent.getBoundingClientRect();
     if (rect.width < 2 || rect.height < 2) return;
@@ -322,10 +560,10 @@ export class BoardView {
       Math.min(availableWidth / unitW, availableHeight / unitH),
     );
 
-    this.root.style.width = `${unitW * cell + pad * 2}px`;
-    this.root.style.height = `${unitH * cell + pad * 2}px`;
-    this.root.style.setProperty('--cell', `${cell}px`);
-    this.root.classList.add('is-ready');
+    this.boardEl.style.width = `${unitW * cell + pad * 2}px`;
+    this.boardEl.style.height = `${unitH * cell + pad * 2}px`;
+    this.boardEl.style.setProperty('--cell', `${cell}px`);
+    this.boardEl.classList.add('is-ready');
 
     const tileW = TILE_W * cell;
     const tileH = TILE_H * cell;
@@ -349,13 +587,30 @@ export class BoardView {
         insetY -
         tile.z * cell * 0.1
       }px`;
-      el.style.fontSize = `${
-        tileW * (tile.letter.length > 1 ? 0.46 : 0.66)
-      }px`;
+      el.style.fontSize = `${tileW * (tile.letter.length > 1 ? 0.46 : 0.66)}px`;
       el.style.zIndex = String(
         100 + tile.z * 100 + Math.round((tile.y - this.bounds.minY) * 2),
       );
       el.style.setProperty('--z', String(tile.z));
+    }
+
+    this.positionTrayTiles();
+  }
+
+  private positionTrayTiles(): void {
+    for (const el of this.trayEls.values()) {
+      const slotIndex = Number(el.dataset.slot ?? 0);
+      const slot = this.traySlots[slotIndex];
+      if (!slot) continue;
+      const width = slot.offsetWidth;
+      const height = slot.offsetHeight;
+      el.style.width = `${width}px`;
+      el.style.height = `${height}px`;
+      el.style.left = `${slot.offsetLeft}px`;
+      el.style.top = `${slot.offsetTop}px`;
+      el.style.fontSize = `${width * 0.66}px`;
+      el.style.setProperty('--cell', `${width}px`);
+      el.style.zIndex = '10';
     }
   }
 
@@ -379,9 +634,7 @@ export class BoardView {
   }
 
   private syncSelection(): void {
-    for (const [id, el] of this.tileEls) {
-      el.classList.toggle('is-selected', this.game.selectedId === id);
-    }
+    // Выбор на поле больше не нужен: кубик сразу уходит в лоток.
   }
 
   private syncFreeStates(): void {
@@ -389,10 +642,11 @@ export class BoardView {
 
     for (const [id, el] of this.tileEls) {
       const tile = this.game.tiles.find((item) => item.id === id);
-      const blocked = Boolean(
-        tile && !tile.removed && !isTileFree(tile, this.game.tiles),
-      );
-
+      if (!tile || tile.removed) {
+        el.classList.remove('is-blocked');
+        continue;
+      }
+      const blocked = !isTileFree(tile, this.game.tiles);
       if (blocked) nowBlocked.add(id);
       el.classList.toggle('is-blocked', blocked);
       el.setAttribute('aria-disabled', blocked ? 'true' : 'false');

@@ -49,6 +49,130 @@
   gap: 8px;
 }
 
+.play-area {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.tray-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 2px 0 6px;
+}
+
+.tray {
+  --tray-w: clamp(46px, 9vw, 68px);
+  --tray-h: calc(var(--tray-w) * 1.24);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, var(--tray-w));
+  grid-template-rows: var(--tray-h);
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(240, 182, 74, 0.2);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 30% 0%, rgba(255, 255, 255, 0.08), transparent 60%),
+    rgba(3, 26, 20, 0.42);
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.34),
+    0 4px 0 rgba(0, 0, 0, 0.14);
+}
+
+.tray-slot {
+  width: var(--tray-w);
+  height: var(--tray-h);
+  border: 1px dashed rgba(240, 182, 74, 0.18);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+}
+
+.tray-tile {
+  position: absolute;
+  margin: 0;
+}
+
+.tile.is-in-tray {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.flight-tile {
+  position: fixed;
+  z-index: 2400;
+  margin: 0;
+  pointer-events: none;
+}
+
+.shatter-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.shatter-impact {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.shatter-impact::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 2px solid rgba(240, 182, 74, 0.9);
+  border-radius: 50%;
+  animation: impact-ring 0.5s ease-out forwards;
+}
+
+.shatter-impact::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  background: #fff8e8;
+  box-shadow: 0 0 18px 6px rgba(240, 182, 74, 0.7);
+  animation: impact-flash 0.4s ease-out forwards;
+}
+
+.shard {
+  position: absolute;
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+  animation-name: shard-fall;
+  animation-timing-function: ease-in;
+  animation-fill-mode: forwards;
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .play-area {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .tray-wrap {
+    order: 0;
+    align-items: center;
+    padding: 0 0 0 8px;
+  }
+
+  .tray {
+    grid-template-columns: var(--tray-w);
+    grid-template-rows: repeat(4, var(--tray-h));
+  }
+}
+
 .board-stage {
   position: relative;
   display: flex;
@@ -351,6 +475,18 @@
     opacity: 0;
     transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)))
       scale(0.2);
+  }
+}
+
+@keyframes shard-fall {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)))
+      rotate(var(--rot));
   }
 }
 

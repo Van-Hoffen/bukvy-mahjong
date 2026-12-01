@@ -25,8 +25,11 @@ type SoundName =
   | 'blocked'
   | 'shuffle'
   | 'knock'
+  | 'shatter'
   | 'win';
 type SpeechKind = 'letter' | 'syllable' | 'word';
+
+const APP_VERSION = '0.3.1';
 
 const DECOR_TILES = [
   { letter: 'А', style: 'left:7%;top:16%;--rot:-11deg;--delay:0s' },
@@ -182,6 +185,9 @@ export class App {
         this.render();
         this.showToast('Запись поощрения удалена');
         break;
+      case 'force-update':
+        void this.forceUpdate();
+        break;
       case 'replay':
         this.startLevel(this.mode, this.currentLevelIndex);
         break;
@@ -317,9 +323,10 @@ export class App {
     this.root.innerHTML = this.gameTemplate(level);
 
     const boardEl = this.root.querySelector<HTMLElement>('#board');
-    if (!boardEl) return;
+    const trayEl = this.root.querySelector<HTMLElement>('#tray');
+    if (!boardEl || !trayEl) return;
 
-    this.board = new BoardView(boardEl, game, {
+    this.board = new BoardView(boardEl, trayEl, game, {
       sound: (name) => this.playSound(name),
       onMatch: (pair) => this.afterMatch(pair),
       onWin: () => this.finishLevel(),
@@ -448,12 +455,12 @@ export class App {
 
     const result = this.game.hint();
     if (result.reshuffled) {
-      this.board.refreshTiles(true);
+      this.board.refreshAll(true);
       this.sfx.shuffle();
       this.showToast('Кубики перемешались');
     }
-    if (result.ids) {
-      this.board.flashHint(result.ids);
+    if (result.boardIds.length > 0 || result.trayId !== undefined) {
+      this.board.flashHint(result.boardIds, result.trayId);
       this.sfx.hint();
     } else {
       this.sfx.blocked();
@@ -635,6 +642,54 @@ export class App {
     });
   }
 
+  private async forceUpdate(): Promise<void> {
+    if (!navigator.onLine) {
+      this.showToast('Для обновления нужен интернет');
+      return;
+    }
+
+    this.showToast('Проверяю обновление…');
+    try {
+      const basePath = new URL('./', location.href).pathname;
+      if ('serviceWorker' in navigator) {
+        const registrations = (
+          await navigator.serviceWorker.getRegistrations()
+        ).filter((registration) => registration.scope.includes(basePath));
+        await Promise.allSettled(
+          registrations.map((registration) => registration.update()),
+        );
+        for (const registration of registrations) {
+          registration.waiting?.postMessage({ type: 'SKIP_WAITING' });
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
+        await Promise.allSettled(
+          registrations.map((registration) => registration.unregister()),
+        );
+      }
+
+      if ('caches' in window) {
+        const keys = (await caches.keys()).filter((key) =>
+          key.includes(basePath),
+        );
+        await Promise.allSettled(keys.map((key) => caches.delete(key)));
+      }
+
+      try {
+        await fetch(new URL('./index.html', location.href), {
+          cache: 'no-store',
+        });
+      } catch {
+        // Если index.html не отдался — всё равно пробуем перезагрузиться.
+      }
+
+      const url = new URL('./', location.href);
+      url.searchParams.set('v', String(Date.now()));
+      location.replace(url.toString());
+    } catch {
+      location.reload();
+    }
+  }
+
   private handleReset(): void {
     if (!this.resetArmed) {
       this.resetArmed = true;
@@ -676,6 +731,9 @@ export class App {
         break;
       case 'knock':
         this.sfx.knock();
+        break;
+      case 'shatter':
+        this.sfx.shatter();
         break;
       case 'win':
         this.sfx.win();
@@ -919,7 +977,7 @@ export class App {
             <h2>Родителям</h2>
             <span>настройки и прогресс</span>
           </div>
-          <span class="topbar-tail"></span>
+          <button type="button" class="icon-btn" data-action="force-update" aria-label="Обновить игру" title="Обновить игру">${icon('replay')}</button>
         </header>
 
         <div class="settings-card">
@@ -1026,11 +1084,17 @@ export class App {
             </button>
           </div>
 
+          <div class="update-zone">
+            <button type="button" class="mini-btn" data-action="force-update">Обновить игру</button>
+            <span class="version-label">Версия ${APP_VERSION}</span>
+            <p class="setting-note">Если открылась старая версия — нажмите «Обновить игру». Нужен интернет; прогресс сохранится.</p>
+          </div>
+
           <div class="about">
             <h3>Про голос</h3>
             <p>Игра использует локальные записи букв и слогов. Поощрение можно записать своим голосом — оно останется на устройстве. Системный голос зависит от планшета.</p>
             <p>Распознавания речи пока нет: игра не проверяет произношение, а даёт время сказать вслух. Следующий шаг — локальное распознавание речи.</p>
-            <p>Версия 0.3 · работает офлайн после установки.</p>
+            <p>Версия ${APP_VERSION} · работает офлайн после установки.</p>
           </div>
         </div>
       </section>
@@ -1052,9 +1116,19 @@ export class App {
           </div>
         </header>
 
-        <div class="board-stage">
-          <div class="board-wrap">
-            <div class="board" id="board"></div>
+        <div class="play-area">
+          <div class="tray-wrap">
+            <div class="tray" id="tray" aria-label="Поле для четырёх кубиков">
+              <div class="tray-slot" aria-hidden="true"></div>
+              <div class="tray-slot" aria-hidden="true"></div>
+              <div class="tray-slot" aria-hidden="true"></div>
+              <div class="tray-slot" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="board-stage">
+            <div class="board-wrap">
+              <div class="board" id="board"></div>
+            </div>
           </div>
         </div>
 

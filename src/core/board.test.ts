@@ -197,17 +197,20 @@ describe('перемешивание', () => {
   });
 });
 
-describe('игровой цикл', () => {
-  it('свободная пара соединяется', () => {
+describe('игровой цикл и лоток', () => {
+  it('свободная пара проходит через лоток', () => {
     const game = new Game(LETTER_LEVELS[0], mulberry32(1));
     const pair = availablePairs(game.tiles)[0];
     expect(pair).toBeDefined();
     if (!pair) return;
 
-    const first = game.select(pair[0].id);
-    expect(first.type).toBe('select');
-    const second = game.select(pair[1].id);
-    expect(second.type).toBe('match');
+    const first = game.pick(pair[0].id);
+    expect(first.type).toBe('tray');
+    expect(game.tray).toHaveLength(1);
+    const second = game.pick(pair[1].id);
+    expect(second.type).toBe('pair');
+    expect(game.tray).toHaveLength(0);
+    expect(game.matchedPairs).toBe(1);
     expect(pair[0].removed).toBe(true);
     expect(pair[1].removed).toBe(true);
   });
@@ -220,8 +223,8 @@ describe('игровой цикл', () => {
     expect(pair[0].letter.length).toBeGreaterThan(1);
     expect(pair[0].letter).toBe(pair[1].letter);
 
-    expect(game.select(pair[0].id).type).toBe('select');
-    expect(game.select(pair[1].id).type).toBe('match');
+    expect(game.pick(pair[0].id).type).toBe('tray');
+    expect(game.pick(pair[1].id).type).toBe('pair');
   });
 
   it('закрытый кубик нельзя выбрать', () => {
@@ -229,10 +232,11 @@ describe('игровой цикл', () => {
     const blocked = game.tiles.find((item) => !isTileFree(item, game.tiles));
     expect(blocked).toBeDefined();
     if (!blocked) return;
-    expect(game.select(blocked.id).type).toBe('blocked');
+    expect(game.pick(blocked.id).type).toBe('blocked');
+    expect(game.tray).toHaveLength(0);
   });
 
-  it('разные буквы не ошибка, а переключение выбора', () => {
+  it('разные буквы ждут в лотке', () => {
     const game = new Game(LETTER_LEVELS[0], mulberry32(2));
     const free = game.tiles.filter((item) => isTileFree(item, game.tiles));
     const a = free[0];
@@ -241,16 +245,57 @@ describe('игровой цикл', () => {
     expect(o).toBeDefined();
     if (!a || !o) return;
 
-    expect(game.select(a.id).type).toBe('select');
-    const result = game.select(o.id);
-    expect(result.type).toBe('switch');
-    expect(game.selectedId).toBe(o.id);
+    expect(game.pick(a.id).type).toBe('tray');
+    expect(game.pick(o.id).type).toBe('tray');
+    expect(game.tray).toHaveLength(2);
+  });
+
+  it('кубик можно вернуть из лотка', () => {
+    const game = new Game(LETTER_LEVELS[0], mulberry32(7));
+    const tile = game.activeTiles.find((item) => isTileFree(item, game.tiles));
+    expect(tile).toBeDefined();
+    if (!tile) return;
+
+    expect(game.pick(tile.id).type).toBe('tray');
+    expect(tile.removed).toBe(true);
+    expect(game.returnFromTray(tile.id)).toBe(tile);
+    expect(tile.removed).toBe(false);
+    expect(game.tray).toHaveLength(0);
+  });
+
+  it('лоток на 4: пятый кубик вытесняет самый старый', () => {
+    const game = new Game(LETTER_LEVELS[4], mulberry32(21));
+    const letters = new Set<string>();
+
+    while (game.tray.length < 4) {
+      const free = game.activeTiles.filter((item) => isTileFree(item, game.tiles));
+      const tile = free.find((item) => !letters.has(item.letter));
+      expect(tile).toBeDefined();
+      if (!tile) return;
+      letters.add(tile.letter);
+      expect(game.pick(tile.id).type).toBe('tray');
+    }
+
+    const free = game.activeTiles.filter((item) => isTileFree(item, game.tiles));
+    const fifth = free.find(
+      (item) => !game.tray.some((trayTile) => trayTile.letter === item.letter),
+    );
+    expect(fifth).toBeDefined();
+    if (!fifth) return;
+
+    const result = game.pick(fifth.id);
+    expect(result.type).toBe('tray');
+    if (result.type === 'tray') {
+      expect(result.returned).toBeDefined();
+      expect(result.returned?.removed).toBe(false);
+      expect(game.tray).toHaveLength(4);
+    }
   });
 
   it('подсказка уменьшает максимум звёзд', () => {
     const game = new Game(LETTER_LEVELS[0], mulberry32(4));
     const hint = game.hint();
-    expect(hint.ids).not.toBeNull();
+    expect(hint.boardIds.length).toBeGreaterThan(0);
     expect(game.hintsUsed).toBe(1);
     expect(game.stars()).toBe(2);
   });
@@ -265,10 +310,10 @@ describe('игровой цикл', () => {
         expect(game.ensurePlayable()).toBe(true);
         continue;
       }
-      game.select(pair[0].id);
-      const result = game.select(pair[1].id);
-      expect(result.type).toBe('match');
+      expect(game.pick(pair[0].id).type).toBe('tray');
+      expect(game.pick(pair[1].id).type).toBe('pair');
     }
     expect(game.status).toBe('won');
+    expect(game.tray).toHaveLength(0);
   });
 });
