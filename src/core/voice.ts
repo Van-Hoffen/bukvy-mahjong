@@ -12,17 +12,19 @@ const PHRASE_TOKENS: Record<PhraseName, { token: string; text: string }> = {
 };
 
 /**
- * Локальные голосовые клипы (Piper) + запасной speechSynthesis.
- * Никаких сетевых запросов: файлы лежат в сборке.
+ * Локальные голосовые клипы (Piper) + системный синтез для поощрения.
+ * В клипах только сама буква/слог — без фраз «это буква», чтобы не сливалось.
  */
 export class Voice {
   private enabled: boolean;
   private current: HTMLAudioElement | null = null;
+  private rate: number;
   private readonly format: 'ogg' | 'mp3';
   private readonly base: string;
 
-  constructor(enabled = true) {
+  constructor(enabled = true, rate = 0.9) {
     this.enabled = enabled;
+    this.rate = rate;
     this.base = import.meta.env.BASE_URL;
     this.format = this.detectFormat();
   }
@@ -30,6 +32,11 @@ export class Voice {
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
     if (!enabled) this.stop();
+  }
+
+  setRate(rate: number): void {
+    this.rate = Math.min(1.15, Math.max(0.7, rate));
+    if (this.current) this.current.playbackRate = this.rate;
   }
 
   stop(): void {
@@ -41,17 +48,26 @@ export class Voice {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   }
 
-  speakToken(token: string, kind: SpeechKind): Promise<void> {
+  /** Произносит только букву/слог/слово, без поясняющей фразы. */
+  speakToken(token: string, _kind: SpeechKind): Promise<void> {
     const slug = FILES[token];
-    const fallback =
-      kind === 'letter'
-        ? `Это буква ${token}.`
-        : kind === 'word'
-          ? `Это слово ${token}.`
-          : `Это ${token}.`;
+    if (!slug) return this.speakFallback(token);
+    return this.playSlug(slug, token);
+  }
 
-    if (!slug) return this.speakFallback(fallback);
-    return this.playSlug(slug, fallback);
+  /**
+   * Поощрение: своя запись родителя (data URL) или системный голос.
+   * Локальный клип «Молодец» используется только как последний fallback.
+   */
+  playPraise(text: string, customAudio: string | null): Promise<void> {
+    if (!this.enabled) return Promise.resolve();
+    if (customAudio) return this.playUrl(customAudio, text, 1);
+
+    if ('speechSynthesis' in window) {
+      return this.speakFallback(text, 0.95, 1.12);
+    }
+
+    return this.playPhrase('wellDone');
   }
 
   playPhrase(name: PhraseName): Promise<void> {
@@ -62,11 +78,25 @@ export class Voice {
   }
 
   private playSlug(slug: string, fallback: string): Promise<void> {
+    return this.playUrl(
+      `${this.base}voice/${slug}.${this.format}`,
+      fallback,
+      this.rate,
+    );
+  }
+
+  private playUrl(
+    url: string,
+    fallback: string,
+    rate: number,
+  ): Promise<void> {
     if (!this.enabled) return Promise.resolve();
 
     this.stop();
-    const audio = new Audio(`${this.base}voice/${slug}.${this.format}`);
+    const audio = new Audio(url);
     audio.preload = 'auto';
+    audio.playbackRate = rate;
+    audio.preservesPitch = true;
     this.current = audio;
 
     return new Promise((resolve) => {
@@ -86,7 +116,7 @@ export class Voice {
         void this.speakFallback(fallback).then(resolve);
       }, { once: true });
 
-      const timer = window.setTimeout(finish, 6000);
+      const timer = window.setTimeout(finish, 8000);
       audio.addEventListener('ended', () => window.clearTimeout(timer), { once: true });
 
       void audio.play().catch(() => {
@@ -98,7 +128,11 @@ export class Voice {
     });
   }
 
-  private speakFallback(text: string): Promise<void> {
+  private speakFallback(
+    text: string,
+    rate = 0.9,
+    pitch = 1.08,
+  ): Promise<void> {
     if (!this.enabled || !('speechSynthesis' in window)) return Promise.resolve();
 
     return new Promise((resolve) => {
@@ -111,14 +145,14 @@ export class Voice {
 
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'ru-RU';
-      utterance.rate = 0.88;
-      utterance.pitch = 1.05;
+      utterance.rate = rate;
+      utterance.pitch = pitch;
       utterance.onend = finish;
       utterance.onerror = finish;
 
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
-      window.setTimeout(finish, 5000);
+      window.setTimeout(finish, 6000);
     });
   }
 

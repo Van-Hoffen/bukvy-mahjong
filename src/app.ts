@@ -54,15 +54,23 @@ export class App {
   private resetArmed = false;
   private resetTimer = 0;
 
+  private mediaRecorder: MediaRecorder | null = null;
+  private recordStream: MediaStream | null = null;
+  private recordChunks: Blob[] = [];
+  private recordTimer = 0;
+  private recording = false;
+
   constructor(private readonly root: HTMLElement) {
     this.progress = loadProgress();
     this.sfx = new Sfx(this.progress.settings.sound);
     this.voice = new Voice(
       this.progress.settings.sound && this.progress.settings.voice,
+      this.progress.settings.voiceRate,
     );
 
     this.root.addEventListener('click', this.onClick);
     this.root.addEventListener('change', this.onChange);
+    this.root.addEventListener('input', this.onInput);
     window.addEventListener('pointerdown', () => this.sfx.unlock(), { once: true });
 
     this.render();
@@ -133,10 +141,46 @@ export class App {
         this.setSound(!this.progress.settings.sound);
         break;
       case 'say-done':
-        this.closeSayGate(true);
+        this.closeSayGate(
+          this.progress.settings.praiseEveryPair &&
+            this.game?.status !== 'won',
+        );
         break;
       case 'say-replay':
-        if (this.sayToken) void this.voice.speakToken(this.sayToken, this.speechKind(this.sayToken));
+        if (this.sayToken)
+          void this.voice.speakToken(this.sayToken, this.speechKind(this.sayToken));
+        break;
+      case 'voice-preview': {
+        const token = target.dataset.token ?? 'А';
+        const kind = (target.dataset.kind as SpeechKind | undefined) ?? 'letter';
+        void this.voice.speakToken(token, kind);
+        break;
+      }
+      case 'praise-preview':
+        void this.voice.playPraise(
+          this.progress.settings.praiseText,
+          this.progress.settings.praiseAudio,
+        );
+        break;
+      case 'praise-preset': {
+        const text = target.dataset.text ?? 'Молодец!';
+        this.progress.settings.praiseText = text;
+        saveProgress(this.progress);
+        const field = this.root.querySelector<HTMLInputElement>(
+          '[data-setting="praiseText"]',
+        );
+        if (field) field.value = text;
+        void this.voice.playPraise(text, this.progress.settings.praiseAudio);
+        break;
+      }
+      case 'praise-record':
+        void this.togglePraiseRecording();
+        break;
+      case 'praise-clear':
+        this.progress.settings.praiseAudio = null;
+        saveProgress(this.progress);
+        this.render();
+        this.showToast('Запись поощрения удалена');
         break;
       case 'replay':
         this.startLevel(this.mode, this.currentLevelIndex);
@@ -173,11 +217,39 @@ export class App {
       this.progress.settings.askRepeat = input.checked;
       saveProgress(this.progress);
       this.sfx.click();
+      return;
+    }
+
+    if (input.dataset.setting === 'praiseEveryPair') {
+      this.progress.settings.praiseEveryPair = input.checked;
+      saveProgress(this.progress);
+      this.sfx.click();
+    }
+  };
+
+  private onInput = (event: Event): void => {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+
+    if (input.dataset.setting === 'voiceRate') {
+      const rate = Math.min(1.15, Math.max(0.7, Number(input.value) || 0.9));
+      this.progress.settings.voiceRate = rate;
+      this.voice.setRate(rate);
+      saveProgress(this.progress);
+      const output = this.root.querySelector<HTMLElement>('[data-voice-rate]');
+      if (output) output.textContent = `${rate.toFixed(2)}×`;
+      return;
+    }
+
+    if (input.dataset.setting === 'praiseText') {
+      this.progress.settings.praiseText = input.value.slice(0, 80);
+      saveProgress(this.progress);
     }
   };
 
   private show(screen: Screen): void {
     this.screen = screen;
+    window.scrollTo(0, 0);
     this.render();
   }
 
@@ -189,10 +261,14 @@ export class App {
     this.mode = mode;
     this.currentLevelIndex = index;
     this.screen = 'game';
+    window.scrollTo(0, 0);
     this.render();
   }
 
   private render(): void {
+    if (this.recording && this.screen !== 'settings') {
+      this.stopPraiseRecording();
+    }
     this.destroyBoard();
     this.root.innerHTML = '';
 
@@ -264,7 +340,19 @@ export class App {
     }
 
     if (this.progress.settings.voice) {
-      void this.voice.speakToken(token, kind);
+      void this.voice.speakToken(token, kind).then(() => {
+        if (this.progress.settings.praiseEveryPair) {
+          void this.voice.playPraise(
+            this.progress.settings.praiseText,
+            this.progress.settings.praiseAudio,
+          );
+        }
+      });
+    } else if (this.progress.settings.praiseEveryPair) {
+      void this.voice.playPraise(
+        this.progress.settings.praiseText,
+        this.progress.settings.praiseAudio,
+      );
     }
   }
 
@@ -328,11 +416,15 @@ export class App {
 
   private closeSayGate(praise = false): void {
     const resolve = this.sayResolve;
-    const token = this.sayToken;
     this.sayResolve = null;
     this.sayToken = null;
     this.root.querySelector('[data-say-gate]')?.remove();
-    if (praise && token) void this.voice.playPhrase('wellDone');
+    if (praise) {
+      void this.voice.playPraise(
+        this.progress.settings.praiseText,
+        this.progress.settings.praiseAudio,
+      );
+    }
     resolve?.();
   }
 
@@ -344,6 +436,10 @@ export class App {
     const level = this.game.level;
     this.progress = recordWin(this.progress, level.id, stars);
     this.sfx.win();
+    void this.voice.playPraise(
+      this.progress.settings.praiseText,
+      this.progress.settings.praiseAudio,
+    );
     this.showWinOverlay(level, stars);
   }
 
@@ -415,13 +511,128 @@ export class App {
     this.progress.settings.voice = enabled;
     saveProgress(this.progress);
     this.voice.setEnabled(this.progress.settings.sound && enabled);
-    if (enabled) void this.voice.playPhrase('listen');
+    if (enabled) void this.voice.speakToken('А', 'letter');
     else this.sfx.click();
 
     const checkbox = this.root.querySelector<HTMLInputElement>(
       '[data-setting="voice"]',
     );
     if (checkbox) checkbox.checked = enabled;
+  }
+
+  private async togglePraiseRecording(): Promise<void> {
+    if (this.recording) {
+      this.stopPraiseRecording();
+      return;
+    }
+
+    if (
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      this.showToast('Микрофон не поддерживается этим браузером');
+      return;
+    }
+
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      this.showToast('Нет доступа к микрофону');
+      return;
+    }
+
+    this.recordStream = stream;
+    const candidates = [
+      'audio/webm;codecs=opus',
+      'audio/webm',
+      'audio/mp4',
+    ];
+    const mime =
+      candidates.find(
+        (type) =>
+          typeof MediaRecorder.isTypeSupported !== 'function' ||
+          MediaRecorder.isTypeSupported(type),
+      ) ?? '';
+    const recorder = mime
+      ? new MediaRecorder(stream, { mimeType: mime })
+      : new MediaRecorder(stream);
+
+    this.mediaRecorder = recorder;
+    this.recordChunks = [];
+
+    recorder.ondataavailable = (event) => {
+      if (event.data.size > 0) this.recordChunks.push(event.data);
+    };
+
+    recorder.onstop = () => {
+      this.recording = false;
+      this.mediaRecorder = null;
+      this.stopRecordStream();
+      const blob = new Blob(this.recordChunks, {
+        type: mime || 'audio/webm',
+      });
+      this.recordChunks = [];
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const data = typeof reader.result === 'string' ? reader.result : '';
+        if (data) {
+          this.progress.settings.praiseAudio = data;
+          saveProgress(this.progress);
+        }
+        if (this.screen === 'settings') this.render();
+        this.showToast(data ? 'Поощрение записано' : 'Не удалось записать');
+      };
+      reader.readAsDataURL(blob);
+    };
+
+    this.recording = true;
+    recorder.start();
+    this.recordTimer = window.setTimeout(() => this.stopPraiseRecording(), 7000);
+    this.updateRecordingButton();
+    this.showToast('Говорите — записываю');
+  }
+
+  private stopPraiseRecording(): void {
+    window.clearTimeout(this.recordTimer);
+    const recorder = this.mediaRecorder;
+    this.mediaRecorder = null;
+    this.recording = false;
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    else this.stopRecordStream();
+    this.updateRecordingButton();
+  }
+
+  private stopRecordStream(): void {
+    this.recordStream?.getTracks().forEach((track) => track.stop());
+    this.recordStream = null;
+  }
+
+  private updateRecordingButton(): void {
+    const button = this.root.querySelector<HTMLButtonElement>(
+      '[data-action="praise-record"]',
+    );
+    if (!button) return;
+    button.textContent = this.recording ? 'Стоп' : 'Записать голос';
+    button.classList.toggle('is-recording', this.recording);
+  }
+
+  private escapeHtml(value: string): string {
+    return value.replace(/[&<>"']/g, (char) => {
+      switch (char) {
+        case '&':
+          return '&amp;';
+        case '<':
+          return '&lt;';
+        case '>':
+          return '&gt;';
+        case '"':
+          return '&quot;';
+        default:
+          return '&#39;';
+      }
+    });
   }
 
   private handleReset(): void {
@@ -745,6 +956,63 @@ export class App {
             </span>
           </label>
 
+          <div class="voice-lab">
+            <h3>Голос и поощрение</h3>
+
+            <div class="setting-row setting-row-range">
+              <span class="setting-copy">
+                <strong>Скорость буквы</strong>
+                <small>Левее — протяжнее, правее — быстрее</small>
+              </span>
+              <div class="range-wrap">
+                <input type="range" data-setting="voiceRate" min="0.7" max="1.15" step="0.05" value="${this.progress.settings.voiceRate.toFixed(2)}">
+                <output data-voice-rate>${this.progress.settings.voiceRate.toFixed(2)}×</output>
+              </div>
+            </div>
+
+            <div class="voice-preview-row">
+              <button type="button" class="mini-btn" data-action="voice-preview" data-token="А" data-kind="letter">Проверить «А»</button>
+              <button type="button" class="mini-btn" data-action="voice-preview" data-token="ОН" data-kind="syllable">Проверить «ОН»</button>
+            </div>
+
+            <label class="praise-field">
+              <span class="praise-label">Фраза поощрения</span>
+              <input type="text" data-setting="praiseText" maxlength="80" value="${this.escapeHtml(this.progress.settings.praiseText)}" placeholder="Молодец!">
+            </label>
+
+            <div class="preset-row">
+              <button type="button" class="mini-btn" data-action="praise-preset" data-text="Молодец!">Молодец!</button>
+              <button type="button" class="mini-btn" data-action="praise-preset" data-text="Умница!">Умница!</button>
+              <button type="button" class="mini-btn" data-action="praise-preset" data-text="Ты справился!">Ты справился!</button>
+              <button type="button" class="mini-btn" data-action="praise-preset" data-text="Супер!">Супер!</button>
+            </div>
+
+            <div class="praise-actions">
+              <button type="button" class="mini-btn" data-action="praise-preview">Прослушать</button>
+              <button type="button" class="mini-btn ${this.recording ? 'is-recording' : ''}" data-action="praise-record">${this.recording ? 'Стоп' : 'Записать голос'}</button>
+              ${this.progress.settings.praiseAudio ? '<button type="button" class="mini-btn mini-btn-danger" data-action="praise-clear">Удалить запись</button>' : ''}
+            </div>
+
+            <p class="setting-note">
+              ${
+                this.progress.settings.praiseAudio
+                  ? 'Сейчас играет ваша запись. Она хранится только на этом устройстве.'
+                  : 'Пока используется системный голос. Лучше запишите своё поощрение: живой голос звучит теплее. Системный голос зависит от планшета, запись — полностью локальна.'
+              }
+            </p>
+
+            <label class="setting-row setting-row-plain">
+              <span class="setting-copy">
+                <strong>Хвалить после каждой пары</strong>
+                <small>Иначе поощрение звучит в конце уровня</small>
+              </span>
+              <span class="switch-wrap">
+                <input type="checkbox" data-setting="praiseEveryPair" ${this.progress.settings.praiseEveryPair ? 'checked' : ''}>
+                <span class="switch" aria-hidden="true"></span>
+              </span>
+            </label>
+          </div>
+
           <div class="howto">
             <h3>Как играть</h3>
             <p>Кубик можно взять, если сверху на нём ничего не лежит и хотя бы одна длинная (левая или правая) сторона свободна. Свободные кубики яркие, закрытые — тусклые.</p>
@@ -760,9 +1028,9 @@ export class App {
 
           <div class="about">
             <h3>Про голос</h3>
-            <p>Игра использует локальные записи голоса и просит ребёнка повторить букву. Распознавания речи пока нет: игра не проверяет произношение, а даёт время сказать вслух.</p>
-            <p>Аудио не уходит в интернет. Следующий шаг — локальное распознавание речи на устройстве.</p>
-            <p>Версия 0.2 · работает офлайн после установки.</p>
+            <p>Игра использует локальные записи букв и слогов. Поощрение можно записать своим голосом — оно останется на устройстве. Системный голос зависит от планшета.</p>
+            <p>Распознавания речи пока нет: игра не проверяет произношение, а даёт время сказать вслух. Следующий шаг — локальное распознавание речи.</p>
+            <p>Версия 0.3 · работает офлайн после установки.</p>
           </div>
         </div>
       </section>

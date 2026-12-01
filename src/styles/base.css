@@ -33,6 +33,14 @@ html {
   min-height: 100%;
   -webkit-text-size-adjust: 100%;
   background: #041f19;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+@supports not (scrollbar-gutter: stable) {
+  html {
+    overflow-y: scroll;
+  }
 }
 
 body {
@@ -942,6 +950,140 @@ label {
   border-bottom: 1px solid var(--line);
 }
 
+.voice-lab {
+  padding: 6px 2px 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.voice-lab h3 {
+  margin: 14px 0 2px;
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--text);
+}
+
+.voice-lab .setting-row {
+  padding: 14px 0;
+}
+
+.setting-row-range {
+  cursor: default;
+}
+
+.range-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.range-wrap input[type='range'] {
+  width: 140px;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+.range-wrap output {
+  min-width: 52px;
+  text-align: right;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.voice-preview-row,
+.preset-row,
+.praise-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 0 10px;
+}
+
+.mini-btn {
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 182, 74, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.mini-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.mini-btn:active {
+  transform: translateY(1px);
+}
+
+.mini-btn.is-recording {
+  border-color: rgba(217, 95, 75, 0.6);
+  background: rgba(217, 95, 75, 0.28);
+  color: #ffd0c7;
+  animation: pulse-recording 1.2s ease-in-out infinite;
+}
+
+.mini-btn-danger {
+  border-color: rgba(217, 95, 75, 0.4);
+  color: #ffb4a4;
+}
+
+.praise-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0 10px;
+}
+
+.praise-label {
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.praise-field input {
+  width: 100%;
+  padding: 13px 16px;
+  border: 1px solid rgba(240, 182, 74, 0.24);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+}
+
+.praise-field input:focus {
+  outline: 3px solid rgba(240, 182, 74, 0.35);
+  outline-offset: 2px;
+}
+
+.setting-note {
+  margin: 0 0 12px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.setting-row-plain {
+  padding: 14px 0;
+  border-bottom: 0;
+  cursor: pointer;
+}
+
+@keyframes pulse-recording {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(217, 95, 75, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(217, 95, 75, 0.12);
+  }
+}
+
 .about {
   border-bottom: 0;
   color: var(--text-soft);
@@ -1162,11 +1304,9 @@ label {
 @keyframes screen-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 

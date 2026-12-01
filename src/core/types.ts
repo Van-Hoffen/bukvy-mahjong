@@ -65,5 +65,13 @@ export interface Progress {
     voice: boolean;
     /** Показывать карточку «Повтори» и ждать подтверждения. */
     askRepeat: boolean;
+    /** Скорость воспроизведения буквы/слога (0.7–1.15). */
+    voiceRate: number;
+    /** Текст поощрения для системного голоса. */
+    praiseText: string;
+    /** Своя запись поощрения (data URL) или null. */
+    praiseAudio: string | null;
+    /** Хвалить после каждой пары, а не только в конце уровня. */
+    praiseEveryPair: boolean;
   };
 }

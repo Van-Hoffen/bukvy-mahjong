@@ -8,6 +8,10 @@ export const DEFAULT_PROGRESS: Progress = {
     sound: true,
     voice: true,
     askRepeat: true,
+    voiceRate: 0.9,
+    praiseText: 'Молодец!',
+    praiseAudio: null,
+    praiseEveryPair: false,
   },
 };
 
@@ -32,12 +36,32 @@ export function loadProgress(): Progress {
       }
     }
 
+    const rawRate = parsed.settings?.voiceRate;
+    const voiceRate =
+      typeof rawRate === 'number' && Number.isFinite(rawRate)
+        ? Math.min(1.15, Math.max(0.7, rawRate))
+        : 0.9;
+    const rawPraise = parsed.settings?.praiseText;
+    const praiseText =
+      typeof rawPraise === 'string' && rawPraise.trim()
+        ? rawPraise.slice(0, 80)
+        : 'Молодец!';
+    const rawAudio = parsed.settings?.praiseAudio;
+    const praiseAudio =
+      typeof rawAudio === 'string' && rawAudio.startsWith('data:audio/')
+        ? rawAudio
+        : null;
+
     return {
       completed,
       settings: {
         sound: parsed.settings?.sound !== false,
         voice: parsed.settings?.voice !== false,
         askRepeat: parsed.settings?.askRepeat !== false,
+        voiceRate,
+        praiseText,
+        praiseAudio,
+        praiseEveryPair: parsed.settings?.praiseEveryPair === true,
       },
     };
   } catch {

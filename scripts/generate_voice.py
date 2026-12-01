@@ -87,7 +87,7 @@ PHRASES = {
 }
 
 
-def synth(text: str, base: Path) -> None:
+def synth(text: str, base: Path, length_scale: float = 1.12) -> None:
     base.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         wav = Path(tmp.name)
@@ -97,7 +97,7 @@ def synth(text: str, base: Path) -> None:
                 str(PIPER),
                 "-m", str(MODEL),
                 "-f", str(wav),
-                "--length-scale", "1.05",
+                "--length-scale", str(length_scale),
             ],
             input=text.encode("utf-8"),
             check=True,
@@ -140,21 +140,22 @@ def main() -> int:
         base = PUBLIC / "letters" / slug
         if not base.with_suffix(".ogg").exists():
             print("letter", token, name)
-            synth(f"Это буква {name}.", base)
+            # Только название буквы, без фразы «Это буква».
+            synth(name, base)
         manifest[token] = f"letters/{slug}"
 
     for token, slug in SYLLABLES.items():
         base = PUBLIC / "syllables" / slug
         if not base.with_suffix(".ogg").exists():
             print("syllable", token)
-            synth(f"Это слог {token.lower()}.", base)
+            synth(token.lower(), base)
         manifest[token] = f"syllables/{slug}"
 
     for token, slug in WORDS.items():
         base = PUBLIC / "words" / slug
         if not base.with_suffix(".ogg").exists():
             print("word", token)
-            synth(f"Это слово {token.lower()}.", base)
+            synth(token.lower(), base)
         manifest[token] = f"words/{slug}"
 
     for token, (slug, phrase) in PHRASES.items():
