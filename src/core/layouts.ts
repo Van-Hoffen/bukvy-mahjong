@@ -2,6 +2,11 @@ import type { LayoutDef, Position } from './types';
 
 const p = (x: number, y: number, z = 0): Position => ({ x, y, z });
 
+const grid = (x0: number, y0: number, width: number, height: number, z = 0): Position[] =>
+  Array.from({ length: height }, (_, row) =>
+    Array.from({ length: width }, (_, col) => p(x0 + col, y0 + row, z)),
+  ).flat();
+
 function ring3x3(): Position[] {
   const out: Position[] = [];
   for (let y = 0; y < 3; y += 1) {
@@ -125,6 +130,77 @@ export const LAYOUTS: Record<string, LayoutDef> = {
       p(2, 2, 1), p(3, 2, 1), p(2, 3, 1), p(3, 3, 1),
       // верхний ярус 2×2
       p(2, 2, 2), p(3, 2, 2), p(2, 3, 2), p(3, 3, 2),
+    ],
+  },
+
+  mesa: {
+    id: 'mesa',
+    name: 'Плато',
+    positions: [
+      ...grid(1, 1, 4, 4, 0), // 16
+      p(2.5, 2.5, 1), p(3.5, 2.5, 1), p(2.5, 3.5, 1), p(3.5, 3.5, 1), // 4
+      p(2, 2, 2), p(3, 2, 2), p(2, 3, 2), p(3, 3, 2), // 4
+    ],
+  },
+
+  pagoda: {
+    id: 'pagoda',
+    name: 'Пагода',
+    positions: [
+      ...grid(1, 1, 4, 4, 0), // 16
+      p(2.5, 1.5, 1), p(3.5, 1.5, 1),
+      p(2.5, 2.5, 1), p(3.5, 2.5, 1),
+      p(2.5, 3.5, 1), p(3.5, 3.5, 1), // 6
+      p(1.5, 2.5, 2), p(2.5, 2.5, 2), p(3.5, 2.5, 2),
+      p(1.5, 1.5, 2), p(2.5, 1.5, 2), p(3.5, 1.5, 2), // 6
+    ],
+  },
+
+  fortress: {
+    id: 'fortress',
+    name: 'Крепость',
+    positions: [
+      ...grid(1, 1, 5, 4, 0), // 20
+      ...grid(2.5, 1.5, 2, 4, 1), // 8
+    ],
+  },
+
+  canyon: {
+    id: 'canyon',
+    name: 'Ущелье',
+    positions: [
+      ...grid(1, 1, 5, 4, 0), // 20
+      ...grid(2.5, 2.5, 3, 2, 1), // 6
+    ],
+  },
+
+  pyramid30: {
+    id: 'pyramid30',
+    name: 'Большая пирамида',
+    positions: [
+      ...grid(1, 1, 5, 4, 0), // 20
+      ...grid(1.5, 1.5, 3, 2, 1), // 6
+      ...grid(2.5, 1.5, 2, 2, 2), // 4
+    ],
+  },
+
+  temple: {
+    id: 'temple',
+    name: 'Храм',
+    positions: [
+      ...grid(1, 1, 6, 4, 0), // 24
+      ...grid(2.5, 1.5, 3, 2, 1), // 6
+    ],
+  },
+
+  stairs: {
+    id: 'stairs',
+    name: 'Лестница',
+    positions: [
+      ...grid(1, 1, 4, 4, 0), // 16
+      ...grid(1.5, 1.5, 3, 2, 1), // 6
+      ...grid(2.5, 2.5, 2, 2, 2), // 4
+      p(2.5, 2.5, 3), p(3.5, 2.5, 3), // 2
     ],
   },
 };

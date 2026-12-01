@@ -584,13 +584,13 @@ export class BoardView {
         pad +
         (tile.x - this.bounds.minX) * X_STEP * cell +
         insetX -
-        tile.z * cell * 0.03
+        tile.z * cell * 0.05
       }px`;
       el.style.top = `${
         pad +
         (tile.y - this.bounds.minY) * Y_STEP * cell +
         insetY -
-        tile.z * cell * 0.1
+        tile.z * cell * 0.14
       }px`;
       el.style.fontSize = `${tileW * tileFontRatio(tile)}px`;
       el.style.zIndex = String(

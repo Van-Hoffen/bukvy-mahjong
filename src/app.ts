@@ -30,7 +30,7 @@ type SoundName =
   | 'win';
 type SpeechKind = 'letter' | 'syllable' | 'word';
 
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -1075,7 +1075,12 @@ export class App {
       this.mode === 'reading'
         ? { 0: 'Первые шаги', 4: 'Слова и картинки' }
         : this.mode === 'letters'
-          ? { 0: 'Первые буквы', 3: 'Сложные фигуры' }
+          ? {
+              0: 'Первые буквы',
+              3: 'Сложные фигуры',
+              13: 'Высокие этажи',
+              23: 'Мастер',
+            }
           : {};
 
     const cards = levels
