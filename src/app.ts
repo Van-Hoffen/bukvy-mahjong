@@ -1224,19 +1224,22 @@ export class App {
   }
 
   private enterRedBall(): void {
-    if (this.progress.alphabet.points < RED_BALL_COST) {
+    const free = this.progress.settings.debugMode;
+    if (!free && this.progress.alphabet.points < RED_BALL_COST) {
       this.sfx.blocked();
       this.showToast(
         `У тебя ${this.progress.alphabet.points} из ${RED_BALL_COST} звёздочек. Поиграй в азбуку`,
       );
       return;
     }
-    const next = spendPoints(this.profiles, RED_BALL_COST);
-    if (!next) return;
-    this.profiles = next;
-    this.activeChild = activeProfile(next);
-    this.progress = this.activeChild.progress;
-    saveProfiles(next);
+    if (!free) {
+      const next = spendPoints(this.profiles, RED_BALL_COST);
+      if (!next) return;
+      this.profiles = next;
+      this.activeChild = activeProfile(next);
+      this.progress = this.activeChild.progress;
+      saveProfiles(next);
+    }
     this.clearRun();
     this.redBallPhase = 'ready';
     this.redBallResult = null;
@@ -1311,6 +1314,7 @@ export class App {
     }
     overlay.classList.remove('is-hidden');
     const points = this.progress.alphabet.points;
+    const free = this.progress.settings.debugMode;
 
     if (this.redBallPhase === 'ready') {
       overlay.innerHTML = `
@@ -1318,7 +1322,11 @@ export class App {
           <p class="rb-kicker">игра-награда</p>
           <h2>Красный шарик</h2>
           <p class="rb-text">Катись, прыгай и собери все звёзды. Управление: ◀ ▶ и ▲, на планшете — кнопки внизу.</p>
-          <p class="rb-note">Вход стоил ${RED_BALL_COST} ${icon('star')}. Осталось ${points}.</p>
+          <p class="rb-note">${
+            free
+              ? 'Режим отладки: вход бесплатно.'
+              : `Вход стоил ${RED_BALL_COST} ${icon('star')}. Осталось ${points}.`
+          }</p>
           <div class="rb-card-actions">
             <button type="button" class="rb-primary" data-action="redball-start">Поехали</button>
             <button type="button" class="rb-secondary" data-action="redball-exit">Назад</button>
@@ -2856,14 +2864,25 @@ export class App {
             <span class="play-label">Играть</span>
           </button>
           <button type="button" class="reward-card ${
-            this.progress.alphabet.points >= RED_BALL_COST ? '' : 'is-locked'
-          }" data-action="redball" aria-label="Красный шарик, вход ${RED_BALL_COST} звёздочек">
+            this.progress.settings.debugMode ||
+            this.progress.alphabet.points >= RED_BALL_COST
+              ? ''
+              : 'is-locked'
+          }" data-action="redball" aria-label="Красный шарик, вход ${
+            this.progress.settings.debugMode ? 0 : RED_BALL_COST
+          } звёздочек">
             <span class="reward-ball" aria-hidden="true"></span>
             <span class="reward-copy">
               <strong>Красный шарик</strong>
               <small>игра-награда</small>
             </span>
-            <span class="reward-price">${RED_BALL_COST} ${icon('star')}<em>у тебя ${this.progress.alphabet.points}</em></span>
+            <span class="reward-price">${
+              this.progress.settings.debugMode ? 0 : RED_BALL_COST
+            } ${icon('star')}<em>${
+              this.progress.settings.debugMode
+                ? 'отладка'
+                : `у тебя ${this.progress.alphabet.points}`
+            }</em></span>
           </button>
           <div class="home-actions">
             <button type="button" class="pill-btn" data-action="levels">
@@ -3346,7 +3365,7 @@ export class App {
           <label class="setting-row">
             <span class="setting-copy">
               <strong>Режим отладки</strong>
-              <small>Открыть все уровни и режимы для выбора. Для проверки контента.</small>
+              <small>Открыть все уровни, «Забег» и «Красный шарик» без затрат. Для проверки контента.</small>
             </span>
             <span class="switch-wrap">
               <input type="checkbox" data-setting="debugMode" ${this.progress.settings.debugMode ? 'checked' : ''}>
