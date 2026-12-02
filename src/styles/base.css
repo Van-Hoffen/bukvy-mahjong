@@ -2374,3 +2374,124 @@ label {
 .home-fullscreen:hover {
   background: rgba(16, 72, 55, 0.9);
 }
+
+/* ---------- Забег ---------- */
+
+.run-screen {
+  padding-bottom: calc(36px + var(--safe-bottom));
+}
+
+.run-lead {
+  max-width: 680px;
+  margin: 12px auto 0;
+  padding: 0 24px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.run-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  width: 100%;
+  max-width: 960px;
+  margin: 20px auto 0;
+  padding: 0 24px;
+}
+
+.run-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 104px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  border: 1px solid rgba(240, 182, 74, 0.24);
+  background:
+    radial-gradient(circle at 26% 0%, rgba(255, 255, 255, 0.1), transparent 55%),
+    linear-gradient(160deg, rgba(16, 72, 55, 0.94), rgba(6, 37, 29, 0.96));
+  color: var(--text);
+  text-align: left;
+  box-shadow:
+    0 8px 0 rgba(0, 0, 0, 0.24),
+    0 18px 30px rgba(0, 0, 0, 0.24);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.run-card:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 11px 0 rgba(0, 0, 0, 0.24),
+    0 24px 36px rgba(0, 0, 0, 0.3);
+}
+
+.run-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.24);
+}
+
+.run-card-count {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #e8ae4f, #b8642a);
+  color: #fff8e8;
+  font-size: 24px;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #7a3d12;
+}
+
+.run-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.run-card-body strong {
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.run-card-body span,
+.run-card-body small {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-soft);
+}
+
+.run-card-body small {
+  color: #b8d9c6;
+}
+
+.run-card-arrow {
+  color: var(--gold);
+}
+
+.run-card-arrow .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.run-summary {
+  margin: 0 0 10px !important;
+  font-size: 13px !important;
+  font-weight: 800;
+  color: var(--text-soft);
+}
+
+@media (max-width: 560px) {
+  .run-grid {
+    grid-template-columns: 1fr;
+    padding: 0 14px;
+  }
+}

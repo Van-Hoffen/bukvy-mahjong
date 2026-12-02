@@ -17,7 +17,8 @@ export type IconName =
   | 'heart'
   | 'book'
   | 'expand'
-  | 'compress';
+  | 'compress'
+  | 'flag';
 
 const PATHS: Record<IconName, string> = {
   play: '<path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="none"/>',
@@ -52,6 +53,8 @@ const PATHS: Record<IconName, string> = {
     '<path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/>',
   compress:
     '<path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/>',
+  flag:
+    '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
 };
 
 export function icon(name: IconName, className = 'icon'): string {

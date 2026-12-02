@@ -1,0 +1,6 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Project-only default. Does NOT change the global default_agent.
+  // The living project keeps its existing pm-orchestrator workflow.
+  "default_agent": "pm-orchestrator"
+}

@@ -1,8 +1,18 @@
 import { Sfx } from './core/audio';
 import { Game } from './core/game';
 import { letterAccent, letterKind } from './core/letters';
+import {
+  DIFFICULTIES,
+  DIFFICULTY_LIST,
+  createEndlessRun,
+  endlessFieldScore,
+  endlessFieldStars,
+  generateEndlessLevel,
+  type Difficulty,
+  type EndlessRun,
+} from './core/endless';
 import { LEVEL_GROUPS, levelsFor, type Mode } from './core/levels';
-import { LAYOUTS } from './core/layouts';
+import { LAYOUTS, floorsOf } from './core/layouts';
 import {
   addHints,
   firstUnfinishedIndex,
@@ -21,7 +31,7 @@ import { pickWordHint, type WordHint } from './core/words';
 import { BoardView } from './ui/board';
 import { icon } from './ui/icons';
 
-type Screen = 'home' | 'levels' | 'game' | 'settings' | 'rules';
+type Screen = 'home' | 'levels' | 'game' | 'settings' | 'rules' | 'run';
 type SoundName =
   | 'select'
   | 'click'
@@ -33,7 +43,7 @@ type SoundName =
   | 'win';
 type SpeechKind = 'letter' | 'syllable' | 'word';
 
-const APP_VERSION = '0.8.3';
+const APP_VERSION = '0.9.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -100,6 +110,10 @@ export class App {
   private currentLevelIndex = 0;
   private livesLost = 0;
 
+  private run: EndlessRun | null = null;
+  private runLevel: LevelDef | null = null;
+  private runLast: { score: number; stars: number } | null = null;
+
   private sayResolve: (() => void) | null = null;
   private sayToken: string | null = null;
   private sayHint: WordHint | null = null;
@@ -160,6 +174,42 @@ export class App {
     return levelsFor(this.mode);
   }
 
+  private clearRun(): void {
+    this.run = null;
+    this.runLevel = null;
+    this.runLast = null;
+  }
+
+  private isRunUnlocked(): boolean {
+    return (
+      this.progress.settings.debugMode ||
+      Object.keys(this.progress.completed).length >= 10
+    );
+  }
+
+  private startRun(difficulty: Difficulty): void {
+    this.clearRun();
+    this.run = createEndlessRun(difficulty);
+    this.runLevel = generateEndlessLevel(this.run);
+    this.mode = 'letters';
+    this.currentLevelIndex = 0;
+    this.screen = 'game';
+    this.livesLost = 0;
+    window.scrollTo(0, 0);
+    this.render();
+  }
+
+  private nextRunField(): void {
+    if (!this.run) return;
+    this.run.field += 1;
+    this.run.previousLayoutId = this.runLevel?.layoutId;
+    this.runLevel = generateEndlessLevel(this.run);
+    this.screen = 'game';
+    this.livesLost = 3 - this.run.hearts;
+    window.scrollTo(0, 0);
+    this.render();
+  }
+
   private onClick = (event: MouseEvent): void => {
     const target = (event.target as HTMLElement | null)?.closest(
       '[data-action]',
@@ -169,14 +219,44 @@ export class App {
     const action = target.dataset.action;
     switch (action) {
       case 'play':
+        this.clearRun();
         this.mode = 'letters';
         this.startLevel('letters', firstUnfinishedIndex(this.levels, this.progress));
         break;
       case 'levels':
+        this.clearRun();
         this.show('levels');
         break;
       case 'rules':
+        this.clearRun();
         this.show('rules');
+        break;
+      case 'run':
+        if (!this.isRunUnlocked()) {
+          this.sfx.blocked();
+          this.showToast('Забег откроется после 10 уровней');
+          return;
+        }
+        this.clearRun();
+        this.show('run');
+        break;
+      case 'start-run': {
+        const difficulty = target.dataset.difficulty as Difficulty | undefined;
+        if (!difficulty || !(difficulty in DIFFICULTIES)) return;
+        this.sfx.click();
+        this.startRun(difficulty);
+        break;
+      }
+      case 'run-next':
+        this.nextRunField();
+        break;
+      case 'run-retry':
+        if (this.run) this.startRun(this.run.difficulty);
+        else this.show('run');
+        break;
+      case 'run-menu':
+        this.clearRun();
+        this.show('run');
         break;
       case 'intro-done':
         this.progress.settings.seenIntro = true;
@@ -184,15 +264,18 @@ export class App {
         this.closeIntro();
         break;
       case 'settings':
+        this.clearRun();
         this.show('settings');
         break;
       case 'home':
       case 'back':
+        this.clearRun();
         this.show('home');
         break;
       case 'set-mode': {
         const mode = target.dataset.mode as Mode | undefined;
         if (!mode || !(mode in LEVEL_GROUPS)) return;
+        this.clearRun();
         this.mode = mode;
         this.currentLevelIndex = firstUnfinishedIndex(
           levelsFor(mode),
@@ -216,6 +299,7 @@ export class App {
           window.setTimeout(() => target.classList.remove('is-shake'), 460);
           return;
         }
+        this.clearRun();
         this.startLevel(this.mode, index);
         break;
       }
@@ -450,6 +534,7 @@ export class App {
   }
 
   private startLevel(mode: Mode, index: number): void {
+    this.clearRun();
     const levels = levelsFor(mode);
     const level = levels[index];
     if (!level) return;
@@ -488,6 +573,9 @@ export class App {
       case 'rules':
         this.root.innerHTML = this.rulesTemplate();
         break;
+      case 'run':
+        this.root.innerHTML = this.runTemplate();
+        break;
       case 'game':
         this.renderGame();
         break;
@@ -505,7 +593,10 @@ export class App {
   }
 
   private renderGame(): void {
-    const level = this.levels[this.currentLevelIndex];
+    if (this.run && !this.runLevel) {
+      this.clearRun();
+    }
+    const level = this.run ? this.runLevel : this.levels[this.currentLevelIndex];
     if (!level) {
       this.screen = 'home';
       this.root.innerHTML = this.homeTemplate();
@@ -523,7 +614,7 @@ export class App {
     }
 
     this.game = game;
-    this.livesLost = 0;
+    this.livesLost = this.run ? 3 - this.run.hearts : 0;
     this.root.innerHTML = this.gameTemplate(level);
 
     const boardEl = this.root.querySelector<HTMLElement>('#board');
@@ -541,6 +632,7 @@ export class App {
     this.board.mount();
     this.updateMeter();
     this.updateLives();
+    this.updateHintCount();
     if (!this.progress.settings.seenIntro) {
       window.setTimeout(() => this.showIntro(), 120);
     }
@@ -676,6 +768,10 @@ export class App {
 
   private finishLevel(): void {
     if (!this.game) return;
+    if (this.run) {
+      this.finishRunField();
+      return;
+    }
     if (this.root.querySelector('[data-overlay]')) return;
     if (this.root.querySelector('[data-mini]')) return;
 
@@ -699,7 +795,162 @@ export class App {
     }
   }
 
+  private finishRunField(): void {
+    if (!this.game || !this.run || !this.runLevel) return;
+    if (
+      this.root.querySelector(
+        '[data-run-field],[data-run-done],[data-run-fail]',
+      )
+    ) {
+      return;
+    }
+
+    const level = this.runLevel;
+    const stars = endlessFieldStars(this.game.misses, this.game.hintsUsed);
+    const floors = floorsOf(level.layoutId);
+    const score = endlessFieldScore(
+      this.game.totalPairs,
+      this.game.misses,
+      this.game.hintsUsed,
+      floors,
+      DIFFICULTIES[this.run.difficulty].scoreMultiplier,
+    );
+    this.run.score += score;
+    this.run.hints = Math.min(MAX_HINTS, this.run.hints + stars);
+    this.runLast = { score, stars };
+    this.updateHintCount();
+    this.sfx.win();
+
+    if (this.run.field + 1 >= this.run.totalFields) {
+      this.showRunDone();
+    } else {
+      this.showRunField();
+    }
+  }
+
+  private showRunField(): void {
+    if (!this.run || !this.runLast || !this.runLevel) return;
+    const screen = this.root.querySelector<HTMLElement>('.game-screen');
+    if (!screen) return;
+    const { score, stars } = this.runLast;
+    const pairs = this.runLevel.letters.length;
+
+    screen.insertAdjacentHTML(
+      'beforeend',
+      `
+      <div class="overlay" data-run-field role="dialog" aria-modal="true" aria-label="Поле пройдено">
+        <div class="win-card">
+          <div class="win-badge">${icon('flag')}</div>
+          <div class="win-stars">${this.starsMarkup(stars)}</div>
+          <h2>Поле пройдено!</h2>
+          <p>${this.runLevel.name} · ${pairs} пар</p>
+          <p class="win-reward">${icon('star')} +${score} очков</p>
+          <p class="run-summary">Сердца: ${this.run.hearts} · Подсказки: ${this.run.hints}</p>
+          <div class="win-actions">
+            <button type="button" class="round-btn primary" data-action="run-next" aria-label="Дальше" title="Дальше">${icon('next')}</button>
+            <button type="button" class="round-btn" data-action="run-menu" aria-label="К сложности" title="К сложности">${icon('grid')}</button>
+            <button type="button" class="round-btn" data-action="home" aria-label="Домой" title="Домой">${icon('home')}</button>
+          </div>
+        </div>
+      </div>
+      `,
+    );
+    const overlay = screen.querySelector<HTMLElement>('[data-run-field]');
+    if (overlay) this.spawnConfetti(overlay, 12 * stars);
+    window.setTimeout(() => {
+      screen.querySelector<HTMLButtonElement>('[data-run-field] button')?.focus();
+    }, 80);
+  }
+
+  private showRunDone(): void {
+    if (!this.run) return;
+    const screen = this.root.querySelector<HTMLElement>('.game-screen');
+    if (!screen) return;
+    const config = DIFFICULTIES[this.run.difficulty];
+    const fieldsWord = this.run.totalFields < 5 ? 'поля' : 'полей';
+
+    screen.insertAdjacentHTML(
+      'beforeend',
+      `
+      <div class="overlay" data-run-done role="dialog" aria-modal="true" aria-label="Забег пройден">
+        <div class="win-card">
+          <div class="win-badge">${icon('flag')}</div>
+          <h2>Забег пройден!</h2>
+          <p>${config.title} · ${this.run.totalFields} ${fieldsWord}</p>
+          <p class="win-reward">${icon('star')} ${this.run.score} очков</p>
+          <p class="run-summary">Сердца: ${this.run.hearts} · Подсказки: ${this.run.hints}</p>
+          <div class="win-actions">
+            <button type="button" class="round-btn primary" data-action="run-retry" aria-label="Ещё забег" title="Ещё забег">${icon('replay')}</button>
+            <button type="button" class="round-btn" data-action="run-menu" aria-label="К сложности" title="К сложности">${icon('grid')}</button>
+            <button type="button" class="round-btn" data-action="home" aria-label="Домой" title="Домой">${icon('home')}</button>
+          </div>
+        </div>
+      </div>
+      `,
+    );
+    const overlay = screen.querySelector<HTMLElement>('[data-run-done]');
+    if (overlay) this.spawnConfetti(overlay, 36);
+    void this.voice.playPraise(
+      this.progress.settings.praiseText,
+      this.progress.settings.praiseAudio,
+    );
+    window.setTimeout(() => {
+      screen.querySelector<HTMLButtonElement>('[data-run-done] button')?.focus();
+    }, 80);
+  }
+
+  private showRunFail(): void {
+    if (!this.run) return;
+    if (this.root.querySelector('[data-run-fail]')) return;
+    const screen = this.root.querySelector<HTMLElement>('.game-screen');
+    if (!screen) return;
+    document.querySelectorAll('.toast').forEach((toast) => toast.remove());
+
+    screen.insertAdjacentHTML(
+      'beforeend',
+      `
+      <div class="overlay" data-run-fail role="dialog" aria-modal="true" aria-label="Забег окончен">
+        <div class="win-card fail-card">
+          <div class="win-badge fail-badge">${icon('heart')}</div>
+          <h2>Забег окончен</h2>
+          <p>Пройдено полей: ${this.run.field} из ${this.run.totalFields}</p>
+          <p class="win-reward">${icon('star')} ${this.run.score} очков</p>
+          <p class="fail-note">Открытые уровни и основной прогресс не сброшены.</p>
+          <div class="win-actions">
+            <button type="button" class="round-btn primary" data-action="run-retry" aria-label="Ещё забег" title="Ещё забег">${icon('replay')}</button>
+            <button type="button" class="round-btn" data-action="run-menu" aria-label="К сложности" title="К сложности">${icon('grid')}</button>
+            <button type="button" class="round-btn" data-action="home" aria-label="Домой" title="Домой">${icon('home')}</button>
+          </div>
+        </div>
+      </div>
+      `,
+    );
+    window.setTimeout(() => {
+      screen.querySelector<HTMLButtonElement>('[data-run-fail] button')?.focus();
+    }, 80);
+  }
+
+  private handleRunMiss(): void {
+    if (!this.run) return;
+    this.sfx.shatter();
+    if (!this.progress.settings.strictMode) {
+      this.showToast('Лоток переполнился');
+      return;
+    }
+    this.run.hearts = Math.max(0, this.run.hearts - 1);
+    this.updateLives();
+    if (this.run.hearts <= 0) {
+      this.showRunFail();
+    } else {
+      this.showToast(`💔 Сердечко −1. Осталось: ${this.run.hearts}`);
+    }
+  }
+
   private handleMiss(): void {
+    if (this.run) {
+      this.handleRunMiss();
+      return;
+    }
     if (!this.game || !this.progress.settings.strictMode) return;
     this.sfx.shatter();
     this.updateLives();
@@ -722,7 +973,9 @@ export class App {
       return;
     }
 
-    const lost = Math.min(3, this.game.misses);
+    const lost = this.run
+      ? 3 - Math.min(3, this.run.hearts)
+      : Math.min(3, this.game.misses);
     const breaking = lost > this.livesLost ? 3 - lost : -1;
     lives.classList.remove('is-hidden');
     lives.setAttribute('aria-hidden', 'false');
@@ -1198,9 +1451,14 @@ export class App {
   private useHint(): void {
     if (!this.game || !this.board) return;
 
-    if (this.progress.hints <= 0) {
+    const hints = this.run ? this.run.hints : this.progress.hints;
+    if (hints <= 0) {
       this.sfx.blocked();
-      this.showToast('Подсказки закончились. Пройди уровень на звёзды — получишь ещё.');
+      this.showToast(
+        this.run
+          ? 'Подсказки закончились. Продолжай без них.'
+          : 'Подсказки закончились. Пройди уровень на звёзды — получишь ещё.',
+      );
       return;
     }
 
@@ -1211,12 +1469,17 @@ export class App {
       this.showToast('Кубики перемешались');
     }
     if (result.boardIds.length > 0 || result.trayId !== undefined) {
-      this.progress.hints = Math.max(0, this.progress.hints - 1);
-      saveProgress(this.progress);
+      if (this.run) {
+        this.run.hints = Math.max(0, this.run.hints - 1);
+      } else {
+        this.progress.hints = Math.max(0, this.progress.hints - 1);
+        saveProgress(this.progress);
+      }
       this.updateHintCount();
       this.board.flashHint(result.boardIds, result.trayId);
       this.sfx.hint();
-      this.showToast(`Подсказка. Осталось: ${this.progress.hints}`);
+      const left = this.run ? this.run.hints : this.progress.hints;
+      this.showToast(`Подсказка. Осталось: ${left}`);
     } else {
       this.sfx.blocked();
       this.showToast('Пока нет свободной пары');
@@ -1224,10 +1487,11 @@ export class App {
   }
 
   private updateHintCount(): void {
+    const hints = this.run ? this.run.hints : this.progress.hints;
     this.root
       .querySelectorAll<HTMLElement>('[data-hint-count]')
       .forEach((node) => {
-        node.textContent = String(this.progress.hints);
+        node.textContent = String(hints);
       });
     const hintButton = this.root.querySelector<HTMLElement>(
       '[data-action="hint"]',
@@ -1235,9 +1499,9 @@ export class App {
     if (hintButton) {
       hintButton.setAttribute(
         'aria-label',
-        `Подсказка. Осталось: ${this.progress.hints} из ${MAX_HINTS}`,
+        `Подсказка. Осталось: ${hints} из ${MAX_HINTS}`,
       );
-      hintButton.classList.toggle('is-empty', this.progress.hints <= 0);
+      hintButton.classList.toggle('is-empty', hints <= 0);
     }
   }
 
@@ -1258,10 +1522,11 @@ export class App {
 
     const tip = this.root.querySelector<HTMLElement>('#game-tip');
     if (tip) {
+      const prefix = this.run ? `Очки: ${this.run.score} · ` : '';
       tip.textContent =
         game.pairsLeft === 0
-          ? 'Фигура собрана!'
-          : `Осталось пар: ${game.pairsLeft}`;
+          ? `${prefix}Поле собрано!`
+          : `${prefix}Осталось пар: ${game.pairsLeft}`;
     }
   }
 
@@ -1655,6 +1920,13 @@ export class App {
             <button type="button" class="pill-btn" data-action="levels">
               <span class="pill-icon">${icon('grid')}</span>Уровни
             </button>
+            ${
+              this.isRunUnlocked()
+                ? `<button type="button" class="pill-btn" data-action="run">
+                     <span class="pill-icon">${icon('flag')}</span>Забег
+                   </button>`
+                : ''
+            }
             <button type="button" class="pill-btn" data-action="rules">
               <span class="pill-icon">${icon('book')}</span>Правила
             </button>
@@ -1762,6 +2034,44 @@ export class App {
     `;
   }
 
+  private runTemplate(): string {
+    const cards = DIFFICULTY_LIST.map((config) => {
+      const floors =
+        config.minFloors === config.maxFloors
+          ? `${config.minFloors} эт.`
+          : `${config.minFloors}–${config.maxFloors} эт.`;
+      const fieldsWord =
+        config.fields === 1 ? 'поле' : config.fields < 5 ? 'поля' : 'полей';
+      return `
+        <button type="button" class="run-card" data-action="start-run" data-difficulty="${config.id}">
+          <span class="run-card-count">${config.fields}</span>
+          <span class="run-card-body">
+            <strong>${config.title}</strong>
+            <span>${config.fields} ${fieldsWord} · ${config.minTiles}–${config.maxTiles} кубиков · ${floors}</span>
+            <small>${config.content}</small>
+          </span>
+          <span class="run-card-arrow">${icon('next')}</span>
+        </button>
+      `;
+    }).join('');
+
+    return `
+      <section class="screen run-screen">
+        <header class="topbar">
+          <button type="button" class="icon-btn" data-action="home" aria-label="Назад">${icon('back')}</button>
+          <div class="topbar-title">
+            <h2>Забег</h2>
+            <span>выбери сложность</span>
+          </div>
+          <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
+        </header>
+        <p class="run-lead">Забег — это 3–5 полей подряд. Сердца общие на весь забег, подсказки тоже. После последнего поля — итог.</p>
+        <div class="run-grid">${cards}</div>
+        <p class="screen-note">Поля собираются из знакомых силуэтов и слов. Каждый забег — новая раскладка.</p>
+      </section>
+    `;
+  }
+
   private rulesTemplate(): string {
     return `
       <section class="screen rules-screen">
@@ -1826,6 +2136,13 @@ export class App {
             <p><strong>Победа:</strong> все пары собраны, поле пустое.</p>
             <p><strong>Проигрыш:</strong> закончились сердечки. Это не сбрасывает прогресс — просто попробуй ещё раз.</p>
             <p>Если свободных пар не осталось, игра сама вернёт лоток и перемешает кубики.</p>
+          </article>
+
+          <article class="rules-card">
+            <h3>${icon('flag')} Забег</h3>
+            <p>Забег — это 3–5 полей подряд. Сердца и подсказки общие на весь забег.</p>
+            <p>Перед стартом выбери сложность: «Спокойный», «Обычный» или «Сложный». Чем сложнее, тем выше множитель очков.</p>
+            <p>После каждого поля показывается счёт. После последнего — итог забега. Открытые уровни и основной прогресс не меняются.</p>
           </article>
 
           <article class="rules-card">
@@ -2010,18 +2327,24 @@ export class App {
   }
 
   private gameTemplate(level: LevelDef): string {
+    const run = this.run;
+    const hints = run ? run.hints : this.progress.hints;
+    const kicker = run
+      ? `Забег · ${DIFFICULTIES[run.difficulty].title} · поле ${run.field + 1} из ${run.totalFields} · ${run.score} очков`
+      : `${LEVEL_GROUPS[this.mode].title} · уровень ${this.currentLevelIndex + 1} из ${this.levels.length}`;
+
     return `
-      <section class="screen game-screen">
+      <section class="screen game-screen${run ? ' is-run' : ''}">
         <header class="hud">
           <button type="button" class="icon-btn" data-action="home" aria-label="Домой">${icon('home')}</button>
           <div class="hud-title">
-            <span class="hud-kicker">${LEVEL_GROUPS[this.mode].title} · уровень ${this.currentLevelIndex + 1} из ${this.levels.length}</span>
+            <span class="hud-kicker">${kicker}</span>
             <h2>${level.name}</h2>
           </div>
           <div class="hud-actions">
             <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
-            <button type="button" class="icon-btn hint-btn" data-action="hint" aria-label="Подсказка. Осталось: ${this.progress.hints} из ${MAX_HINTS}">
-              ${icon('bulb')}<span class="hint-count" data-hint-count>${this.progress.hints}</span>
+            <button type="button" class="icon-btn hint-btn" data-action="hint" aria-label="Подсказка. Осталось: ${hints} из ${MAX_HINTS}">
+              ${icon('bulb')}<span class="hint-count" data-hint-count>${hints}</span>
             </button>
             <button type="button" class="icon-btn" data-action="sound" aria-label="${this.progress.settings.sound ? 'Выключить звук' : 'Включить звук'}">${this.progress.settings.sound ? icon('sound') : icon('soundOff')}</button>
           </div>

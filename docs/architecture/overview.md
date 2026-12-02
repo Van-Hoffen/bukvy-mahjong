@@ -1,0 +1,54 @@
+# Архитектура — обзор
+
+**Updated:** 2026-12-02, v0.8.3.
+
+## Runtime
+
+- **Vite + TypeScript + DOM/CSS**, PWA.
+- Точка входа: `src/main.ts` → `App` (`src/app.ts`).
+- Экраны: home, levels, game, settings, rules.
+- PWA: `vite-plugin-pwa`, service worker, GitHub Pages.
+- Никаких сетевых вызовов в рантайме: шрифты, иконки и голос — локально.
+
+## Core
+
+| Модуль | Ответственность |
+|--------|-----------------|
+| `src/core/letters.ts` | алфавит, названия, акценты, разбиение слов |
+| `src/core/layouts.ts` | 42 раскладки, этажи, `floorsOf` |
+| `src/core/levels.ts` | 150 уровней, разделы, пулы слов/слогов |
+| `src/core/board.ts` | геометрия, свободный кубик, пары, решаемость |
+| `src/core/game.ts` | лоток, пары, подсказки, звёзды |
+| `src/core/storage.ts` | прогресс, звёзды, кошелёк подсказок, настройки |
+| `src/core/endless.ts` | генератор забега |
+| `src/core/voice.ts` | локальные OGG/MP3 + speechSynthesis fallback |
+| `src/core/audio.ts` | Web Audio UI-звуки |
+| `src/core/words.ts` | слова-подсказки, варианты, картинки |
+
+## UI
+
+- `src/ui/board.ts` — отрисовка поля, лоток, полёт, столкновение, осколки,
+  очередь ввода.
+- `src/ui/icons.ts` — inline SVG.
+- `src/styles/base.css`, `game.css` — тема, экраны, heart/UI анимации.
+
+## Данные
+
+- `src/core/word-hints.json`, `word-variants.json`, `picture-hints.json`,
+  `picture-words.json` — слова и картинки.
+- `src/core/voice-manifest.json` — буквы/слоги/фразы.
+- `public/voice/` — OGG/MP3.
+- `docs/voice-script.md` + `docs/voice-lines.csv` — сценарий для внешнего TTS.
+
+## Проверки
+
+- `npm test` — генерация всех 150 уровней, решаемость, правила, картинки,
+  экономика, генератор забега.
+- `npm run build` — `tsc --noEmit` + Vite + PWA.
+- Playwright — UI на 4 размерах, без overflow и ошибок консоли.
+
+## Ограничения
+
+- Солвер использует 30-битную маску: **не больше 30 кубиков** на поле.
+- Голос — только локальные файлы; ASR не реализован.
+- Забег: MVP 0.9.0 — сложности, 3–5 полей, сердца, подсказки и счёт.

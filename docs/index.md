@@ -1,0 +1,31 @@
+# Буквы — docs map
+
+**Updated:** 2026-12-02
+
+| Page | Role |
+|------|------|
+| [[STATUS]] | current truth (version, stage, evidence) |
+| [[log]] | append-only event log |
+| [[PIPELINE]] | approved agent pipeline (hybrid, L1) |
+| [[words]] | word/variant tables and audio links |
+| [[minigames]] | five mini-games and rules |
+| [[voice-plan]] | voice roadmap and ASR criteria |
+| [[voice-script]] | full TTS script + voice prompt |
+| [[voice-lines.csv]] | batch file for TTS |
+| [[run-mode]] | «Забег»: сложности, поля, домик, бонусы |
+| [[game-design-audit]] | game/plan audit through design skills |
+| `screens/` | UI screenshots |
+| `sessions/` | session notes (first: 2026-12-02 scaffold) |
+| `decisions/` | architecture/product decisions (pipeline hybrid) |
+| `research/` | research briefs |
+| `guides/` | how-to, template and skills notes |
+| `architecture/overview.md` | how the system works |
+| `templates/` | local docs templates |
+
+Project root also has:
+
+- `AGENTS.md` — project rules and domain gates;
+- `HANDOFF.md` — resume point;
+- `README.md` — user/developer overview;
+- `opencode.jsonc` — project default agent (`pm-orchestrator`);
+- `.opencode/SKILLS.md` — project/global skill inventory.

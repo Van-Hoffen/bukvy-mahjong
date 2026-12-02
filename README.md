@@ -6,13 +6,30 @@
 
 ![Главный экран](docs/screens/home.webp)
 
+## Что нового в 0.9.0
+
+- **Режим «Забег»** после 10 пройденных уровней: 3–5 полей подряд, а не
+  бесконечная сессия.
+- **Три сложности:** «Спокойный» (5 полей, 16–22 кубика, 1–2 этажа),
+  «Обычный» (4 поля, 22–28, 2–4) и «Сложный» (3 поля, 26–30, 3–5).
+- **Сердца и подсказки общие на забег:** ошибка на поле не сбрасывает прогресс,
+  но приближает конец забега.
+- **Счёт за поле:** пары, чистое поле, без подсказок, этажность; у сложности
+  свой множитель.
+- **Экраны забега:** «Поле пройдено», «Забег пройден», «Забег окончен»,
+  «Ещё забег» / «К сложности».
+- **Генератор забега:** силуэты, этажи и контент из знакомых слов; поля
+  проверены на решаемость.
+
+![Забег: выбор сложности](docs/screens/run-menu.webp)
+![Забег: поле](docs/screens/run-game.webp)
+
 ## Что нового в 0.8.3
 
 - **Кнопка «Во весь экран»** на главном экране, в игре и в «Родителям».
   На планшете убирает верхнюю панель браузера; повторное нажатие выходит из
   полноэкранного режима. Если браузер не поддерживает API, кнопка скрывается.
-- Начат **генератор бесконечного режима**: силуэты, пресеты сложности и
-  контент; UI забега — следующий шаг.
+- Начат **генератор забега**: силуэты, пресеты сложности и контент.
 
 ## Что нового в 0.8.2
 
@@ -354,11 +371,19 @@ public/
 
 ## Документация
 
+- [docs/index.md](docs/index.md) — карта документации
+- [docs/PIPELINE.md](docs/PIPELINE.md) — утверждённый pipeline (`hybrid`, L1)
 - [docs/STATUS.md](docs/STATUS.md)
 - [docs/voice-plan.md](docs/voice-plan.md)
 - [docs/voice-script.md](docs/voice-script.md) — все тексты и промт для TTS
 - [docs/voice-lines.csv](docs/voice-lines.csv) — batch-список для озвучки
 - [docs/game-design-audit.md](docs/game-design-audit.md)
-- [docs/endless-mode.md](docs/endless-mode.md)
+- [docs/run-mode.md](docs/run-mode.md)
+- [docs/words.md](docs/words.md)
+- [docs/minigames.md](docs/minigames.md)
 - [docs/log.md](docs/log.md)
+- [docs/sessions/](docs/sessions/) — session notes
+- [`.opencode/SKILLS.md`](.opencode/SKILLS.md) — project/global skills
+- [docs/guides/skills.md](docs/guides/skills.md) — источники и обновление
+- [docs/guides/project-template.md](docs/guides/project-template.md) — шаблон
 - [HANDOFF.md](HANDOFF.md)

@@ -38,11 +38,42 @@
 
 ## Роли
 
-Глобальные: `pm-orchestrator`, `code-explorer`, `implementer`, `reviewer`,
-`docs-writer`, `researcher`. Проектных агентов пока нет.
+Primary: **`pm-orchestrator`** (global). Optional project overlay:
+`.opencode/agents/project-orchestrator.md` — не default, используется только
+если нужен project-named primary.
+
+| Role | Agent |
+|------|-------|
+| Explore | `code-explorer` |
+| Implement | `implementer` |
+| Review | `reviewer` |
+| Docs | `docs-writer` + skill `project-docs` |
+| Research | `researcher` |
 
 ## Pipeline
 
-Лёгкий цикл: brief → plan → implement → tests → review → docs → deploy.
+Утверждён: `docs/PIPELINE.md` (`approved: true`, `mode: hybrid`, docs L1).
+Цикл: classify → plan → implement → tests → review (по риску) → verify →
+docs tier → handoff → deploy (только по явному заданию).
+
 Для рискованных изменений (ASR, приватность, платежи) — остановиться и
 согласовать с пользователем.
+
+## Документация и шаблоны
+
+- Карта docs: `docs/index.md`.
+- Текущая правда: `docs/STATUS.md`; история: `docs/log.md`.
+- Сессии: `docs/sessions/`; решения: `docs/decisions/`; research:
+  `docs/research/`; how-to: `docs/guides/`.
+- Шаблоны: `docs/templates/` (session, docs packet, research brief).
+- Шаблон проекта и правила обновления: `docs/guides/project-template.md`.
+- Skills inventory: `.opencode/SKILLS.md`; источники и обновление:
+  `docs/guides/skills.md`.
+- Project docs skill: `project-docs`; game-design pack — в `.opencode/skills`.
+
+## Проверки
+
+- `npm test` и `npm run build` — обязательны для кода.
+- UI: Playwright на 1280×800, 1024×600, 844×390, 390×844; без ошибок консоли
+  и горизонтального overflow.
+- Голос/ASR: только измеренные цифры, не «кажется, работает».

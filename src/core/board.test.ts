@@ -175,7 +175,7 @@ describe('раскладки', () => {
   });
 });
 
-describe('бесконечный режим', () => {
+describe('забег', () => {
   it('генерирует решаемые поля в границах сложности', () => {
     for (const difficulty of ['easy', 'normal', 'hard'] as const) {
       const config = DIFFICULTIES[difficulty];

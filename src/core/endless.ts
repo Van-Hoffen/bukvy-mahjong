@@ -19,6 +19,7 @@ export interface DifficultyDef {
   minFloors: number;
   maxFloors: number;
   scoreMultiplier: number;
+  content: string;
 }
 
 export const DIFFICULTIES: Record<Difficulty, DifficultyDef> = {
@@ -32,6 +33,7 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyDef> = {
     minFloors: 1,
     maxFloors: 2,
     scoreMultiplier: 1,
+    content: 'Буквы и простые слоги',
   },
   normal: {
     id: 'normal',
@@ -43,6 +45,7 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyDef> = {
     minFloors: 2,
     maxFloors: 4,
     scoreMultiplier: 1.15,
+    content: 'Буквы, слоги и короткие слова',
   },
   hard: {
     id: 'hard',
@@ -54,6 +57,7 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyDef> = {
     minFloors: 3,
     maxFloors: 5,
     scoreMultiplier: 1.3,
+    content: 'Слоги, слова и больше похожих букв',
   },
 };
 
@@ -231,7 +235,7 @@ export function generateEndlessLevel(run: EndlessRun): LevelDef {
     layoutId: layout.id,
     letters: shuffle(letters, rng),
     mixedCase: counts.letters > 0,
-    section: 'Бесконечный',
+    section: 'Забег',
   };
 }
 

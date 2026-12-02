@@ -189,3 +189,31 @@ npm run preview
 - `docs/voice-lines.csv` — batch-файл; `voice-lines-phonics.csv` — вариант,
   где у букв сразу звук; `voice-lines.txt` — простой список.
 - Генератор списка: `scripts/generate_voice_script.py`.
+
+## 2026-12-02 — каркас из шаблона, пайплайн и скиллы
+
+- Проект дополнен из `/home/pmb/template-project`: `opencode.jsonc`,
+  `.opencode/SKILLS.md`, `.opencode/skills/project-docs/`,
+  optional `.opencode/agents/project-orchestrator.md`.
+- Утверждён `docs/PIPELINE.md`: `mode: hybrid`, docs default L1, primary
+  `pm-orchestrator`; verification/deploy gates.
+- Добавлены `docs/index.md`, `docs/templates/` (session, docs packet, research
+  brief), `docs/sessions/`, `docs/decisions/`, `docs/research/`,
+  `docs/guides/`, `docs/architecture/`.
+- Добавлены `docs/guides/project-template.md` и `docs/guides/skills.md`;
+  session note: `docs/sessions/2026-12-02-project-scaffold.md`.
+- Обновлены `AGENTS.md`, `HANDOFF.md`, `README.md`, `STATUS`.
+- Проверки: `npm test` 28/28, `npm run build`; секретов не добавлено.
+
+## 2026-12-02 — v0.9.0: режим «Забег»
+
+- Название режима — **«Забег»**, не «бесконечный»: это 3–5 полей, а не
+  бесконечная сессия.
+- Добавлен выбор сложности: «Спокойный» 5 полей, «Обычный» 4, «Сложный» 3.
+- Забег: общие сердца и подсказки, счёт за поле, множитель сложности,
+  экраны «Поле пройдено» / «Забег пройден» / «Забег окончен».
+- Подключён генератор `src/core/endless.ts`; кнопка «Забег» на главном экране
+  после 10 уровней.
+- Проверки: `npm test` 28/28 (включая генератор забега), сборка, Playwright
+  (поле 1 → 130 очков → поле 2 → «Забег окончен» → retry; 1024×600 и 390×844,
+  без overflow и ошибок).
