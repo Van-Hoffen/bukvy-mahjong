@@ -43,7 +43,7 @@ type SoundName =
   | 'win';
 type SpeechKind = 'letter' | 'syllable' | 'word';
 
-const APP_VERSION = '0.9.1';
+const APP_VERSION = '0.9.2';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -305,6 +305,12 @@ export class App {
       }
       case 'hint':
         this.useHint();
+        break;
+      case 'bonus-shuffle':
+        this.useShuffleBonus();
+        break;
+      case 'bonus-return':
+        this.useReturnBonus();
         break;
       case 'sound':
         this.setSound(!this.progress.settings.sound);
@@ -633,6 +639,7 @@ export class App {
     this.updateMeter();
     this.updateLives();
     this.updateHintCount();
+    this.updateBonusCounts();
     if (!this.progress.settings.seenIntro) {
       window.setTimeout(() => this.showIntro(), 120);
     }
@@ -817,8 +824,18 @@ export class App {
     );
     this.run.score += score;
     this.run.hints = Math.min(MAX_HINTS, this.run.hints + stars);
+    if (stars === 3) {
+      this.run.bonuses.shuffle = Math.min(3, this.run.bonuses.shuffle + 1);
+    }
+    if (this.game.misses === 0) {
+      this.run.bonuses.returnTile = Math.min(
+        3,
+        this.run.bonuses.returnTile + 1,
+      );
+    }
     this.runLast = { score, stars };
     this.updateHintCount();
+    this.updateBonusCounts();
     this.sfx.win();
 
     if (this.run.field + 1 >= this.run.totalFields) {
@@ -1486,6 +1503,69 @@ export class App {
     }
   }
 
+  private useShuffleBonus(): void {
+    if (!this.run || !this.game || !this.board) return;
+    if (this.run.bonuses.shuffle <= 0) {
+      this.sfx.blocked();
+      this.showToast('Бонусы «Перемешать» закончились');
+      return;
+    }
+    if (this.game.tray.length > 0) {
+      this.sfx.blocked();
+      this.showToast('Сначала освободи домик — перемешать можно только пустой');
+      return;
+    }
+    if (!this.game.shuffleBoard()) {
+      this.sfx.blocked();
+      this.showToast('Сейчас нечего перемешивать');
+      return;
+    }
+    this.run.bonuses.shuffle -= 1;
+    this.board.refreshAll(true);
+    this.sfx.shuffle();
+    this.updateBonusCounts();
+    this.showToast('Поле перемешано');
+  }
+
+  private useReturnBonus(): void {
+    if (!this.run || !this.game || !this.board) return;
+    if (this.run.bonuses.returnTile <= 0) {
+      this.sfx.blocked();
+      this.showToast('Бонусы «Вернуть» закончились');
+      return;
+    }
+    const tile = this.game.tray[0];
+    if (!tile) {
+      this.sfx.blocked();
+      this.showToast('Домик пуст');
+      return;
+    }
+    if (!this.board.returnFromHouse(tile.id)) {
+      this.showToast('Подожди, идёт анимация');
+      return;
+    }
+    this.run.bonuses.returnTile -= 1;
+    this.updateBonusCounts();
+    this.sfx.select();
+    this.showToast(`Вернул ${tile.letter} из домика`);
+  }
+
+  private updateBonusCounts(): void {
+    if (!this.run) return;
+    const shuffle = this.root.querySelector<HTMLElement>('[data-bonus-shuffle]');
+    const returnTile = this.root.querySelector<HTMLElement>('[data-bonus-return]');
+    if (shuffle) {
+      shuffle.textContent = String(this.run.bonuses.shuffle);
+      const button = shuffle.closest<HTMLButtonElement>('button');
+      if (button) button.disabled = this.run.bonuses.shuffle <= 0;
+    }
+    if (returnTile) {
+      returnTile.textContent = String(this.run.bonuses.returnTile);
+      const button = returnTile.closest<HTMLButtonElement>('button');
+      if (button) button.disabled = this.run.bonuses.returnTile <= 0;
+    }
+  }
+
   private updateHintCount(): void {
     const hints = this.run ? this.run.hints : this.progress.hints;
     this.root
@@ -2144,6 +2224,7 @@ export class App {
             <p>Забег — это 3–5 полей подряд. Сердца и подсказки общие на весь забег.</p>
             <p>Перед стартом выбери сложность: «Спокойный», «Обычный» или «Сложный». Чем сложнее, тем выше множитель очков.</p>
             <p>После каждого поля показывается счёт. После последнего — итог забега. Открытые уровни и основной прогресс не меняются.</p>
+            <p>Бонусы: «Перемешать» и «Вернуть из домика». На старте по одному; +1 за 3 звезды или чистое поле, максимум 3.</p>
           </article>
 
           <article class="rules-card">
@@ -2350,6 +2431,19 @@ export class App {
             <button type="button" class="icon-btn" data-action="sound" aria-label="${this.progress.settings.sound ? 'Выключить звук' : 'Включить звук'}">${this.progress.settings.sound ? icon('sound') : icon('soundOff')}</button>
           </div>
         </header>
+
+        ${
+          run
+            ? `<div class="bonus-bar" aria-label="Бонусы забега">
+                 <button type="button" class="bonus-btn" data-action="bonus-shuffle" aria-label="Перемешать поле" title="Перемешать поле">
+                   ${icon('shuffle')}<span>Перемешать</span><b data-bonus-shuffle>${run.bonuses.shuffle}</b>
+                 </button>
+                 <button type="button" class="bonus-btn" data-action="bonus-return" aria-label="Вернуть самый старый кубик из домика" title="Вернуть самый старый кубик из домика">
+                   ${icon('returnTile')}<span>Вернуть</span><b data-bonus-return>${run.bonuses.returnTile}</b>
+                 </button>
+               </div>`
+            : ''
+        }
 
         <div class="play-area">
           <div class="tray-wrap">

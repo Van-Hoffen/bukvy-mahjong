@@ -75,6 +75,10 @@ export interface EndlessRun {
   score: number;
   hearts: number;
   hints: number;
+  bonuses: {
+    shuffle: number;
+    returnTile: number;
+  };
   previousLayoutId?: string;
 }
 
@@ -113,6 +117,10 @@ export function createEndlessRun(
     score: 0,
     hearts: 3,
     hints: 3,
+    bonuses: {
+      shuffle: 1,
+      returnTile: 1,
+    },
   };
 }
 

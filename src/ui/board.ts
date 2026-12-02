@@ -135,6 +135,20 @@ export class BoardView {
     }, 1900);
   }
 
+  /** Бонус «Вернуть из домика»: возвращает кубик на поле. */
+  returnFromHouse(id: number): boolean {
+    if (this.busy || this.destroyed || this.game.status === 'won') return false;
+    const tile = this.game.returnFromTray(id);
+    if (!tile) return false;
+    this.busy = true;
+    void this.animateTrayToBoard(tile).then(() => {
+      if (this.destroyed) return;
+      this.busy = false;
+      this.syncFreeStates();
+    });
+    return true;
+  }
+
   /** Полная перерисовка после перемешивания/возврата лотка. */
   refreshAll(animate = false): void {
     const trayIds = new Set(this.game.tray.map((tile) => tile.id));

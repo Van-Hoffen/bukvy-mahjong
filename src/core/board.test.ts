@@ -423,6 +423,42 @@ describe('перемешивание', () => {
   });
 });
 
+describe('бонус «Перемешать»', () => {
+  it('меняет лица, сохраняет позиции и решаемость', () => {
+    const game = new Game(LETTER_LEVELS[4], mulberry32(31));
+    const positionsBefore = game.tiles
+      .map((tile) => `${tile.id}:${tile.x}:${tile.y}:${tile.z}`)
+      .sort();
+    const countsBefore = new Map<string, number>();
+    for (const tile of game.tiles) {
+      countsBefore.set(tile.letter, (countsBefore.get(tile.letter) ?? 0) + 1);
+    }
+
+    expect(game.shuffleBoard()).toBe(true);
+
+    const positionsAfter = game.tiles
+      .map((tile) => `${tile.id}:${tile.x}:${tile.y}:${tile.z}`)
+      .sort();
+    expect(positionsAfter).toEqual(positionsBefore);
+
+    const countsAfter = new Map<string, number>();
+    for (const tile of game.tiles) {
+      countsAfter.set(tile.letter, (countsAfter.get(tile.letter) ?? 0) + 1);
+    }
+    expect(countsAfter).toEqual(countsBefore);
+    expect(availablePairs(game.tiles).length).toBeGreaterThan(0);
+  });
+
+  it('не перемешивает, пока в домике есть кубик', () => {
+    const game = new Game(LETTER_LEVELS[4], mulberry32(32));
+    const tile = game.activeTiles.find((item) => isTileFree(item, game.tiles));
+    expect(tile).toBeDefined();
+    if (!tile) return;
+    expect(game.pick(tile.id).type).toBe('tray');
+    expect(game.shuffleBoard()).toBe(false);
+  });
+});
+
 describe('слова-подсказки', () => {
   it('у каждого токена есть слово и корректная подсветка', () => {
     const tokens = new Set<string>();

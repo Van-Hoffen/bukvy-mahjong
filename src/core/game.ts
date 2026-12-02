@@ -112,6 +112,14 @@ export class Game {
     return { boardIds: [pair[0].id, pair[1].id], reshuffled };
   }
 
+  /** Бонус «Перемешать»: меняет лица, сохраняя конфигурацию и решаемость. */
+  shuffleBoard(): boolean {
+    if (this.status !== 'playing' || this.tray.length > 0) return false;
+    const ok = reshuffleRemaining(this.tiles, this.level, this.rng);
+    if (ok) this.reshuffles += 1;
+    return ok;
+  }
+
   /** Если ходов нет: возвращает лоток на поле и/или перемешивает. */
   ensurePlayable(): boolean {
     if (this.status === 'won') return false;
