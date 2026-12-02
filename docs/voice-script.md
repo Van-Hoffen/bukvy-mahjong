@@ -1,6 +1,6 @@
 # Сценарий озвучки «Буквы»
 Полный список файлов, которые игра просит. Для пакетной генерации используйте **`docs/voice-lines.csv`**.
-Всего строк: **234** (буквы — 33, слоги — 39, слова — 159, фразы — 3).
+Всего строк: **240** (буквы — 33, слоги — 39, слова — 165, фразы — 3).
 Файлы для работы: **`docs/voice-lines.csv`** (основной), **`docs/voice-lines-phonics.csv`** (у букв в `text` сразу звук), **`docs/voice-lines.txt`** (простой список `файл<TAB>текст`).
 ## Промт для TTS
 ```text
@@ -146,6 +146,7 @@ ffmpeg -i line.wav -c:a libmp3lame -b:a 64k -ar 44100 -ac 1 file.mp3
 | `public/voice/words/deda` | деда | целое слово, естественное ударение |
 | `public/voice/words/dom` | дом | целое слово, естественное ударение |
 | `public/voice/words/dym` | дым | целое слово, естественное ударение |
+| `public/voice/words/eda` | еда | целое слово, естественное ударение |
 | `public/voice/words/el` | ель | целое слово, естественное ударение |
 | `public/voice/words/enot` | енот | целое слово, естественное ударение |
 | `public/voice/words/zhaba` | жаба | целое слово, естественное ударение |
@@ -161,6 +162,7 @@ ffmpeg -i line.wav -c:a libmp3lame -b:a 64k -ar 44100 -ac 1 file.mp3
 | `public/voice/words/indyuk` | индюк | целое слово, естественное ударение |
 | `public/voice/words/ippodrom` | ипподром | целое слово, естественное ударение |
 | `public/voice/words/itog` | итог | целое слово, естественное ударение |
+| `public/voice/words/yoga` | йога | целое слово, естественное ударение |
 | `public/voice/words/yogurt` | йогурт | целое слово, естественное ударение |
 | `public/voice/words/yod` | йод | целое слово, естественное ударение |
 | `public/voice/words/kamen` | камень | целое слово, естественное ударение |
@@ -201,6 +203,7 @@ ffmpeg -i line.wav -c:a libmp3lame -b:a 64k -ar 44100 -ac 1 file.mp3
 | `public/voice/words/nyrok` | нырок | целое слово, естественное ударение |
 | `public/voice/words/nyryat` | нырять | целое слово, естественное ударение |
 | `public/voice/words/oblako` | облако | целое слово, естественное ударение |
+| `public/voice/words/obyem` | объём | целое слово, естественное ударение |
 | `public/voice/words/okno` | окно | целое слово, естественное ударение |
 | `public/voice/words/opyt` | опыт | целое слово, естественное ударение |
 | `public/voice/words/oslik` | ослик | целое слово, естественное ударение |
@@ -232,6 +235,7 @@ ffmpeg -i line.wav -c:a libmp3lame -b:a 64k -ar 44100 -ac 1 file.mp3
 | `public/voice/words/stul` | стул | целое слово, естественное ударение |
 | `public/voice/words/sumka` | сумка | целое слово, естественное ударение |
 | `public/voice/words/sup` | суп | целое слово, естественное ударение |
+| `public/voice/words/syezd` | съезд | целое слово, естественное ударение |
 | `public/voice/words/syn` | сын | целое слово, естественное ударение |
 | `public/voice/words/syr` | сыр | целое слово, естественное ударение |
 | `public/voice/words/taz` | таз | целое слово, естественное ударение |
@@ -271,12 +275,14 @@ ffmpeg -i line.wav -c:a libmp3lame -b:a 64k -ar 44100 -ac 1 file.mp3
 | `public/voice/words/energiya` | энергия | целое слово, естественное ударение |
 | `public/voice/words/eskimo` | эскимо | целое слово, естественное ударение |
 | `public/voice/words/yubka` | юбка | целое слово, естественное ударение |
+| `public/voice/words/yug` | юг | целое слово, естественное ударение |
 | `public/voice/words/yula` | юла | целое слово, естественное ударение |
 | `public/voice/words/yabloko` | яблоко | целое слово, естественное ударение |
 | `public/voice/words/yagoda` | ягода | целое слово, естественное ударение |
 | `public/voice/words/yakor` | якорь | целое слово, естественное ударение |
 | `public/voice/words/yozhik` | ёжик | целое слово, естественное ударение |
 | `public/voice/words/yolka` | ёлка | целое слово, естественное ударение |
+| `public/voice/words/ersh` | ёрш | целое слово, естественное ударение |
 
 ## Фразы
 | Файл | Что сказать | Подсказка |

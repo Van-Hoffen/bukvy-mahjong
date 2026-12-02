@@ -98,6 +98,7 @@ public/voice/words/dvor	двор
 public/voice/words/deda	деда
 public/voice/words/dom	дом
 public/voice/words/dym	дым
+public/voice/words/eda	еда
 public/voice/words/el	ель
 public/voice/words/enot	енот
 public/voice/words/zhaba	жаба
@@ -113,6 +114,7 @@ public/voice/words/imbir	имбирь
 public/voice/words/indyuk	индюк
 public/voice/words/ippodrom	ипподром
 public/voice/words/itog	итог
+public/voice/words/yoga	йога
 public/voice/words/yogurt	йогурт
 public/voice/words/yod	йод
 public/voice/words/kamen	камень
@@ -153,6 +155,7 @@ public/voice/words/nul	нуль
 public/voice/words/nyrok	нырок
 public/voice/words/nyryat	нырять
 public/voice/words/oblako	облако
+public/voice/words/obyem	объём
 public/voice/words/okno	окно
 public/voice/words/opyt	опыт
 public/voice/words/oslik	ослик
@@ -184,6 +187,7 @@ public/voice/words/som	сом
 public/voice/words/stul	стул
 public/voice/words/sumka	сумка
 public/voice/words/sup	суп
+public/voice/words/syezd	съезд
 public/voice/words/syn	сын
 public/voice/words/syr	сыр
 public/voice/words/taz	таз
@@ -223,12 +227,14 @@ public/voice/words/emu	эму
 public/voice/words/energiya	энергия
 public/voice/words/eskimo	эскимо
 public/voice/words/yubka	юбка
+public/voice/words/yug	юг
 public/voice/words/yula	юла
 public/voice/words/yabloko	яблоко
 public/voice/words/yagoda	ягода
 public/voice/words/yakor	якорь
 public/voice/words/yozhik	ёжик
 public/voice/words/yolka	ёлка
+public/voice/words/ersh	ёрш
 public/voice/phrases/well-done	Молодец!
 public/voice/phrases/repeat	Повтори.
 public/voice/phrases/listen	Слушай.

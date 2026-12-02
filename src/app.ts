@@ -1,4 +1,10 @@
 import { Sfx } from './core/audio';
+import {
+  ALPHABET_DATA,
+  alphabetHint,
+  pickAlphabetWord,
+  type AlphabetWord,
+} from './core/alphabet';
 import { Game } from './core/game';
 import { letterAccent, letterKind } from './core/letters';
 import {
@@ -31,7 +37,7 @@ import { pickWordHint, type WordHint } from './core/words';
 import { BoardView } from './ui/board';
 import { icon } from './ui/icons';
 
-type Screen = 'home' | 'levels' | 'game' | 'settings' | 'rules' | 'run';
+type Screen = 'home' | 'levels' | 'game' | 'settings' | 'rules' | 'run' | 'alphabet';
 type SoundName =
   | 'select'
   | 'click'
@@ -42,8 +48,9 @@ type SoundName =
   | 'shatter'
   | 'win';
 type SpeechKind = 'letter' | 'syllable' | 'word';
+type AlphabetMode = 1 | 2 | 3 | 4;
 
-const APP_VERSION = '0.9.2';
+const APP_VERSION = '0.10.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -112,7 +119,16 @@ export class App {
 
   private run: EndlessRun | null = null;
   private runLevel: LevelDef | null = null;
-  private runLast: { score: number; stars: number } | null = null;
+  private runLast: { score: number; stars: number; bonus?: string } | null = null;
+
+  private alphabetPictures = new Map<string, AlphabetWord>();
+  private alphabetCurrent: { letter: string; word: AlphabetWord } | null = null;
+  private alphabetMode: AlphabetMode = 1;
+  private alphabetTarget: { letter: string; word: AlphabetWord } | null = null;
+  private alphabetOptions: AlphabetWord[] = [];
+  private alphabetLocked = false;
+  private alphabetTimer1 = 0;
+  private alphabetTimer2 = 0;
 
   private sayResolve: (() => void) | null = null;
   private sayToken: string | null = null;
@@ -180,6 +196,378 @@ export class App {
     this.runLast = null;
   }
 
+  private prepareAlphabet(): void {
+    this.alphabetPictures.clear();
+    const used = new Set<string>();
+    for (const item of ALPHABET_DATA) {
+      const fresh = item.words.filter((word) => !used.has(word.word));
+      const pool = fresh.length > 0 ? fresh : item.words;
+      const word = pool[Math.floor(Math.random() * pool.length)];
+      if (word) {
+        this.alphabetPictures.set(item.letter, word);
+        used.add(word.word);
+      }
+    }
+    this.alphabetMode = 1;
+    this.resetAlphabetRound();
+    this.alphabetCurrent = null;
+  }
+
+  private openAlphabetCard(letter: string): void {
+    const word =
+      this.alphabetPictures.get(letter) ?? pickAlphabetWord(letter) ?? null;
+    if (!word) return;
+    this.closeAlphabetCard();
+    this.alphabetCurrent = { letter, word };
+
+    const screen = this.root.querySelector<HTMLElement>('.alphabet-screen');
+    if (!screen) return;
+    const hint = alphabetHint(letter, word);
+
+    screen.insertAdjacentHTML(
+      'beforeend',
+      `
+      <div class="alphabet-modal" data-alphabet-card role="dialog" aria-modal="true" aria-label="Буква ${letter}">
+        <div class="alphabet-detail" style="--accent:${letterAccent(letter)}">
+          <span class="alphabet-kicker">Буква и слово</span>
+          <div class="alphabet-detail-letter">${letter}</div>
+          <div class="alphabet-detail-picture" aria-hidden="true">${word.emoji}</div>
+          <div class="alphabet-detail-word">${this.wordMarkup(hint)}</div>
+          <div class="alphabet-detail-actions">
+            <button type="button" class="round-btn" data-action="alphabet-replay" aria-label="Послушать ещё раз" title="Послушать ещё раз">${icon('sound')}</button>
+            <button type="button" class="round-btn primary" data-action="alphabet-close" aria-label="Закрыть" title="Закрыть">${icon('check')}</button>
+          </div>
+        </div>
+      </div>
+      `,
+    );
+
+    void this.voice.speakSequence(letter, 'letter', hint);
+    window.setTimeout(() => {
+      screen
+        .querySelector<HTMLButtonElement>('[data-alphabet-card] button')
+        ?.focus();
+    }, 80);
+  }
+
+  private replayAlphabet(): void {
+    if (this.alphabetMode === 1) {
+      if (!this.alphabetCurrent) return;
+      const { letter, word } = this.alphabetCurrent;
+      void this.voice.speakSequence(
+        letter,
+        'letter',
+        alphabetHint(letter, word),
+      );
+      return;
+    }
+    if (!this.alphabetTarget) return;
+    const { letter, word } = this.alphabetTarget;
+    if (this.alphabetMode === 2) {
+      void this.voice.speakToken(letter, 'letter');
+    } else {
+      void this.voice.speakWord(word.audio, word.word.toLowerCase());
+    }
+  }
+
+  private closeAlphabetCard(): void {
+    this.alphabetCurrent = null;
+    this.root.querySelector('[data-alphabet-card]')?.remove();
+    this.voice.stop();
+  }
+
+  private clearAlphabetTimers(): void {
+    window.clearTimeout(this.alphabetTimer1);
+    window.clearTimeout(this.alphabetTimer2);
+    this.alphabetTimer1 = 0;
+    this.alphabetTimer2 = 0;
+  }
+
+  private resetAlphabetRound(): void {
+    this.clearAlphabetTimers();
+    this.alphabetTarget = null;
+    this.alphabetOptions = [];
+    this.alphabetLocked = false;
+  }
+
+  private setAlphabetMode(mode: AlphabetMode): void {
+    this.alphabetMode = mode;
+    this.resetAlphabetRound();
+    this.closeAlphabetCard();
+    if (mode > 1) this.pickAlphabetTarget();
+    this.render();
+    if (mode > 1) this.startAlphabetPrompt();
+  }
+
+  private pickAlphabetTarget(): void {
+    const letters = ALPHABET_DATA;
+    const letter = letters[Math.floor(Math.random() * letters.length)]?.letter;
+    if (!letter) return;
+    const word =
+      this.alphabetPictures.get(letter) ?? pickAlphabetWord(letter) ?? null;
+    if (!word) return;
+    this.alphabetTarget = { letter, word };
+
+    if (this.alphabetMode !== 4) return;
+
+    const seen = new Set([word.word]);
+    const distractors: AlphabetWord[] = [];
+    for (const item of ALPHABET_DATA) {
+      const option = this.alphabetPictures.get(item.letter);
+      if (!option || seen.has(option.word)) continue;
+      seen.add(option.word);
+      distractors.push(option);
+    }
+    const shuffled = distractors.sort(() => Math.random() - 0.5).slice(0, 3);
+    this.alphabetOptions = [word, ...shuffled].sort(
+      () => Math.random() - 0.5,
+    );
+  }
+
+  private startAlphabetPrompt(): void {
+    if (!this.alphabetTarget || this.alphabetMode === 1) return;
+    const { letter, word } = this.alphabetTarget;
+    if (this.alphabetMode === 2) {
+      void this.voice.speakToken(letter, 'letter');
+    } else {
+      void this.voice.speakWord(word.audio, word.word.toLowerCase());
+    }
+
+    if (!this.progress.settings.alphabetHints) return;
+    this.alphabetTimer1 = window.setTimeout(() => {
+      this.alphabetHint1();
+    }, 3000);
+    this.alphabetTimer2 = window.setTimeout(() => {
+      this.alphabetHint2();
+    }, 6000);
+  }
+
+  private alphabetHint1(): void {
+    if (!this.alphabetTarget || this.alphabetLocked) return;
+    const { letter, word } = this.alphabetTarget;
+    const target =
+      this.alphabetMode === 4
+        ? this.root.querySelector<HTMLElement>(
+            `.alphabet-picture-card[data-word="${word.word}"]`,
+          )
+        : this.root.querySelector<HTMLElement>(
+            `.alphabet-card[data-letter="${letter}"]`,
+          );
+    target?.classList.add('is-hinted');
+    const hint = this.root.querySelector<HTMLElement>('#alphabet-hint-text');
+    if (hint) hint.textContent = word.word.toLowerCase();
+    void this.voice.speakWord(word.audio, word.word.toLowerCase());
+  }
+
+  private alphabetHint2(): void {
+    if (!this.alphabetTarget || this.alphabetLocked) return;
+    const { letter, word } = this.alphabetTarget;
+    const target =
+      this.alphabetMode === 4
+        ? this.root.querySelector<HTMLElement>(
+            `.alphabet-picture-card[data-word="${word.word}"]`,
+          )
+        : this.root.querySelector<HTMLElement>(
+            `.alphabet-card[data-letter="${letter}"]`,
+          );
+    target?.classList.add('is-blink');
+    window.setTimeout(() => target?.classList.remove('is-blink'), 1900);
+    if (this.alphabetMode === 2) {
+      void this.voice.speakSequence(letter, 'letter', alphabetHint(letter, word));
+    } else {
+      void this.voice.speakWord(word.audio, word.word.toLowerCase());
+    }
+  }
+
+  private updateAlphabetScore(): void {
+    const score = this.root.querySelector<HTMLElement>('#alphabet-score');
+    if (score) score.textContent = String(this.progress.alphabet.points);
+    const progress = this.root.querySelector<HTMLElement>(
+      '#alphabet-bonus-progress',
+    );
+    if (progress) {
+      progress.textContent = `${this.progress.alphabet.bonusProgress} / 10`;
+    }
+  }
+
+  private answerAlphabetLetter(letter: string): void {
+    if (this.alphabetMode === 1) {
+      this.openAlphabetCard(letter);
+      return;
+    }
+    if (!this.alphabetTarget || this.alphabetLocked) return;
+    const target = this.alphabetTarget;
+    const stats = this.progress.alphabet.stats[target.letter] ?? {
+      attempts: 0,
+      correct: 0,
+      lastSeen: '',
+    };
+    stats.attempts += 1;
+    stats.lastSeen = new Date().toISOString().slice(0, 10);
+    this.progress.alphabet.stats[target.letter] = stats;
+
+    if (letter !== target.letter) {
+      saveProgress(this.progress);
+      this.shakeAlphabetCard(letter);
+      this.sfx.blocked();
+      this.restartAlphabetHintTimers();
+      return;
+    }
+
+    stats.correct += 1;
+    this.progress.alphabet.points += 1;
+    this.progress.alphabet.bonusProgress += 1;
+    saveProgress(this.progress);
+    this.alphabetLocked = true;
+    this.clearAlphabetTimers();
+    this.markAlphabetCorrect(letter);
+    this.sfx.match();
+    this.updateAlphabetScore();
+
+    if (this.progress.alphabet.bonusProgress >= 10) {
+      this.awardAlphabetBonus();
+    } else {
+      window.setTimeout(() => this.nextAlphabetQuestion(), 950);
+    }
+  }
+
+  private answerAlphabetPicture(word: string): void {
+    if (!this.alphabetTarget || this.alphabetLocked) return;
+    const target = this.alphabetTarget;
+    const stats = this.progress.alphabet.stats[target.letter] ?? {
+      attempts: 0,
+      correct: 0,
+      lastSeen: '',
+    };
+    stats.attempts += 1;
+    stats.lastSeen = new Date().toISOString().slice(0, 10);
+    this.progress.alphabet.stats[target.letter] = stats;
+
+    if (word !== target.word.word) {
+      saveProgress(this.progress);
+      const wrong = this.root.querySelector<HTMLElement>(
+        `.alphabet-picture-card[data-word="${word}"]`,
+      );
+      wrong?.classList.add('is-wrong');
+      window.setTimeout(() => wrong?.classList.remove('is-wrong'), 450);
+      this.sfx.blocked();
+      this.restartAlphabetHintTimers();
+      return;
+    }
+
+    stats.correct += 1;
+    this.progress.alphabet.points += 1;
+    this.progress.alphabet.bonusProgress += 1;
+    saveProgress(this.progress);
+    this.alphabetLocked = true;
+    this.clearAlphabetTimers();
+    this.root
+      .querySelector<HTMLElement>(
+        `.alphabet-picture-card[data-word="${word}"]`,
+      )
+      ?.classList.add('is-correct');
+    this.sfx.match();
+    this.updateAlphabetScore();
+
+    if (this.progress.alphabet.bonusProgress >= 10) {
+      this.awardAlphabetBonus();
+    } else {
+      window.setTimeout(() => this.nextAlphabetQuestion(), 950);
+    }
+  }
+
+  private restartAlphabetHintTimers(): void {
+    if (!this.progress.settings.alphabetHints) return;
+    this.clearAlphabetTimers();
+    this.alphabetTimer1 = window.setTimeout(() => this.alphabetHint1(), 3000);
+    this.alphabetTimer2 = window.setTimeout(() => this.alphabetHint2(), 6000);
+  }
+
+  private markAlphabetCorrect(letter: string): void {
+    const card = this.root.querySelector<HTMLElement>(
+      `.alphabet-card[data-letter="${letter}"]`,
+    );
+    card?.classList.add('is-correct');
+  }
+
+  private shakeAlphabetCard(letter: string): void {
+    const card = this.root.querySelector<HTMLElement>(
+      `.alphabet-card[data-letter="${letter}"]`,
+    );
+    card?.classList.add('is-wrong');
+    window.setTimeout(() => card?.classList.remove('is-wrong'), 450);
+  }
+
+  private awardAlphabetBonus(): void {
+    const types = ['hint', 'returnTile', 'shuffle'] as const;
+    const type = types[Math.floor(Math.random() * types.length)];
+    let label = '';
+    if (type === 'hint') {
+      this.progress.hints = Math.min(MAX_HINTS, this.progress.hints + 1);
+      label = 'Подсказка';
+    } else if (type === 'returnTile') {
+      this.progress.runBonuses.returnTile = Math.min(
+        3,
+        this.progress.runBonuses.returnTile + 1,
+      );
+      label = 'Вернуть из домика';
+    } else {
+      this.progress.runBonuses.shuffle = Math.min(
+        3,
+        this.progress.runBonuses.shuffle + 1,
+      );
+      label = 'Перемешать';
+    }
+    this.progress.alphabet.bonusesEarned += 1;
+    this.progress.alphabet.bonusProgress = 0;
+    saveProgress(this.progress);
+    this.alphabetLocked = true;
+    this.updateAlphabetScore();
+    this.showAlphabetReward(label, type);
+  }
+
+  private showAlphabetReward(
+    label: string,
+    type: 'hint' | 'returnTile' | 'shuffle',
+  ): void {
+    const screen = this.root.querySelector<HTMLElement>('.alphabet-screen');
+    if (!screen) return;
+    const iconName =
+      type === 'hint' ? 'bulb' : type === 'returnTile' ? 'returnTile' : 'shuffle';
+    screen.insertAdjacentHTML(
+      'beforeend',
+      `
+      <div class="alphabet-modal" data-alphabet-reward role="dialog" aria-modal="true" aria-label="Бонус">
+        <div class="alphabet-detail alphabet-reward">
+          <div class="alphabet-reward-icon">${icon(iconName)}</div>
+          <span class="alphabet-kicker">Бонус</span>
+          <h2>${label}!</h2>
+          <p>Так держать! Бонус уже в копилке.</p>
+          <button type="button" class="primary-btn" data-action="alphabet-reward-close">Дальше</button>
+        </div>
+      </div>
+      `,
+    );
+    window.setTimeout(() => {
+      screen
+        .querySelector<HTMLButtonElement>('[data-alphabet-reward] button')
+        ?.focus();
+    }, 80);
+  }
+
+  private closeAlphabetReward(): void {
+    this.root.querySelector('[data-alphabet-reward]')?.remove();
+  }
+
+  private nextAlphabetQuestion(): void {
+    if (this.alphabetMode === 1) return;
+    this.closeAlphabetReward();
+    this.resetAlphabetRound();
+    this.pickAlphabetTarget();
+    this.render();
+    this.startAlphabetPrompt();
+  }
+
   private isRunUnlocked(): boolean {
     return (
       this.progress.settings.debugMode ||
@@ -190,6 +578,19 @@ export class App {
   private startRun(difficulty: Difficulty): void {
     this.clearRun();
     this.run = createEndlessRun(difficulty);
+    const inventory = this.progress.runBonuses;
+    if (inventory.shuffle > 0 || inventory.returnTile > 0) {
+      this.run.bonuses.shuffle = Math.min(
+        3,
+        this.run.bonuses.shuffle + inventory.shuffle,
+      );
+      this.run.bonuses.returnTile = Math.min(
+        3,
+        this.run.bonuses.returnTile + inventory.returnTile,
+      );
+      this.progress.runBonuses = { shuffle: 0, returnTile: 0 };
+      saveProgress(this.progress);
+    }
     this.runLevel = generateEndlessLevel(this.run);
     this.mode = 'letters';
     this.currentLevelIndex = 0;
@@ -257,6 +658,40 @@ export class App {
       case 'run-menu':
         this.clearRun();
         this.show('run');
+        break;
+      case 'alphabet':
+        this.clearRun();
+        this.prepareAlphabet();
+        this.show('alphabet');
+        break;
+      case 'alphabet-mode': {
+        const mode = Number(target.dataset.mode);
+        if (mode === 1 || mode === 2 || mode === 3 || mode === 4) {
+          this.setAlphabetMode(mode);
+        }
+        break;
+      }
+      case 'alphabet-letter': {
+        const letter = target.dataset.letter;
+        if (!letter) break;
+        if (this.alphabetMode === 1) this.openAlphabetCard(letter);
+        else this.answerAlphabetLetter(letter);
+        break;
+      }
+      case 'alphabet-picture': {
+        const word = target.dataset.word;
+        if (word) this.answerAlphabetPicture(word);
+        break;
+      }
+      case 'alphabet-close':
+        this.closeAlphabetCard();
+        break;
+      case 'alphabet-replay':
+        this.replayAlphabet();
+        break;
+      case 'alphabet-reward-close':
+        this.closeAlphabetReward();
+        this.nextAlphabetQuestion();
         break;
       case 'intro-done':
         this.progress.settings.seenIntro = true;
@@ -443,6 +878,13 @@ export class App {
       this.progress.settings.debugMode = input.checked;
       saveProgress(this.progress);
       this.sfx.click();
+      return;
+    }
+
+    if (input.dataset.setting === 'alphabetHints') {
+      this.progress.settings.alphabetHints = input.checked;
+      saveProgress(this.progress);
+      this.sfx.click();
     }
   };
 
@@ -582,6 +1024,10 @@ export class App {
       case 'run':
         this.root.innerHTML = this.runTemplate();
         break;
+      case 'alphabet':
+        if (this.alphabetPictures.size === 0) this.prepareAlphabet();
+        this.root.innerHTML = this.alphabetTemplate();
+        break;
       case 'game':
         this.renderGame();
         break;
@@ -590,6 +1036,8 @@ export class App {
   }
 
   private destroyBoard(): void {
+    this.clearAlphabetTimers();
+    this.closeAlphabetCard();
     this.closeIntro();
     this.closeSayGate(false);
     this.clearMiniGame();
@@ -824,16 +1272,28 @@ export class App {
     );
     this.run.score += score;
     this.run.hints = Math.min(MAX_HINTS, this.run.hints + stars);
+    let bonus: string | undefined;
     if (stars === 3) {
-      this.run.bonuses.shuffle = Math.min(3, this.run.bonuses.shuffle + 1);
+      const types = ['hint', 'returnTile', 'shuffle'] as const;
+      const type = types[Math.floor(Math.random() * types.length)];
+      if (type === 'hint') {
+        this.run.hints = Math.min(MAX_HINTS, this.run.hints + 1);
+        bonus = 'Подсказка';
+      } else if (type === 'returnTile') {
+        this.run.bonuses.returnTile = Math.min(
+          3,
+          this.run.bonuses.returnTile + 1,
+        );
+        bonus = 'Вернуть из домика';
+      } else {
+        this.run.bonuses.shuffle = Math.min(
+          3,
+          this.run.bonuses.shuffle + 1,
+        );
+        bonus = 'Перемешать';
+      }
     }
-    if (this.game.misses === 0) {
-      this.run.bonuses.returnTile = Math.min(
-        3,
-        this.run.bonuses.returnTile + 1,
-      );
-    }
-    this.runLast = { score, stars };
+    this.runLast = { score, stars, bonus };
     this.updateHintCount();
     this.updateBonusCounts();
     this.sfx.win();
@@ -849,7 +1309,7 @@ export class App {
     if (!this.run || !this.runLast || !this.runLevel) return;
     const screen = this.root.querySelector<HTMLElement>('.game-screen');
     if (!screen) return;
-    const { score, stars } = this.runLast;
+    const { score, stars, bonus } = this.runLast;
     const pairs = this.runLevel.letters.length;
 
     screen.insertAdjacentHTML(
@@ -863,6 +1323,7 @@ export class App {
           <p>${this.runLevel.name} · ${pairs} пар</p>
           <p class="win-reward">${icon('star')} +${score} очков</p>
           <p class="run-summary">Сердца: ${this.run.hearts} · Подсказки: ${this.run.hints}</p>
+          ${bonus ? `<p class="run-summary">Бонус: ${bonus}</p>` : ''}
           <div class="win-actions">
             <button type="button" class="round-btn primary" data-action="run-next" aria-label="Дальше" title="Дальше">${icon('next')}</button>
             <button type="button" class="round-btn" data-action="run-menu" aria-label="К сложности" title="К сложности">${icon('grid')}</button>
@@ -2000,6 +2461,9 @@ export class App {
             <button type="button" class="pill-btn" data-action="levels">
               <span class="pill-icon">${icon('grid')}</span>Уровни
             </button>
+            <button type="button" class="pill-btn" data-action="alphabet">
+              <span class="pill-icon">${icon('chat')}</span>Азбука
+            </button>
             ${
               this.isRunUnlocked()
                 ? `<button type="button" class="pill-btn" data-action="run">
@@ -2110,6 +2574,101 @@ export class App {
         <p class="mode-subtitle">${info.subtitle}${this.progress.settings.debugMode ? ' · режим отладки: все уровни открыты' : ''}</p>
         <div class="level-grid">${cards}</div>
         <p class="screen-note">Кубик можно взять, только если сверху ничего нет и хотя бы одна длинная сторона свободна. За уровень даётся 3 сердца, а подсказки зарабатываются звёздами.</p>
+      </section>
+    `;
+  }
+
+  private alphabetTemplate(): string {
+    if (this.alphabetPictures.size === 0) this.prepareAlphabet();
+    const mode = this.alphabetMode;
+    const labels: Array<{ id: AlphabetMode; title: string; short: string }> = [
+      { id: 1, title: 'Слушай и смотри', short: '1' },
+      { id: 2, title: 'Найди букву по названию', short: '2' },
+      { id: 3, title: 'Найди букву по слову', short: '3' },
+      { id: 4, title: 'Найди картинку', short: '4' },
+    ];
+    const tabs = labels
+      .map(
+        (item) =>
+          `<button type="button" class="alphabet-tab ${
+            mode === item.id ? 'is-active' : ''
+          }" data-action="alphabet-mode" data-mode="${item.id}" aria-pressed="${
+            mode === item.id
+          }" title="${item.title}">${item.short}</button>`,
+      )
+      .join('');
+
+    const cards = ALPHABET_DATA.map(({ letter }) => {
+      const word = this.alphabetPictures.get(letter);
+      return `
+        <button type="button" class="alphabet-card" data-action="alphabet-letter" data-letter="${letter}" style="--accent:${letterAccent(letter)}" aria-label="Буква ${letter}${word ? `, ${word.word.toLowerCase()}` : ''}">
+          <span class="alphabet-card-letter">${letter}</span>
+          <span class="alphabet-card-picture" aria-hidden="true">${word?.emoji ?? '•'}</span>
+        </button>
+      `;
+    }).join('');
+
+    const target = this.alphabetTarget;
+    const pictureOptions =
+      mode === 4
+        ? `<div class="alphabet-picture-grid">${this.alphabetOptions
+            .map(
+              (word) =>
+                `<button type="button" class="alphabet-picture-card" data-action="alphabet-picture" data-word="${word.word}" aria-label="${word.word.toLowerCase()}">${word.emoji}</button>`,
+            )
+            .join('')}</div>`
+        : '';
+
+    const question =
+      mode === 1
+        ? `<div class="alphabet-question is-simple"><span>Нажми на букву — услышишь слово</span></div>`
+        : `<div class="alphabet-question">
+             <span class="alphabet-q-kicker">${
+               mode === 2
+                 ? 'Найди букву'
+                 : mode === 3
+                   ? 'Где эта картинка?'
+                   : 'Какую картинку ты слышишь?'
+             }</span>
+             ${
+               mode === 3 && target
+                 ? `<span class="alphabet-q-picture" aria-hidden="true">${target.word.emoji}</span>`
+                 : ''
+             }
+             <button type="button" class="round-btn alphabet-q-sound" data-action="alphabet-replay" aria-label="Послушать ещё раз" title="Послушать ещё раз">${icon('sound')}</button>
+             <span class="alphabet-q-hint" id="alphabet-hint-text"></span>
+           </div>`;
+
+    return `
+      <section class="screen alphabet-screen">
+        <header class="topbar alphabet-topbar">
+          <button type="button" class="icon-btn" data-action="home" aria-label="Назад">${icon('back')}</button>
+          <div class="topbar-title">
+            <h2>Азбука</h2>
+            <span>${labels.find((item) => item.id === mode)?.title ?? ''}</span>
+          </div>
+          <div class="alphabet-top-actions">
+            <span class="alphabet-score-pill" aria-label="Очки">${icon('star')}<b id="alphabet-score">${this.progress.alphabet.points}</b></span>
+            <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
+          </div>
+        </header>
+        <div class="alphabet-mode-bar">
+          <div class="alphabet-tabs" role="tablist" aria-label="Режим азбуки">${tabs}</div>
+          <span class="alphabet-bonus-progress">Бонус: <b id="alphabet-bonus-progress">${this.progress.alphabet.bonusProgress} / 10</b></span>
+        </div>
+        ${question}
+        ${
+          mode === 4
+            ? pictureOptions
+            : `<div class="alphabet-grid">${cards}</div>`
+        }
+        <p class="alphabet-note">${
+          mode === 1
+            ? 'Картинки меняются при каждом входе. Нажми на букву — услышишь букву и слово.'
+            : this.progress.settings.alphabetHints
+              ? 'Если не получается — через 3 секунды придёт подсказка.'
+              : 'Подсказки выключены в «Родителям».'
+        }</p>
       </section>
     `;
   }
@@ -2320,6 +2879,17 @@ export class App {
             </span>
           </label>
 
+          <label class="setting-row">
+            <span class="setting-copy">
+              <strong>Подсказки в азбуке</strong>
+              <small>Через 3 секунды — слово, ещё через 3 — мигание буквы. Если выключить, останутся только вопросы.</small>
+            </span>
+            <span class="switch-wrap">
+              <input type="checkbox" data-setting="alphabetHints" ${this.progress.settings.alphabetHints ? 'checked' : ''}>
+              <span class="switch" aria-hidden="true"></span>
+            </span>
+          </label>
+
           <div class="voice-lab">
             <h3>Голос и поощрение</h3>
 
@@ -2383,6 +2953,32 @@ export class App {
             <p>На уровень даётся 3 сердца. Сердце теряется, когда домик заполняется без пары. На нуле — «Почти!», прогресс при этом сохраняется.</p>
             <p>Подсказки зарабатываются звёздами: 3 звезды — +3, 2 звезды — +2, 1 звезда — +1. Одна подсказка стоит 1. Больше ${MAX_HINTS} не копится.</p>
             <p>Подробные правила — на главном экране, кнопка «Правила».</p>
+          </div>
+
+          <div class="alphabet-stats">
+            <h3>Азбука</h3>
+            <div class="alphabet-stats-top">
+              <span>Очки: <b>${this.progress.alphabet.points}</b></span>
+              <span>Бонусы: <b>${this.progress.alphabet.bonusesEarned}</b></span>
+              <span>До бонуса: <b>${this.progress.alphabet.bonusProgress} / 10</b></span>
+            </div>
+            <details>
+              <summary>Успеваемость по буквам</summary>
+              <table class="alphabet-stats-table">
+                <thead><tr><th>Буква</th><th>Попытки</th><th>Верно</th><th>Статус</th></tr></thead>
+                <tbody>
+                  ${ALPHABET_DATA.map((item) => {
+                    const stats = this.progress.alphabet.stats[item.letter];
+                    const attempts = stats?.attempts ?? 0;
+                    const correct = stats?.correct ?? 0;
+                    const status =
+                      correct >= 3 ? 'знаю' : attempts > 0 ? 'учим' : '—';
+                    return `<tr><td>${item.letter}</td><td>${attempts}</td><td>${correct}</td><td>${status}</td></tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </details>
+            <p class="setting-note">Пока один профиль. Несколько детей — следующий шаг.</p>
           </div>
 
           <div class="danger-zone">

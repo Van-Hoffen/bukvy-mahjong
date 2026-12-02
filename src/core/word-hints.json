@@ -694,5 +694,41 @@
     "start": 0,
     "length": 1,
     "audio": "taz"
+  },
+  "ЕДА": {
+    "word": "еда",
+    "start": 0,
+    "length": 1,
+    "audio": "eda"
+  },
+  "ЁРШ": {
+    "word": "ёрш",
+    "start": 0,
+    "length": 1,
+    "audio": "ersh"
+  },
+  "ЙОГА": {
+    "word": "йога",
+    "start": 0,
+    "length": 1,
+    "audio": "yoga"
+  },
+  "ОБЪЁМ": {
+    "word": "объём",
+    "start": 0,
+    "length": 1,
+    "audio": "obyem"
+  },
+  "СЪЕЗД": {
+    "word": "съезд",
+    "start": 0,
+    "length": 1,
+    "audio": "syezd"
+  },
+  "ЮГ": {
+    "word": "юг",
+    "start": 0,
+    "length": 1,
+    "audio": "yug"
   }
 }

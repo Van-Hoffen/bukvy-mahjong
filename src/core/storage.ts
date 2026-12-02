@@ -8,6 +8,16 @@ export const START_HINTS = 3;
 export const DEFAULT_PROGRESS: Progress = {
   completed: {},
   hints: START_HINTS,
+  runBonuses: {
+    returnTile: 0,
+    shuffle: 0,
+  },
+  alphabet: {
+    points: 0,
+    bonusProgress: 0,
+    bonusesEarned: 0,
+    stats: {},
+  },
   settings: {
     sound: true,
     voice: true,
@@ -19,6 +29,7 @@ export const DEFAULT_PROGRESS: Progress = {
     strictMode: true,
     debugMode: false,
     seenIntro: false,
+    alphabetHints: true,
   },
 };
 
@@ -26,7 +37,40 @@ function cloneDefault(): Progress {
   return {
     completed: {},
     hints: START_HINTS,
+    runBonuses: { ...DEFAULT_PROGRESS.runBonuses },
+    alphabet: {
+      ...DEFAULT_PROGRESS.alphabet,
+      stats: {},
+    },
     settings: { ...DEFAULT_PROGRESS.settings },
+  };
+}
+
+function clampInt(value: unknown, min: number, max: number, fallback = 0): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(value)));
+}
+
+function loadAlphabet(value: unknown): Progress['alphabet'] {
+  if (!value || typeof value !== 'object') {
+    return { ...DEFAULT_PROGRESS.alphabet, stats: {} };
+  }
+  const raw = value as Partial<Progress['alphabet']>;
+  const stats: Progress['alphabet']['stats'] = {};
+  for (const [letter, item] of Object.entries(raw.stats ?? {})) {
+    if (!item || typeof item !== 'object') continue;
+    stats[letter] = {
+      attempts: clampInt(item.attempts, 0, 999999),
+      correct: clampInt(item.correct, 0, 999999),
+      lastSeen:
+        typeof item.lastSeen === 'string' ? item.lastSeen.slice(0, 32) : '',
+    };
+  }
+  return {
+    points: clampInt(raw.points, 0, 999999),
+    bonusProgress: clampInt(raw.bonusProgress, 0, 9),
+    bonusesEarned: clampInt(raw.bonusesEarned, 0, 999999),
+    stats,
   };
 }
 
@@ -68,6 +112,11 @@ export function loadProgress(): Progress {
     return {
       completed,
       hints: clampHints(parsed.hints),
+      runBonuses: {
+        returnTile: clampInt(parsed.runBonuses?.returnTile, 0, 3),
+        shuffle: clampInt(parsed.runBonuses?.shuffle, 0, 3),
+      },
+      alphabet: loadAlphabet(parsed.alphabet),
       settings: {
         sound: parsed.settings?.sound !== false,
         voice: parsed.settings?.voice !== false,
@@ -79,6 +128,7 @@ export function loadProgress(): Progress {
         strictMode: parsed.settings?.strictMode !== false,
         debugMode: parsed.settings?.debugMode === true,
         seenIntro: parsed.settings?.seenIntro === true,
+        alphabetHints: parsed.settings?.alphabetHints !== false,
       },
     };
   } catch {

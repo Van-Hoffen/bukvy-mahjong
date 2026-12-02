@@ -71,11 +71,31 @@ export type PickResult =
   | { type: 'pair'; pair: [Tile, Tile] }
   | { type: 'ignored' };
 
+export interface AlphabetLetterStats {
+  attempts: number;
+  correct: number;
+  lastSeen: string;
+}
+
+export interface AlphabetProgress {
+  points: number;
+  bonusProgress: number;
+  bonusesEarned: number;
+  stats: Record<string, AlphabetLetterStats>;
+}
+
 export interface Progress {
   /** id уровня → максимум звёзд (1–3). */
   completed: Record<string, number>;
   /** Заработанные подсказки. Тратятся по одной, максимум 9. */
   hints: number;
+  /** Бонусы «Вернуть» и «Перемешать», заработанные в азбуке; забираются в забег. */
+  runBonuses: {
+    returnTile: number;
+    shuffle: number;
+  };
+  /** Очки и статистика азбуки (пока один профиль). */
+  alphabet: AlphabetProgress;
   settings: {
     sound: boolean;
     /** Проговаривать букву/слог после собранной пары. */
@@ -96,5 +116,7 @@ export interface Progress {
     debugMode: boolean;
     /** Первое обучение уже показано. */
     seenIntro: boolean;
+    /** Подсказки в азбуке: слово через 3 с и мигание через 6 с. */
+    alphabetHints: boolean;
   };
 }

@@ -13,6 +13,8 @@
 | [[voice-script]] | full TTS script + voice prompt |
 | [[voice-lines.csv]] | batch file for TTS |
 | [[run-mode]] | «Забег»: сложности, поля, домик, бонусы |
+| [[alphabet]] | интерактивная азбука: режимы, профили, бонусы |
+| [[alphabet-content]] | 33 буквы × 3–5 слов и картинок |
 | [[game-design-audit]] | game/plan audit through design skills |
 | `screens/` | UI screenshots |
 | `sessions/` | session notes (first: 2026-12-02 scaffold) |
