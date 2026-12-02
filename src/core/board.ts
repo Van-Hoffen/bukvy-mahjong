@@ -146,7 +146,7 @@ function assignPairs(
     const letter = shuffledLetters[index];
     pairs.push({ letter, a: a.id, b: b.id });
 
-    if (mixedCase) {
+    if (mixedCase && letter.length === 1) {
       const aUpper = rng() < 0.5;
       cases.set(a.id, aUpper ? 'upper' : 'lower');
       cases.set(b.id, aUpper ? 'lower' : 'upper');
@@ -157,6 +157,46 @@ function assignPairs(
   }
 
   return { pairs, cases };
+}
+
+interface FaceAssignment {
+  pictureById: Map<number, string>;
+}
+
+/**
+ * Раскладывает картинки по парам. Режим mixed — переходный:
+ * первая половина пар уже слово+картинка, вторая ещё картинка+картинка.
+ */
+function assignFaces(
+  level: LevelDef,
+  pairs: Pair[],
+  rng: () => number,
+): FaceAssignment {
+  const pictureById = new Map<number, string>();
+  const mode = level.faceMode ?? 'token';
+  if (mode === 'token' || !level.picturePairs) return { pictureById };
+
+  const half = Math.ceil(pairs.length / 2);
+  for (let index = 0; index < pairs.length; index += 1) {
+    const pair = pairs[index];
+    const picture = level.picturePairs[pair.letter];
+    if (!picture) continue;
+
+    const wordPicture =
+      mode === 'word-picture' || (mode === 'mixed' && index < half);
+    if (mode === 'picture') {
+      pictureById.set(pair.a, picture);
+      pictureById.set(pair.b, picture);
+    } else if (wordPicture) {
+      pictureById.set(rng() < 0.5 ? pair.a : pair.b, picture);
+    } else {
+      // Вторая половина mixed — обе плашки картинки.
+      pictureById.set(pair.a, picture);
+      pictureById.set(pair.b, picture);
+    }
+  }
+
+  return { pictureById };
 }
 
 export function createBoard(
@@ -175,15 +215,7 @@ export function createBoard(
     letterById.set(pair.b, pair.letter);
   }
 
-  const pictureById = new Map<number, string>();
-  if (level.picturePairs) {
-    for (const pair of pairs) {
-      const picture = level.picturePairs[pair.letter];
-      if (!picture) continue;
-      const slotId = rng() < 0.5 ? pair.a : pair.b;
-      pictureById.set(slotId, picture);
-    }
-  }
+  const { pictureById } = assignFaces(level, pairs, rng);
 
   const tiles: Tile[] = slots.map((slot) => ({
     ...slot,
@@ -232,7 +264,7 @@ export function hintPair(
  */
 export function reshuffleRemaining(
   tiles: Tile[],
-  mixedCase: boolean,
+  level: LevelDef,
   rng: () => number = Math.random,
 ): boolean {
   const active = tiles.filter((tile) => !tile.removed);
@@ -259,9 +291,10 @@ export function reshuffleRemaining(
   const { pairs, cases } = assignPairs(
     slots,
     shuffle(pairLetters, rng),
-    mixedCase,
+    level.mixedCase,
     rng,
   );
+  const { pictureById } = assignFaces(level, pairs, rng);
 
   const byId = new Map<number, Tile>(active.map((tile) => [tile.id, tile]));
   for (const pair of pairs) {
@@ -272,6 +305,10 @@ export function reshuffleRemaining(
     b.letter = pair.letter;
     a.faceCase = cases.get(a.id) ?? 'upper';
     b.faceCase = cases.get(b.id) ?? 'upper';
+    a.face = pictureById.has(a.id) ? 'picture' : 'token';
+    b.face = pictureById.has(b.id) ? 'picture' : 'token';
+    a.picture = pictureById.get(a.id);
+    b.picture = pictureById.get(b.id);
   }
 
   return true;

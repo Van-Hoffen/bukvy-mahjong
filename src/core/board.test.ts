@@ -7,7 +7,12 @@ import {
   reshuffleRemaining,
 } from './board';
 import { Game } from './game';
-import { ALL_LEVELS, LETTER_LEVELS, SYLLABLE_LEVELS } from './levels';
+import {
+  ALL_LEVELS,
+  LETTER_LEVELS,
+  READING_LEVELS,
+  SYLLABLE_LEVELS,
+} from './levels';
 import { LAYOUTS } from './layouts';
 import { WORD_HINTS, WORD_VARIANTS } from './words';
 import type { Slot, Tile } from './types';
@@ -50,6 +55,108 @@ describe('раскладки', () => {
       expect(layout.positions.length % 2).toBe(0);
       expect(layout.positions.length).toBe(level.letters.length * 2);
     }
+  });
+
+  it('в каждом режиме ровно 50 уровней с разделами', () => {
+    expect(LETTER_LEVELS).toHaveLength(50);
+    expect(SYLLABLE_LEVELS).toHaveLength(50);
+    expect(ALL_LEVELS).toHaveLength(150);
+    for (const level of ALL_LEVELS) {
+      expect(level.section).toBeTruthy();
+    }
+  });
+
+  it('буквы идут 1 → 2 → 3 этажа, в конце добавляются слоги', () => {
+    const floorOf = (index: number) =>
+      Math.max(
+        ...LAYOUTS[LETTER_LEVELS[index].layoutId].positions.map(
+          (position) => position.z,
+        ),
+      ) + 1;
+
+    for (let index = 0; index < 14; index += 1) {
+      expect(floorOf(index), `буквы ${index + 1}`).toBe(1);
+    }
+    for (let index = 14; index < 30; index += 1) {
+      expect(floorOf(index), `буквы ${index + 1}`).toBe(2);
+    }
+    for (let index = 30; index < 50; index += 1) {
+      expect(floorOf(index), `буквы ${index + 1}`).toBe(3);
+    }
+
+    for (const level of LETTER_LEVELS.slice(35)) {
+      const syllablePairs = level.letters.filter(
+        (token) => token.length > 1,
+      ).length;
+      const ratio = (syllablePairs * 2) / (level.letters.length * 2);
+      expect(ratio).toBeGreaterThanOrEqual(0.18);
+      expect(ratio).toBeLessThanOrEqual(0.32);
+    }
+  });
+
+  it('слоги: гласные → согласные → вперемешку → три буквы', () => {
+    const vowels = new Set(['А', 'Е', 'Ё', 'И', 'О', 'У', 'Ы', 'Э', 'Ю', 'Я']);
+    for (const level of SYLLABLE_LEVELS.slice(0, 7)) {
+      for (const token of level.letters) {
+        expect(vowels.has(token[0]), `${level.id} ${token}`).toBe(true);
+      }
+    }
+    for (const level of SYLLABLE_LEVELS.slice(7, 10)) {
+      expect(level.letters.some((token) => !vowels.has(token[0]))).toBe(true);
+    }
+    for (const level of SYLLABLE_LEVELS.slice(30)) {
+      const words = level.letters.filter((token) => token.length === 3).length;
+      const ratio = words / level.letters.length;
+      expect(ratio).toBeGreaterThanOrEqual(0.3);
+      expect(ratio).toBeLessThanOrEqual(0.4);
+    }
+  });
+
+  it('чтение: картинки → половина слов → слово + картинка', () => {
+    for (let index = 0; index < 8; index += 1) {
+      expect(READING_LEVELS[index].faceMode).toBe('picture');
+    }
+    for (let index = 8; index < 16; index += 1) {
+      expect(READING_LEVELS[index].faceMode).toBe('mixed');
+    }
+    for (let index = 16; index < 50; index += 1) {
+      expect(READING_LEVELS[index].faceMode).toBe('word-picture');
+    }
+    for (const level of READING_LEVELS) {
+      const floors =
+        Math.max(
+          ...LAYOUTS[level.layoutId].positions.map((position) => position.z),
+        ) + 1;
+      expect(floors).toBeGreaterThanOrEqual(3);
+      expect(floors).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('этажность растёт от раздела к разделу', () => {
+    const floors = (levelId: string) => {
+      const level = LETTER_LEVELS.find((item) => item.id === levelId);
+      expect(level).toBeDefined();
+      const layout = LAYOUTS[level?.layoutId ?? 'sun'];
+      return Math.max(...layout.positions.map((position) => position.z)) + 1;
+    };
+    expect(floors('l1')).toBe(1);
+    expect(floors('l50')).toBe(3);
+    const maxLetterFloor = Math.max(
+      ...LETTER_LEVELS.map((level) =>
+        Math.max(
+          ...LAYOUTS[level.layoutId].positions.map((position) => position.z),
+        ),
+      ),
+    );
+    expect(maxLetterFloor).toBe(2);
+    const maxReadingFloor = Math.max(
+      ...READING_LEVELS.map((level) =>
+        Math.max(
+          ...LAYOUTS[level.layoutId].positions.map((position) => position.z),
+        ),
+      ),
+    );
+    expect(maxReadingFloor).toBe(5);
   });
 });
 
@@ -101,7 +208,7 @@ describe('генерация поля', () => {
           }
         }
         for (const letter of level.letters) {
-          expect(counts.get(letter)).toBe(2);
+          expect(counts.get(letter), `${level.id} ${letter}`).toBe(2);
         }
 
         // Проверяем, что записанный порядок действительно допустим.
@@ -123,7 +230,7 @@ describe('генерация поля', () => {
     }
   });
 
-  it('в смешанном режиме в каждой паре одна заглавная и одна строчная', () => {
+  it('в смешанном режиме буквы идут парой заглавная + строчная', () => {
     const level = ALL_LEVELS.find((item) => item.mixedCase);
     expect(level).toBeDefined();
     if (!level) return;
@@ -132,22 +239,55 @@ describe('генерация поля', () => {
     for (const pair of board.solution) {
       const a = board.tiles[pair.a];
       const b = board.tiles[pair.b];
-      expect([a.faceCase, b.faceCase].sort()).toEqual(['lower', 'upper']);
+      if (pair.letter.length === 1) {
+        expect([a.faceCase, b.faceCase].sort()).toEqual(['lower', 'upper']);
+      } else {
+        expect(a.faceCase).toBe('upper');
+        expect(b.faceCase).toBe('upper');
+      }
     }
   });
 
-  it('в уровнях с картинками одна плашка — слово, вторая — картинка', () => {
+  it('картинки раскладываются по режимам picture / mixed / word-picture', () => {
     const pictureLevels = ALL_LEVELS.filter((item) => item.picturePairs);
     expect(pictureLevels.length).toBeGreaterThan(0);
 
     for (const level of pictureLevels) {
       const board = createBoard(level, mulberry32(13));
+      const mode = level.faceMode ?? 'token';
+      let wordPicture = 0;
+      let pictureOnly = 0;
+
       for (const pair of board.solution) {
         const a = board.tiles[pair.a];
         const b = board.tiles[pair.b];
-        expect([a.face, b.face].sort()).toEqual(['picture', 'token']);
+        const faces = [a.face, b.face].sort();
         const pictureTile = a.face === 'picture' ? a : b;
-        expect(pictureTile.picture).toBe(level.picturePairs?.[pair.letter]);
+        if (faces[0] === 'picture') {
+          expect(pictureTile.picture).toBe(level.picturePairs?.[pair.letter]);
+        }
+
+        if (mode === 'picture') {
+          expect(faces).toEqual(['picture', 'picture']);
+          pictureOnly += 1;
+        } else if (mode === 'word-picture') {
+          expect(faces).toEqual(['picture', 'token']);
+          wordPicture += 1;
+        } else if (mode === 'mixed') {
+          if (faces[1] === 'token') wordPicture += 1;
+          else pictureOnly += 1;
+        }
+      }
+
+      if (mode === 'picture') {
+        expect(pictureOnly).toBe(board.solution.length);
+      }
+      if (mode === 'word-picture') {
+        expect(wordPicture).toBe(board.solution.length);
+      }
+      if (mode === 'mixed') {
+        expect(wordPicture).toBeGreaterThan(0);
+        expect(pictureOnly).toBeGreaterThan(0);
       }
     }
   });
@@ -196,7 +336,7 @@ describe('перемешивание', () => {
       countsBefore.set(item.letter, (countsBefore.get(item.letter) ?? 0) + 1);
     }
 
-    const ok = reshuffleRemaining(game.tiles, level.mixedCase, mulberry32(9));
+    const ok = reshuffleRemaining(game.tiles, level, mulberry32(9));
     expect(ok).toBe(true);
 
     const removedAfter = game.tiles
@@ -224,7 +364,7 @@ describe('слова-подсказки', () => {
 
     for (const token of tokens) {
       const hint = WORD_HINTS[token];
-      expect(hint).toBeDefined();
+      expect(hint, `нет подсказки для ${token}`).toBeDefined();
       if (!hint) continue;
       expect(hint.word.length).toBeGreaterThan(0);
       expect(hint.start).toBeGreaterThanOrEqual(0);

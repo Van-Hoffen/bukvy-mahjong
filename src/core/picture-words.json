@@ -1,0 +1,208 @@
+{
+  "groups": [
+    {
+      "title": "Звери",
+      "words": [
+        { "word": "КОТ", "emoji": "🐱" },
+        { "word": "ПЁС", "emoji": "🐶" },
+        { "word": "ЛИСА", "emoji": "🦊" },
+        { "word": "ЗАЯЦ", "emoji": "🐰" },
+        { "word": "ВОЛК", "emoji": "🐺" },
+        { "word": "СЛОН", "emoji": "🐘" },
+        { "word": "ЁЖИК", "emoji": "🦔" },
+        { "word": "ЖИРАФ", "emoji": "🦒" },
+        { "word": "ЗЕБРА", "emoji": "🦓" },
+        { "word": "ТИГР", "emoji": "🐯" },
+        { "word": "СОВА", "emoji": "🦉" },
+        { "word": "УТКА", "emoji": "🦆" }
+      ]
+    },
+    {
+      "title": "Лесные жители",
+      "words": [
+        { "word": "ГУСЬ", "emoji": "🦢" },
+        { "word": "МЫШЬ", "emoji": "🐭" },
+        { "word": "ЖАБА", "emoji": "🐸" },
+        { "word": "ЖУК", "emoji": "🐞" },
+        { "word": "ПАУК", "emoji": "🕷️" },
+        { "word": "ЩУКА", "emoji": "🐟" },
+        { "word": "РАК", "emoji": "🦞" },
+        { "word": "КИТ", "emoji": "🐳" },
+        { "word": "СОМ", "emoji": "🐟" },
+        { "word": "УЛИТКА", "emoji": "🐌" },
+        { "word": "ЦАПЛЯ", "emoji": "🐦" },
+        { "word": "СИНИЦА", "emoji": "🐦" }
+      ]
+    },
+    {
+      "title": "Домашние друзья",
+      "words": [
+        { "word": "ЩЕНОК", "emoji": "🐶" },
+        { "word": "МЕДВЕДЬ", "emoji": "🐻" },
+        { "word": "ОСЛИК", "emoji": "🫏" },
+        { "word": "ИНДЮК", "emoji": "🦃" },
+        { "word": "БАРАН", "emoji": "🐏" },
+        { "word": "КОЗА", "emoji": "🐐" },
+        { "word": "КОНЬ", "emoji": "🐴" },
+        { "word": "РЫБА", "emoji": "🐟" },
+        { "word": "ЦЫПЛЁНОК", "emoji": "🐤" },
+        { "word": "ЧЕРЕПАХА", "emoji": "🐢" },
+        { "word": "БАБОЧКА", "emoji": "🦋" },
+        { "word": "СОВА", "emoji": "🦉" }
+      ]
+    },
+    {
+      "title": "Вкусно",
+      "words": [
+        { "word": "СЫР", "emoji": "🧀" },
+        { "word": "СОК", "emoji": "🥤" },
+        { "word": "СУП", "emoji": "🍲" },
+        { "word": "ТОРТ", "emoji": "🎂" },
+        { "word": "ХЛЕБ", "emoji": "🍞" },
+        { "word": "ЛУК", "emoji": "🧅" },
+        { "word": "АРБУЗ", "emoji": "🍉" },
+        { "word": "БАНАН", "emoji": "🍌" },
+        { "word": "АНАНАС", "emoji": "🍍" },
+        { "word": "ЯБЛОКО", "emoji": "🍎" },
+        { "word": "ГРУША", "emoji": "🍐" },
+        { "word": "ВИШНЯ", "emoji": "🍒" }
+      ]
+    },
+    {
+      "title": "Ещё вкуснее",
+      "words": [
+        { "word": "ПИРОГ", "emoji": "🥧" },
+        { "word": "КАША", "emoji": "🥣" },
+        { "word": "МАСЛО", "emoji": "🧈" },
+        { "word": "САХАР", "emoji": "🍬" },
+        { "word": "СОЛЬ", "emoji": "🧂" },
+        { "word": "ЧАЙ", "emoji": "🍵" },
+        { "word": "ЙОГУРТ", "emoji": "🥛" },
+        { "word": "ЭКЛЕР", "emoji": "🍰" },
+        { "word": "ЭСКИМО", "emoji": "🍦" },
+        { "word": "ЯГОДА", "emoji": "🫐" },
+        { "word": "АПЕЛЬСИН", "emoji": "🍊" },
+        { "word": "ИМБИРЬ", "emoji": "🫚" }
+      ]
+    },
+    {
+      "title": "Дом",
+      "words": [
+        { "word": "ДОМ", "emoji": "🏠" },
+        { "word": "ОКНО", "emoji": "🪟" },
+        { "word": "СТУЛ", "emoji": "🪑" },
+        { "word": "КЛЮЧ", "emoji": "🔑" },
+        { "word": "ДВЕРЬ", "emoji": "🚪" },
+        { "word": "КОЛЬЦО", "emoji": "💍" },
+        { "word": "БАНКА", "emoji": "🫙" },
+        { "word": "ВЕДРО", "emoji": "🪣" },
+        { "word": "НАСОС", "emoji": "🚰" },
+        { "word": "НИТКА", "emoji": "🧵" },
+        { "word": "ПАЛКА", "emoji": "🥢" },
+        { "word": "СУМКА", "emoji": "👜" }
+      ]
+    },
+    {
+      "title": "Вещи",
+      "words": [
+        { "word": "ТАПКИ", "emoji": "👟" },
+        { "word": "ХАЛАТ", "emoji": "🥼" },
+        { "word": "ШАПКА", "emoji": "🧢" },
+        { "word": "ФОНАРЬ", "emoji": "🔦" },
+        { "word": "ЧАСЫ", "emoji": "⏰" },
+        { "word": "ТАРЕЛКА", "emoji": "🍽️" },
+        { "word": "ТЕЛЕФОН", "emoji": "☎️" },
+        { "word": "КАРАНДАШ", "emoji": "✏️" },
+        { "word": "КИСТЬ", "emoji": "🖌️" },
+        { "word": "КУБИК", "emoji": "🎲" },
+        { "word": "КУКЛА", "emoji": "🪆" },
+        { "word": "МАСКА", "emoji": "🎭" }
+      ]
+    },
+    {
+      "title": "Игрушки",
+      "words": [
+        { "word": "МЯЧ", "emoji": "⚽" },
+        { "word": "ШАР", "emoji": "🎈" },
+        { "word": "ЮЛА", "emoji": "🌀" },
+        { "word": "БАРАБАН", "emoji": "🥁" },
+        { "word": "ИГРУШКА", "emoji": "🧸" },
+        { "word": "КУБИК", "emoji": "🎲" },
+        { "word": "КУКЛА", "emoji": "🪆" },
+        { "word": "МАСКА", "emoji": "🎭" },
+        { "word": "КЛОУН", "emoji": "🤡" },
+        { "word": "ФЛАГ", "emoji": "🚩" },
+        { "word": "КОЛЬЦО", "emoji": "💍" },
+        { "word": "БАБОЧКА", "emoji": "🦋" }
+      ]
+    },
+    {
+      "title": "Природа",
+      "words": [
+        { "word": "ЛЕС", "emoji": "🌲" },
+        { "word": "ЛУНА", "emoji": "🌙" },
+        { "word": "ГОРА", "emoji": "⛰️" },
+        { "word": "НЕБО", "emoji": "☁️" },
+        { "word": "СНЕГ", "emoji": "❄️" },
+        { "word": "РЕКА", "emoji": "🏞️" },
+        { "word": "СОЛНЦЕ", "emoji": "☀️" },
+        { "word": "ТУЧА", "emoji": "🌧️" },
+        { "word": "РОЗА", "emoji": "🌹" },
+        { "word": "ЦВЕТОК", "emoji": "🌸" },
+        { "word": "ЁЛКА", "emoji": "🎄" },
+        { "word": "ГРИБ", "emoji": "🍄" }
+      ]
+    },
+    {
+      "title": "Вокруг",
+      "words": [
+        { "word": "ОБЛАКО", "emoji": "☁️" },
+        { "word": "ЗИМА", "emoji": "❄️" },
+        { "word": "КАМЕНЬ", "emoji": "🪨" },
+        { "word": "КУСТ", "emoji": "🌿" },
+        { "word": "ИГЛА", "emoji": "🪡" },
+        { "word": "ЗАМОК", "emoji": "🏰" },
+        { "word": "НОРА", "emoji": "🕳️" },
+        { "word": "ЯКОРЬ", "emoji": "⚓" },
+        { "word": "ФЛАГ", "emoji": "🚩" },
+        { "word": "СВЕТ", "emoji": "💡" },
+        { "word": "АВТОБУС", "emoji": "🚌" },
+        { "word": "ПОЕЗД", "emoji": "🚂" }
+      ]
+    },
+    {
+      "title": "Семья",
+      "words": [
+        { "word": "МАМА", "emoji": "👩" },
+        { "word": "ПАПА", "emoji": "👨" },
+        { "word": "БАБА", "emoji": "👵" },
+        { "word": "ДЕДА", "emoji": "👴" },
+        { "word": "БАБУШКА", "emoji": "👵" },
+        { "word": "ДАМА", "emoji": "👩" },
+        { "word": "КЛОУН", "emoji": "🤡" },
+        { "word": "ДОМ", "emoji": "🏠" },
+        { "word": "КОТ", "emoji": "🐱" },
+        { "word": "ПЁС", "emoji": "🐶" },
+        { "word": "СЫР", "emoji": "🧀" },
+        { "word": "ЧАЙ", "emoji": "🍵" }
+      ]
+    },
+    {
+      "title": "Сказка",
+      "words": [
+        { "word": "ЗАМОК", "emoji": "🏰" },
+        { "word": "КЛЮЧ", "emoji": "🔑" },
+        { "word": "КОЛЬЦО", "emoji": "💍" },
+        { "word": "КЛОУН", "emoji": "🤡" },
+        { "word": "МАСКА", "emoji": "🎭" },
+        { "word": "ФОНАРЬ", "emoji": "🔦" },
+        { "word": "ЮЛА", "emoji": "🌀" },
+        { "word": "ШАР", "emoji": "🎈" },
+        { "word": "КОНЬ", "emoji": "🐴" },
+        { "word": "ЩУКА", "emoji": "🐟" },
+        { "word": "СОМ", "emoji": "🐟" },
+        { "word": "ЛУНА", "emoji": "🌙" }
+      ]
+    }
+  ]
+}

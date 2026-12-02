@@ -36,13 +36,21 @@ export interface LevelDef {
   layoutId: string;
   /** По одной букве/слову на пару. */
   letters: string[];
-  /** true — в паре заглавная и строчная; false — обе заглавные. */
+  /** true — в паре заглавная и строчная (только для одиночных букв). */
   mixedCase: boolean;
   /**
-   * Для уровней «слово — картинка»: ключ пары → эмодзи.
-   * В каждой паре один кубик показывает слово, второй — картинку.
+   * Что нарисовано на кубиках:
+   * token — буква/слог/слово, picture — только картинки,
+   * mixed — половина пар слово+картинка, остальные картинка+картинка,
+   * word-picture — в каждой паре слово и картинка.
+   */
+  faceMode?: 'token' | 'picture' | 'mixed' | 'word-picture';
+  /**
+   * Для уровней с картинками: ключ пары → эмодзи.
    */
   picturePairs?: Record<string, string>;
+  /** Название раздела в списке уровней. */
+  section?: string;
 }
 
 export interface Pair {
@@ -66,6 +74,8 @@ export type PickResult =
 export interface Progress {
   /** id уровня → максимум звёзд (1–3). */
   completed: Record<string, number>;
+  /** Заработанные подсказки. Тратятся по одной, максимум 9. */
+  hints: number;
   settings: {
     sound: boolean;
     /** Проговаривать букву/слог после собранной пары. */

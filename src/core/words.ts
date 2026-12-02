@@ -1,5 +1,6 @@
 import raw from './word-hints.json';
 import variantsRaw from './word-variants.json';
+import pictureRaw from './picture-hints.json';
 
 export interface WordHint {
   /** Слово для показа и озвучки. */
@@ -12,7 +13,10 @@ export interface WordHint {
   audio: string | null;
 }
 
-export const WORD_HINTS = raw as unknown as Record<string, WordHint>;
+export const WORD_HINTS = {
+  ...(raw as unknown as Record<string, WordHint>),
+  ...(pictureRaw as unknown as Record<string, WordHint>),
+};
 export const WORD_VARIANTS = variantsRaw as unknown as Record<
   string,
   WordHint[]

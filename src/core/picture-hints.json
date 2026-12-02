@@ -1,0 +1,716 @@
+{
+  "КОТ": {
+    "word": "кот",
+    "start": 0,
+    "length": 1,
+    "audio": "kot"
+  },
+  "ПЁС": {
+    "word": "пёс",
+    "start": 0,
+    "length": 1,
+    "audio": "pyos"
+  },
+  "ЛИСА": {
+    "word": "лиса",
+    "start": 0,
+    "length": 1,
+    "audio": "lisa"
+  },
+  "ЗАЯЦ": {
+    "word": "заяц",
+    "start": 0,
+    "length": 1,
+    "audio": "zayats"
+  },
+  "ВОЛК": {
+    "word": "волк",
+    "start": 0,
+    "length": 1,
+    "audio": "volk"
+  },
+  "СЛОН": {
+    "word": "слон",
+    "start": 0,
+    "length": 1,
+    "audio": "slon"
+  },
+  "ЁЖИК": {
+    "word": "ёжик",
+    "start": 0,
+    "length": 1,
+    "audio": "yozhik"
+  },
+  "ЖИРАФ": {
+    "word": "жираф",
+    "start": 0,
+    "length": 1,
+    "audio": "zhiraf"
+  },
+  "ЗЕБРА": {
+    "word": "зебра",
+    "start": 0,
+    "length": 1,
+    "audio": "zebra"
+  },
+  "ТИГР": {
+    "word": "тигр",
+    "start": 0,
+    "length": 1,
+    "audio": "tigr"
+  },
+  "СОВА": {
+    "word": "сова",
+    "start": 0,
+    "length": 1,
+    "audio": "sova"
+  },
+  "УТКА": {
+    "word": "утка",
+    "start": 0,
+    "length": 1,
+    "audio": "utka"
+  },
+  "ГУСЬ": {
+    "word": "гусь",
+    "start": 0,
+    "length": 1,
+    "audio": "gus"
+  },
+  "МЫШЬ": {
+    "word": "мышь",
+    "start": 0,
+    "length": 1,
+    "audio": "mysh"
+  },
+  "ЖАБА": {
+    "word": "жаба",
+    "start": 0,
+    "length": 1,
+    "audio": "zhaba"
+  },
+  "ЖУК": {
+    "word": "жук",
+    "start": 0,
+    "length": 1,
+    "audio": "zhuk"
+  },
+  "ПАУК": {
+    "word": "паук",
+    "start": 0,
+    "length": 1,
+    "audio": "pauk"
+  },
+  "ЩУКА": {
+    "word": "щука",
+    "start": 0,
+    "length": 1,
+    "audio": "shchuka"
+  },
+  "РАК": {
+    "word": "рак",
+    "start": 0,
+    "length": 1,
+    "audio": "rak"
+  },
+  "КИТ": {
+    "word": "кит",
+    "start": 0,
+    "length": 1,
+    "audio": "kit"
+  },
+  "СОМ": {
+    "word": "сом",
+    "start": 0,
+    "length": 1,
+    "audio": "som"
+  },
+  "УЛИТКА": {
+    "word": "улитка",
+    "start": 0,
+    "length": 1,
+    "audio": "ulitka"
+  },
+  "ЦАПЛЯ": {
+    "word": "цапля",
+    "start": 0,
+    "length": 1,
+    "audio": "tsaplya"
+  },
+  "СИНИЦА": {
+    "word": "синица",
+    "start": 0,
+    "length": 1,
+    "audio": "sinitsa"
+  },
+  "ЩЕНОК": {
+    "word": "щенок",
+    "start": 0,
+    "length": 1,
+    "audio": "shchenok"
+  },
+  "МЕДВЕДЬ": {
+    "word": "медведь",
+    "start": 0,
+    "length": 1,
+    "audio": "medved"
+  },
+  "ОСЛИК": {
+    "word": "ослик",
+    "start": 0,
+    "length": 1,
+    "audio": "oslik"
+  },
+  "ИНДЮК": {
+    "word": "индюк",
+    "start": 0,
+    "length": 1,
+    "audio": "indyuk"
+  },
+  "БАРАН": {
+    "word": "баран",
+    "start": 0,
+    "length": 1,
+    "audio": "baran"
+  },
+  "КОЗА": {
+    "word": "коза",
+    "start": 0,
+    "length": 1,
+    "audio": "koza"
+  },
+  "КОНЬ": {
+    "word": "конь",
+    "start": 0,
+    "length": 1,
+    "audio": "kon"
+  },
+  "РЫБА": {
+    "word": "рыба",
+    "start": 0,
+    "length": 1,
+    "audio": "ryba"
+  },
+  "ЦЫПЛЁНОК": {
+    "word": "цыплёнок",
+    "start": 0,
+    "length": 1,
+    "audio": "tsyplenok"
+  },
+  "ЧЕРЕПАХА": {
+    "word": "черепаха",
+    "start": 0,
+    "length": 1,
+    "audio": "cherepakha"
+  },
+  "БАБОЧКА": {
+    "word": "бабочка",
+    "start": 0,
+    "length": 1,
+    "audio": "babochka"
+  },
+  "СЫР": {
+    "word": "сыр",
+    "start": 0,
+    "length": 1,
+    "audio": "syr"
+  },
+  "СОК": {
+    "word": "сок",
+    "start": 0,
+    "length": 1,
+    "audio": "sok"
+  },
+  "СУП": {
+    "word": "суп",
+    "start": 0,
+    "length": 1,
+    "audio": "sup"
+  },
+  "ТОРТ": {
+    "word": "торт",
+    "start": 0,
+    "length": 1,
+    "audio": "tort"
+  },
+  "ХЛЕБ": {
+    "word": "хлеб",
+    "start": 0,
+    "length": 1,
+    "audio": "khleb"
+  },
+  "ЛУК": {
+    "word": "лук",
+    "start": 0,
+    "length": 1,
+    "audio": "luk"
+  },
+  "АРБУЗ": {
+    "word": "арбуз",
+    "start": 0,
+    "length": 1,
+    "audio": "arbuz"
+  },
+  "БАНАН": {
+    "word": "банан",
+    "start": 0,
+    "length": 1,
+    "audio": "banan"
+  },
+  "АНАНАС": {
+    "word": "ананас",
+    "start": 0,
+    "length": 1,
+    "audio": "ananas"
+  },
+  "ЯБЛОКО": {
+    "word": "яблоко",
+    "start": 0,
+    "length": 1,
+    "audio": "yabloko"
+  },
+  "ГРУША": {
+    "word": "груша",
+    "start": 0,
+    "length": 1,
+    "audio": "grusha"
+  },
+  "ВИШНЯ": {
+    "word": "вишня",
+    "start": 0,
+    "length": 1,
+    "audio": "vishnya"
+  },
+  "ПИРОГ": {
+    "word": "пирог",
+    "start": 0,
+    "length": 1,
+    "audio": "pirog"
+  },
+  "КАША": {
+    "word": "каша",
+    "start": 0,
+    "length": 1,
+    "audio": "kasha"
+  },
+  "МАСЛО": {
+    "word": "масло",
+    "start": 0,
+    "length": 1,
+    "audio": "maslo"
+  },
+  "САХАР": {
+    "word": "сахар",
+    "start": 0,
+    "length": 1,
+    "audio": "sakhar"
+  },
+  "СОЛЬ": {
+    "word": "соль",
+    "start": 0,
+    "length": 1,
+    "audio": "sol"
+  },
+  "ЧАЙ": {
+    "word": "чай",
+    "start": 0,
+    "length": 1,
+    "audio": "chay"
+  },
+  "ЙОГУРТ": {
+    "word": "йогурт",
+    "start": 0,
+    "length": 1,
+    "audio": "yogurt"
+  },
+  "ЭКЛЕР": {
+    "word": "эклер",
+    "start": 0,
+    "length": 1,
+    "audio": "ekler"
+  },
+  "ЭСКИМО": {
+    "word": "эскимо",
+    "start": 0,
+    "length": 1,
+    "audio": "eskimo"
+  },
+  "ЯГОДА": {
+    "word": "ягода",
+    "start": 0,
+    "length": 1,
+    "audio": "yagoda"
+  },
+  "АПЕЛЬСИН": {
+    "word": "апельсин",
+    "start": 0,
+    "length": 1,
+    "audio": "apelsin"
+  },
+  "ИМБИРЬ": {
+    "word": "имбирь",
+    "start": 0,
+    "length": 1,
+    "audio": "imbir"
+  },
+  "ДОМ": {
+    "word": "дом",
+    "start": 0,
+    "length": 1,
+    "audio": "dom"
+  },
+  "ОКНО": {
+    "word": "окно",
+    "start": 0,
+    "length": 1,
+    "audio": "okno"
+  },
+  "СТУЛ": {
+    "word": "стул",
+    "start": 0,
+    "length": 1,
+    "audio": "stul"
+  },
+  "КЛЮЧ": {
+    "word": "ключ",
+    "start": 0,
+    "length": 1,
+    "audio": "klyuch"
+  },
+  "ДВЕРЬ": {
+    "word": "дверь",
+    "start": 0,
+    "length": 1,
+    "audio": "dver"
+  },
+  "КОЛЬЦО": {
+    "word": "кольцо",
+    "start": 0,
+    "length": 1,
+    "audio": "koltso"
+  },
+  "БАНКА": {
+    "word": "банка",
+    "start": 0,
+    "length": 1,
+    "audio": "banka"
+  },
+  "ВЕДРО": {
+    "word": "ведро",
+    "start": 0,
+    "length": 1,
+    "audio": "vedro"
+  },
+  "НАСОС": {
+    "word": "насос",
+    "start": 0,
+    "length": 1,
+    "audio": "nasos"
+  },
+  "НИТКА": {
+    "word": "нитка",
+    "start": 0,
+    "length": 1,
+    "audio": "nitka"
+  },
+  "ПАЛКА": {
+    "word": "палка",
+    "start": 0,
+    "length": 1,
+    "audio": "palka"
+  },
+  "СУМКА": {
+    "word": "сумка",
+    "start": 0,
+    "length": 1,
+    "audio": "sumka"
+  },
+  "ТАПКИ": {
+    "word": "тапки",
+    "start": 0,
+    "length": 1,
+    "audio": "tapki"
+  },
+  "ХАЛАТ": {
+    "word": "халат",
+    "start": 0,
+    "length": 1,
+    "audio": "khalat"
+  },
+  "ШАПКА": {
+    "word": "шапка",
+    "start": 0,
+    "length": 1,
+    "audio": "shapka"
+  },
+  "ФОНАРЬ": {
+    "word": "фонарь",
+    "start": 0,
+    "length": 1,
+    "audio": "fonar"
+  },
+  "ЧАСЫ": {
+    "word": "часы",
+    "start": 0,
+    "length": 1,
+    "audio": "chasy"
+  },
+  "ТАРЕЛКА": {
+    "word": "тарелка",
+    "start": 0,
+    "length": 1,
+    "audio": "tarelka"
+  },
+  "ТЕЛЕФОН": {
+    "word": "телефон",
+    "start": 0,
+    "length": 1,
+    "audio": "telefon"
+  },
+  "КАРАНДАШ": {
+    "word": "карандаш",
+    "start": 0,
+    "length": 1,
+    "audio": "karandash"
+  },
+  "КИСТЬ": {
+    "word": "кисть",
+    "start": 0,
+    "length": 1,
+    "audio": "kist"
+  },
+  "КУБИК": {
+    "word": "кубик",
+    "start": 0,
+    "length": 1,
+    "audio": "kubik"
+  },
+  "КУКЛА": {
+    "word": "кукла",
+    "start": 0,
+    "length": 1,
+    "audio": "kukla"
+  },
+  "МАСКА": {
+    "word": "маска",
+    "start": 0,
+    "length": 1,
+    "audio": "maska"
+  },
+  "МЯЧ": {
+    "word": "мяч",
+    "start": 0,
+    "length": 1,
+    "audio": "myach"
+  },
+  "ШАР": {
+    "word": "шар",
+    "start": 0,
+    "length": 1,
+    "audio": "shar"
+  },
+  "ЮЛА": {
+    "word": "юла",
+    "start": 0,
+    "length": 1,
+    "audio": "yula"
+  },
+  "БАРАБАН": {
+    "word": "барабан",
+    "start": 0,
+    "length": 1,
+    "audio": "baraban"
+  },
+  "ИГРУШКА": {
+    "word": "игрушка",
+    "start": 0,
+    "length": 1,
+    "audio": "igrushka"
+  },
+  "КЛОУН": {
+    "word": "клоун",
+    "start": 0,
+    "length": 1,
+    "audio": "kloun"
+  },
+  "ФЛАГ": {
+    "word": "флаг",
+    "start": 0,
+    "length": 1,
+    "audio": "flag"
+  },
+  "ЛЕС": {
+    "word": "лес",
+    "start": 0,
+    "length": 1,
+    "audio": "les"
+  },
+  "ЛУНА": {
+    "word": "луна",
+    "start": 0,
+    "length": 1,
+    "audio": "luna"
+  },
+  "ГОРА": {
+    "word": "гора",
+    "start": 0,
+    "length": 1,
+    "audio": "gora"
+  },
+  "НЕБО": {
+    "word": "небо",
+    "start": 0,
+    "length": 1,
+    "audio": "nebo"
+  },
+  "СНЕГ": {
+    "word": "снег",
+    "start": 0,
+    "length": 1,
+    "audio": "sneg"
+  },
+  "РЕКА": {
+    "word": "река",
+    "start": 0,
+    "length": 1,
+    "audio": "reka"
+  },
+  "СОЛНЦЕ": {
+    "word": "солнце",
+    "start": 0,
+    "length": 1,
+    "audio": "solntse"
+  },
+  "ТУЧА": {
+    "word": "туча",
+    "start": 0,
+    "length": 1,
+    "audio": "tucha"
+  },
+  "РОЗА": {
+    "word": "роза",
+    "start": 0,
+    "length": 1,
+    "audio": "roza"
+  },
+  "ЦВЕТОК": {
+    "word": "цветок",
+    "start": 0,
+    "length": 1,
+    "audio": "tsvetok"
+  },
+  "ЁЛКА": {
+    "word": "ёлка",
+    "start": 0,
+    "length": 1,
+    "audio": "yolka"
+  },
+  "ГРИБ": {
+    "word": "гриб",
+    "start": 0,
+    "length": 1,
+    "audio": "grib"
+  },
+  "ОБЛАКО": {
+    "word": "облако",
+    "start": 0,
+    "length": 1,
+    "audio": "oblako"
+  },
+  "ЗИМА": {
+    "word": "зима",
+    "start": 0,
+    "length": 1,
+    "audio": "zima"
+  },
+  "КАМЕНЬ": {
+    "word": "камень",
+    "start": 0,
+    "length": 1,
+    "audio": "kamen"
+  },
+  "КУСТ": {
+    "word": "куст",
+    "start": 0,
+    "length": 1,
+    "audio": "kust"
+  },
+  "ИГЛА": {
+    "word": "игла",
+    "start": 0,
+    "length": 1,
+    "audio": "igla"
+  },
+  "ЗАМОК": {
+    "word": "замок",
+    "start": 0,
+    "length": 1,
+    "audio": "zamok"
+  },
+  "НОРА": {
+    "word": "нора",
+    "start": 0,
+    "length": 1,
+    "audio": "nora"
+  },
+  "ЯКОРЬ": {
+    "word": "якорь",
+    "start": 0,
+    "length": 1,
+    "audio": "yakor"
+  },
+  "СВЕТ": {
+    "word": "свет",
+    "start": 0,
+    "length": 1,
+    "audio": "svet"
+  },
+  "АВТОБУС": {
+    "word": "автобус",
+    "start": 0,
+    "length": 1,
+    "audio": "avtobus"
+  },
+  "ПОЕЗД": {
+    "word": "поезд",
+    "start": 0,
+    "length": 1,
+    "audio": "poyezd"
+  },
+  "МАМА": {
+    "word": "мама",
+    "start": 0,
+    "length": 1,
+    "audio": "mama"
+  },
+  "ПАПА": {
+    "word": "папа",
+    "start": 0,
+    "length": 1,
+    "audio": "papa"
+  },
+  "БАБА": {
+    "word": "баба",
+    "start": 0,
+    "length": 1,
+    "audio": "baba"
+  },
+  "ДЕДА": {
+    "word": "деда",
+    "start": 0,
+    "length": 1,
+    "audio": "deda"
+  },
+  "БАБУШКА": {
+    "word": "бабушка",
+    "start": 0,
+    "length": 1,
+    "audio": "babushka"
+  },
+  "ДАМА": {
+    "word": "дама",
+    "start": 0,
+    "length": 1,
+    "audio": "dama"
+  }
+}

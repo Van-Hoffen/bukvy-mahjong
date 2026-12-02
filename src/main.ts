@@ -13,4 +13,9 @@ import { App } from './app';
 const root = document.querySelector<HTMLElement>('#app');
 if (!root) throw new Error('Не найден #app');
 
-new App(root);
+const app = new App(root);
+
+// QA-хук для автоматических проверок: ?qa=1
+if (new URLSearchParams(location.search).has('qa')) {
+  (window as unknown as { __bukvy?: App }).__bukvy = app;
+}

@@ -592,5 +592,107 @@
     "start": 0,
     "length": 1,
     "audio": "koza"
+  },
+  "АП": {
+    "word": "аптека",
+    "start": 0,
+    "length": 2,
+    "audio": "apteka"
+  },
+  "ОП": {
+    "word": "опыт",
+    "start": 0,
+    "length": 2,
+    "audio": "opyt"
+  },
+  "УП": {
+    "word": "упор",
+    "start": 0,
+    "length": 2,
+    "audio": "upor"
+  },
+  "ИП": {
+    "word": "ипподром",
+    "start": 0,
+    "length": 2,
+    "audio": "ippodrom"
+  },
+  "АТ": {
+    "word": "атака",
+    "start": 0,
+    "length": 2,
+    "audio": "ataka"
+  },
+  "ОТ": {
+    "word": "открытка",
+    "start": 0,
+    "length": 2,
+    "audio": "otkrytka"
+  },
+  "УТ": {
+    "word": "утро",
+    "start": 0,
+    "length": 2,
+    "audio": "utro"
+  },
+  "ИТ": {
+    "word": "итог",
+    "start": 0,
+    "length": 2,
+    "audio": "itog"
+  },
+  "РАК": {
+    "word": "рак",
+    "start": 0,
+    "length": 1,
+    "audio": "rak"
+  },
+  "СОМ": {
+    "word": "сом",
+    "start": 0,
+    "length": 1,
+    "audio": "som"
+  },
+  "КИТ": {
+    "word": "кит",
+    "start": 0,
+    "length": 1,
+    "audio": "kit"
+  },
+  "ШУМ": {
+    "word": "шум",
+    "start": 0,
+    "length": 1,
+    "audio": "shum"
+  },
+  "ДЫМ": {
+    "word": "дым",
+    "start": 0,
+    "length": 1,
+    "audio": "dym"
+  },
+  "ЧАЙ": {
+    "word": "чай",
+    "start": 0,
+    "length": 1,
+    "audio": "chay"
+  },
+  "ЖУК": {
+    "word": "жук",
+    "start": 0,
+    "length": 1,
+    "audio": "zhuk"
+  },
+  "ЕЛЬ": {
+    "word": "ель",
+    "start": 0,
+    "length": 1,
+    "audio": "el"
+  },
+  "ТАЗ": {
+    "word": "таз",
+    "start": 0,
+    "length": 1,
+    "audio": "taz"
   }
 }

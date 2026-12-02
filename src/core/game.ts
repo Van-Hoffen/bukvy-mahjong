@@ -122,7 +122,7 @@ export class Game {
       if (availablePairs(this.tiles).length > 0) return true;
     }
 
-    const ok = reshuffleRemaining(this.tiles, this.level.mixedCase, this.rng);
+    const ok = reshuffleRemaining(this.tiles, this.level, this.rng);
     if (ok) this.reshuffles += 1;
     return changed || ok;
   }

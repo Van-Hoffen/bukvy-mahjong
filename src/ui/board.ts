@@ -31,10 +31,14 @@ const TRAY_SLOTS = 4;
 
 function tileFontRatio(tile: Tile): number {
   if (tile.face === 'picture') return 0.62;
+  if (tile.letter.length === 1) return 0.66;
+  if (tile.letter.length === 2) return 0.46;
   if (tile.letter.length === 3) return 0.32;
-  if (tile.letter.length > 3) return 0.38;
-  if (tile.letter.length > 1) return 0.46;
-  return 0.66;
+  const lines = tokenLines(tile.letter);
+  const longest = Math.max(...lines.map((line) => line.length));
+  if (longest <= 2) return 0.38;
+  if (longest === 3) return 0.34;
+  return 0.29;
 }
 
 export class BoardView {

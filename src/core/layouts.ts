@@ -2,43 +2,48 @@ import type { LayoutDef, Position } from './types';
 
 const p = (x: number, y: number, z = 0): Position => ({ x, y, z });
 
-const grid = (x0: number, y0: number, width: number, height: number, z = 0): Position[] =>
+/** Прямоугольная площадка width × height. */
+const rect = (x0: number, y0: number, width: number, height: number, z = 0): Position[] =>
   Array.from({ length: height }, (_, row) =>
     Array.from({ length: width }, (_, col) => p(x0 + col, y0 + row, z)),
   ).flat();
 
-function ring3x3(): Position[] {
+/** Рамка по периметру прямоугольника. */
+function ring(x0: number, y0: number, width: number, height: number, z = 0): Position[] {
   const out: Position[] = [];
-  for (let y = 0; y < 3; y += 1) {
-    for (let x = 0; x < 3; x += 1) {
-      if (x === 1 && y === 1) continue;
-      out.push(p(x, y));
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (x === 0 || y === 0 || x === width - 1 || y === height - 1) {
+        out.push(p(x0 + x, y0 + y, z));
+      }
     }
   }
   return out;
 }
 
+const row = (x0: number, y: number, count: number, z = 0): Position[] =>
+  Array.from({ length: count }, (_, index) => p(x0 + index, y, z));
+
 /**
- * Раскладки — «фигуры» из кубиков.
+ * Раскладки — узнаваемые фигуры маджонга, уменьшенные до 8–30 кубиков.
  * Координаты в условных клетках; кубик занимает [x, x+1] × [y, y+1].
- * Верхние слои могут стоять со сдвигом на полклетки — так получается пирамида.
+ * Верхние слои стоят со сдвигом на полклетки и перекрывают четыре нижних,
+ * поэтому башни и пирамиды читаются как настоящие этажи.
  */
 export const LAYOUTS: Record<string, LayoutDef> = {
+  // ---------- 1 этаж: простые и открытые ----------
   sun: {
     id: 'sun',
     name: 'Солнышко',
-    positions: ring3x3(),
+    positions: ring(0, 0, 3, 3),
   },
 
   house: {
     id: 'house',
     name: 'Домик',
     positions: [
-      // крыша
       p(2, 0), p(3, 0),
-      // стены
       p(1, 1), p(2, 1), p(3, 1), p(4, 1),
-      // основание
       p(0, 2), p(1, 2), p(2, 2), p(3, 2), p(4, 2), p(5, 2),
     ],
   },
@@ -54,17 +59,55 @@ export const LAYOUTS: Record<string, LayoutDef> = {
     ],
   },
 
-  pyramid: {
-    id: 'pyramid',
-    name: 'Пирамидка',
+  square: {
+    id: 'square',
+    name: 'Площадь',
+    positions: rect(0, 0, 4, 4),
+  },
+
+  diamond: {
+    id: 'diamond',
+    name: 'Ромб',
     positions: [
-      // нижний ярус 4×3
-      ...Array.from({ length: 3 }, (_, row) =>
-        Array.from({ length: 4 }, (_, col) => p(1 + col, 1 + row, 0)),
-      ).flat(),
-      // верхний ярус 2×2 со сдвигом на полклетки
-      p(2.5, 1.5, 1), p(3.5, 1.5, 1),
-      p(2.5, 2.5, 1), p(3.5, 2.5, 1),
+      ...row(2, 0, 2),
+      ...row(1, 1, 4),
+      ...row(0, 2, 6),
+      ...row(1, 3, 4),
+      ...row(2, 4, 2),
+    ],
+  },
+
+  cross: {
+    id: 'cross',
+    name: 'Крест',
+    positions: [
+      ...rect(2, 1, 2, 4),
+      ...rect(0, 2, 2, 2),
+      ...rect(4, 2, 2, 2),
+    ],
+  },
+
+  heart: {
+    id: 'heart',
+    name: 'Сердце',
+    positions: [
+      p(1, 0), p(2, 0), p(4, 0), p(5, 0),
+      ...row(0, 1, 6),
+      ...row(0, 2, 6),
+      ...row(1, 3, 4),
+      ...row(2, 4, 2),
+    ],
+  },
+
+  star: {
+    id: 'star',
+    name: 'Звезда',
+    positions: [
+      ...row(2, 0, 2),
+      ...row(0, 1, 6),
+      ...row(0, 2, 6),
+      ...row(1, 3, 4),
+      ...row(2, 4, 2),
     ],
   },
 
@@ -72,38 +115,10 @@ export const LAYOUTS: Record<string, LayoutDef> = {
     id: 'boat',
     name: 'Кораблик',
     positions: [
-      // палуба
       p(2, 2), p(3, 2), p(4, 2), p(5, 2),
-      // корпус
       p(0, 3), p(1, 3), p(2, 3), p(3, 3), p(4, 3), p(5, 3), p(6, 3), p(7, 3),
       p(1, 4), p(2, 4), p(3, 4), p(4, 4), p(5, 4), p(6, 4),
-      // каюта
       p(3.5, 2, 1), p(4.5, 2, 1),
-    ],
-  },
-
-  crystal: {
-    id: 'crystal',
-    name: 'Кристалл',
-    positions: [
-      p(2, 0), p(3, 0),
-      p(1, 1), p(2, 1), p(3, 1), p(4, 1),
-      p(0, 2), p(1, 2), p(2, 2), p(3, 2), p(4, 2), p(5, 2),
-      p(0, 3), p(1, 3), p(2, 3), p(3, 3), p(4, 3), p(5, 3),
-      p(1, 4), p(2, 4), p(3, 4), p(4, 4),
-      p(2, 5), p(3, 5),
-    ],
-  },
-
-  flower: {
-    id: 'flower',
-    name: 'Цветок',
-    positions: [
-      p(2, 0), p(3, 0),
-      p(1, 1), p(2, 1), p(3, 1), p(4, 1),
-      p(0, 2), p(1, 2), p(2, 2), p(3, 2), p(4, 2), p(5, 2),
-      p(0, 3), p(1, 3), p(2, 3), p(3, 3), p(4, 3), p(5, 3),
-      p(2, 4), p(3, 4),
     ],
   },
 
@@ -112,34 +127,74 @@ export const LAYOUTS: Record<string, LayoutDef> = {
     name: 'Бабочка',
     positions: [
       p(0, 0), p(1, 0), p(4, 0), p(5, 0),
-      p(0, 1), p(1, 1), p(2, 1), p(3, 1), p(4, 1), p(5, 1),
-      p(0, 2), p(1, 2), p(2, 2), p(3, 2), p(4, 2), p(5, 2),
+      ...row(0, 1, 6),
+      ...row(0, 2, 6),
       p(0, 3), p(1, 3), p(4, 3), p(5, 3),
     ],
   },
 
-  tower: {
-    id: 'tower',
-    name: 'Башня',
+  flower: {
+    id: 'flower',
+    name: 'Цветок',
     positions: [
-      // основание 4×4
-      ...Array.from({ length: 4 }, (_, row) =>
-        Array.from({ length: 4 }, (_, col) => p(1 + col, 1 + row, 0)),
-      ).flat(),
-      // средний ярус 2×2
-      p(2, 2, 1), p(3, 2, 1), p(2, 3, 1), p(3, 3, 1),
-      // верхний ярус 2×2
-      p(2, 2, 2), p(3, 2, 2), p(2, 3, 2), p(3, 3, 2),
+      ...row(2, 0, 2),
+      ...row(1, 1, 4),
+      ...row(0, 2, 6),
+      ...row(0, 3, 6),
+      ...row(2, 4, 2),
     ],
   },
 
-  mesa: {
-    id: 'mesa',
-    name: 'Плато',
+  fish: {
+    id: 'fish',
+    name: 'Рыбка',
     positions: [
-      ...grid(1, 1, 4, 4, 0), // 16
-      p(2.5, 2.5, 1), p(3.5, 2.5, 1), p(2.5, 3.5, 1), p(3.5, 3.5, 1), // 4
-      p(2, 2, 2), p(3, 2, 2), p(2, 3, 2), p(3, 3, 2), // 4
+      ...rect(2, 1, 4, 4),
+      p(0, 1), p(1, 1), p(0, 2), p(1, 2),
+    ],
+  },
+
+  crab: {
+    id: 'crab',
+    name: 'Краб',
+    positions: [
+      ...rect(2, 2, 4, 3),
+      ...rect(0, 1, 2, 2),
+      ...rect(6, 1, 2, 2),
+      p(2, 5), p(5, 5),
+    ],
+  },
+
+  lantern: {
+    id: 'lantern',
+    name: 'Фонарик',
+    positions: [
+      ...row(2, 0, 2),
+      ...row(0, 1, 6),
+      ...row(0, 2, 6),
+      ...row(0, 3, 6),
+      ...row(2, 4, 2),
+    ],
+  },
+
+  garden: {
+    id: 'garden',
+    name: 'Сад',
+    positions: [
+      ...rect(0, 0, 3, 2),
+      ...rect(5, 0, 3, 2),
+      ...rect(0, 3, 3, 2),
+      ...rect(5, 3, 3, 2),
+    ],
+  },
+
+  // ---------- 2–3 этажа: средние фигуры ----------
+  pyramid: {
+    id: 'pyramid',
+    name: 'Пирамида',
+    positions: [
+      ...rect(1, 1, 4, 4),
+      ...rect(2, 2, 2, 2, 1),
     ],
   },
 
@@ -147,12 +202,9 @@ export const LAYOUTS: Record<string, LayoutDef> = {
     id: 'pagoda',
     name: 'Пагода',
     positions: [
-      ...grid(1, 1, 4, 4, 0), // 16
-      p(2.5, 1.5, 1), p(3.5, 1.5, 1),
-      p(2.5, 2.5, 1), p(3.5, 2.5, 1),
-      p(2.5, 3.5, 1), p(3.5, 3.5, 1), // 6
-      p(1.5, 2.5, 2), p(2.5, 2.5, 2), p(3.5, 2.5, 2),
-      p(1.5, 1.5, 2), p(2.5, 1.5, 2), p(3.5, 1.5, 2), // 6
+      ...rect(1, 1, 4, 4),
+      p(2.5, 2.5, 1), p(3.5, 2.5, 1), p(2.5, 3.5, 1), p(3.5, 3.5, 1),
+      ...rect(2, 2, 2, 2, 2),
     ],
   },
 
@@ -160,27 +212,182 @@ export const LAYOUTS: Record<string, LayoutDef> = {
     id: 'fortress',
     name: 'Крепость',
     positions: [
-      ...grid(1, 1, 5, 4, 0), // 20
-      ...grid(2.5, 1.5, 2, 4, 1), // 8
+      ...rect(1, 1, 5, 4),
+      p(2.5, 1.5, 1), p(3.5, 1.5, 1), p(2.5, 2.5, 1), p(3.5, 2.5, 1),
     ],
   },
 
-  canyon: {
-    id: 'canyon',
-    name: 'Ущелье',
+  bridge: {
+    id: 'bridge',
+    name: 'Мост',
     positions: [
-      ...grid(1, 1, 5, 4, 0), // 20
-      ...grid(2.5, 2.5, 3, 2, 1), // 6
+      ...rect(0, 1, 3, 3),
+      ...rect(6, 1, 3, 3),
+      ...rect(3, 1, 3, 2, 1),
     ],
   },
 
-  pyramid30: {
-    id: 'pyramid30',
-    name: 'Большая пирамида',
+  littleTurtle: {
+    id: 'littleTurtle',
+    name: 'Малая черепаха',
     positions: [
-      ...grid(1, 1, 5, 4, 0), // 20
-      ...grid(1.5, 1.5, 3, 2, 1), // 6
-      ...grid(2.5, 1.5, 2, 2, 2), // 4
+      ...rect(1, 1, 4, 3),
+      ...rect(1.5, 1.5, 3, 2, 1),
+      p(2.5, 2.5, 2), p(3.5, 2.5, 2),
+    ],
+  },
+
+  steps: {
+    id: 'steps',
+    name: 'Ступени',
+    positions: [
+      ...row(0, 0, 3),
+      ...row(0, 1, 6),
+      ...row(0, 2, 6),
+      ...row(3, 3, 3),
+      ...rect(1.5, 1.5, 3, 2, 1),
+    ],
+  },
+
+  christmasTree: {
+    id: 'christmasTree',
+    name: 'Новогодняя ёлка',
+    positions: [
+      ...row(2, 0, 2),
+      ...row(1, 1, 4),
+      ...row(0, 2, 6),
+      ...row(1, 3, 4),
+      ...row(2, 4, 2),
+      ...rect(2, 2, 2, 2, 1),
+    ],
+  },
+
+  pumpkin: {
+    id: 'pumpkin',
+    name: 'Тыква',
+    positions: [
+      ...row(2, 0, 2),
+      ...row(1, 1, 4),
+      ...row(0, 2, 6),
+      ...row(1, 3, 4),
+      ...row(2, 4, 2),
+      p(2.5, 2.5, 1), p(3.5, 2.5, 1),
+    ],
+  },
+
+  crown: {
+    id: 'crown',
+    name: 'Корона',
+    positions: [
+      ...rect(1, 2, 5, 2),
+      p(1, 1), p(3, 1), p(5, 1),
+      p(1, 0), p(3, 0), p(5, 0),
+      ...rect(2, 2, 3, 2, 1),
+      p(3, 2, 2), p(4, 2, 2),
+    ],
+  },
+
+  rocket: {
+    id: 'rocket',
+    name: 'Ракета',
+    positions: [
+      ...rect(2, 1, 3, 4),
+      p(3, 0), p(4, 0),
+      p(1, 3), p(1, 4), p(5, 3), p(5, 4),
+      ...rect(2.5, 1.5, 2, 2, 1),
+      p(3, 2, 2), p(4, 2, 2),
+    ],
+  },
+
+  lotus: {
+    id: 'lotus',
+    name: 'Лотос',
+    positions: [
+      ...row(2, 0, 2),
+      ...row(1, 1, 4),
+      ...row(0, 2, 6),
+      ...row(0, 3, 6),
+      ...row(1, 4, 4),
+      p(2.5, 2.5, 1), p(3.5, 2.5, 1),
+      p(2.5, 2.5, 2), p(3.5, 2.5, 2),
+    ],
+  },
+
+  gate: {
+    id: 'gate',
+    name: 'Ворота',
+    positions: [
+      ...rect(1, 1, 2, 5),
+      ...rect(5, 1, 2, 5),
+      ...rect(3, 1, 2, 1),
+      ...rect(2, 2, 4, 1, 1),
+    ],
+  },
+
+  phoenix: {
+    id: 'phoenix',
+    name: 'Феникс',
+    positions: [
+      p(0, 0), p(1, 0), p(4, 0), p(5, 0),
+      ...row(0, 1, 6),
+      ...row(0, 2, 6),
+      ...row(1, 3, 4),
+      p(2, 4), p(3, 4),
+      ...rect(1.5, 1.5, 3, 2, 1),
+    ],
+  },
+
+  crane: {
+    id: 'crane',
+    name: 'Журавль',
+    positions: [
+      ...rect(1, 1, 4, 3),
+      p(4, 0), p(5, 0), p(5, 1),
+      p(1, 4), p(2, 4), p(3, 4),
+      ...rect(1.5, 1.5, 2, 2, 1),
+    ],
+  },
+
+  hourglass: {
+    id: 'hourglass',
+    name: 'Песочные часы',
+    positions: [
+      ...rect(1, 0, 4, 2),
+      ...rect(2, 2, 2, 2),
+      ...rect(1, 4, 4, 2),
+      ...rect(2, 2, 2, 2, 1),
+    ],
+  },
+
+  // ---------- 3–5 этажей: высокие фигуры ----------
+  turtle: {
+    id: 'turtle',
+    name: 'Черепаха',
+    positions: [
+      ...rect(1, 1, 5, 4),
+      ...rect(2, 2, 3, 2, 1),
+      p(2.5, 2.5, 2), p(3.5, 2.5, 2),
+    ],
+  },
+
+  towers: {
+    id: 'towers',
+    name: 'Башни',
+    positions: [
+      ...rect(0, 1, 3, 3),
+      ...rect(5, 1, 3, 3),
+      ...rect(2, 4, 4, 1),
+      ...rect(2, 1, 3, 2, 1),
+    ],
+  },
+
+  castle: {
+    id: 'castle',
+    name: 'Замок',
+    positions: [
+      ...rect(1, 1, 5, 4),
+      p(1, 1, 1), p(5, 1, 1), p(1, 4, 1), p(5, 4, 1),
+      p(1, 1, 2), p(5, 1, 2), p(1, 4, 2), p(5, 4, 2),
     ],
   },
 
@@ -188,21 +395,109 @@ export const LAYOUTS: Record<string, LayoutDef> = {
     id: 'temple',
     name: 'Храм',
     positions: [
-      ...grid(1, 1, 6, 4, 0), // 24
-      ...grid(2.5, 1.5, 3, 2, 1), // 6
+      ...rect(1, 1, 5, 4),
+      ...rect(2.5, 1.5, 3, 2, 1),
+      ...rect(2, 2, 2, 2, 2),
     ],
   },
 
-  stairs: {
-    id: 'stairs',
-    name: 'Лестница',
+  moon: {
+    id: 'moon',
+    name: 'Луна',
     positions: [
-      ...grid(1, 1, 4, 4, 0), // 16
-      ...grid(1.5, 1.5, 3, 2, 1), // 6
-      ...grid(2.5, 2.5, 2, 2, 2), // 4
-      p(2.5, 2.5, 3), p(3.5, 2.5, 3), // 2
+      ...ring(0, 0, 5, 5),
+      ...rect(1.5, 1.5, 2, 2, 1),
+      ...rect(1.5, 1.5, 2, 2, 2),
+    ],
+  },
+
+  dragon: {
+    id: 'dragon',
+    name: 'Дракон',
+    positions: [
+      ...rect(1, 1, 5, 4),
+      ...rect(2, 2, 3, 2, 1),
+      ...rect(2, 2, 2, 2, 2),
+    ],
+  },
+
+  mountain: {
+    id: 'mountain',
+    name: 'Гора',
+    positions: [
+      ...rect(0, 1, 6, 3),
+      ...rect(2, 1.5, 3, 2, 1),
+      p(2.5, 2.5, 2), p(3.5, 2.5, 2), p(2.5, 3.5, 2), p(3.5, 3.5, 2),
+      p(2.5, 2.5, 3), p(3.5, 2.5, 3),
+    ],
+  },
+
+  tower4: {
+    id: 'tower4',
+    name: 'Четыре этажа',
+    positions: [
+      ...ring(0, 0, 4, 4),
+      ...rect(1.5, 1.5, 2, 2, 1),
+      ...rect(1.5, 1.5, 2, 2, 2),
+      ...rect(1.5, 1.5, 2, 2, 3),
+    ],
+  },
+
+  tower5: {
+    id: 'tower5',
+    name: 'Пять этажей',
+    positions: [
+      ...ring(0, 0, 4, 4),
+      ...rect(1.5, 1.5, 3, 2, 1),
+      ...rect(1.5, 1.5, 2, 2, 2),
+      ...rect(1.5, 1.5, 2, 2, 3),
+      ...rect(1, 1, 2, 1, 4),
+    ],
+  },
+
+  tower6: {
+    id: 'tower6',
+    name: 'Шесть этажей',
+    positions: [
+      ...ring(0, 0, 4, 4),
+      ...rect(1.5, 1.5, 3, 2, 1),
+      ...rect(1.5, 1.5, 2, 2, 2),
+      ...rect(1.5, 1.5, 2, 2, 3),
+      ...rect(1, 1, 2, 1, 4),
+      ...rect(1, 1, 2, 1, 5),
+    ],
+  },
+
+  keep5: {
+    id: 'keep5',
+    name: 'Пять башен',
+    positions: [
+      ...ring(0, 0, 4, 4),
+      ...rect(1.5, 1.5, 3, 2, 1),
+      ...rect(1.5, 1.5, 2, 2, 2),
+      ...rect(1, 1, 2, 1, 3),
+      ...rect(1, 1, 2, 1, 4),
+    ],
+  },
+
+  spire6: {
+    id: 'spire6',
+    name: 'Шпиль',
+    positions: [
+      ...ring(0, 0, 5, 5),
+      ...rect(1.5, 1.5, 2, 2, 1),
+      ...rect(1.5, 1.5, 2, 2, 2),
+      ...rect(1, 1, 2, 1, 3),
+      ...rect(1, 1, 2, 1, 4),
+      ...rect(1, 1, 2, 1, 5),
     ],
   },
 };
 
 export const LEVEL_LAYOUTS = Object.values(LAYOUTS);
+
+export function floorsOf(layoutId: string): number {
+  const layout = LAYOUTS[layoutId];
+  if (!layout) return 1;
+  return Math.max(...layout.positions.map((position) => position.z)) + 1;
+}

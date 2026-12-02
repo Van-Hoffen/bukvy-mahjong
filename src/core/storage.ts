@@ -2,8 +2,12 @@ import type { LevelDef, Progress } from './types';
 
 const STORAGE_KEY = 'bukvy.progress.v1';
 
+export const MAX_HINTS = 9;
+export const START_HINTS = 3;
+
 export const DEFAULT_PROGRESS: Progress = {
   completed: {},
+  hints: START_HINTS,
   settings: {
     sound: true,
     voice: true,
@@ -20,8 +24,14 @@ export const DEFAULT_PROGRESS: Progress = {
 function cloneDefault(): Progress {
   return {
     completed: {},
+    hints: START_HINTS,
     settings: { ...DEFAULT_PROGRESS.settings },
   };
+}
+
+function clampHints(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return START_HINTS;
+  return Math.max(0, Math.min(MAX_HINTS, Math.round(value)));
 }
 
 export function loadProgress(): Progress {
@@ -56,6 +66,7 @@ export function loadProgress(): Progress {
 
     return {
       completed,
+      hints: clampHints(parsed.hints),
       settings: {
         sound: parsed.settings?.sound !== false,
         voice: parsed.settings?.voice !== false,
@@ -122,4 +133,16 @@ export function totalStars(levels: LevelDef[], progress: Progress): number {
     (sum, level) => sum + (progress.completed[level.id] ?? 0),
     0,
   );
+}
+
+/** Сколько подсказок дать за результат: только за улучшение личного рекорда. */
+export function hintReward(previousStars: number, stars: number): number {
+  return Math.max(0, Math.min(3, stars) - Math.max(0, Math.min(3, previousStars)));
+}
+
+export function addHints(progress: Progress, amount: number): number {
+  const before = clampHints(progress.hints);
+  progress.hints = clampHints(before + Math.max(0, amount));
+  saveProgress(progress);
+  return progress.hints - before;
 }

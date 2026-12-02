@@ -629,3 +629,206 @@
     height: 7px;
   }
 }
+
+/* ---------- Сердечки, подсказки, проигрыш ---------- */
+
+.hint-btn {
+  position: relative;
+}
+
+.hint-count {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 2px solid #083b2d;
+  background: linear-gradient(145deg, #f6d06f, #e8ae4f);
+  color: #3d230f;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 2px 0 #8a5615;
+}
+
+.hint-btn.is-empty .hint-count {
+  background: #6b5d50;
+  color: #d7cbbd;
+  box-shadow: none;
+}
+
+.board-stage {
+  padding-top: 46px;
+}
+
+.lives {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.32));
+}
+
+.lives.is-hidden {
+  display: none;
+}
+
+.life {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+}
+
+.life .icon {
+  width: 38px;
+  height: 38px;
+  color: #f45b4f;
+  stroke: #8f1f1a;
+  stroke-width: 1.6;
+  fill: #f45b4f;
+  filter: drop-shadow(0 3px 0 #7d1712);
+  transition: color 0.2s ease, filter 0.2s ease, transform 0.2s ease;
+}
+
+.life.is-on {
+  animation: heart-beat 2.6s ease-in-out infinite;
+}
+
+.life.is-on:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.life.is-on:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+.life.is-off .icon {
+  color: rgba(255, 255, 255, 0.15);
+  stroke: rgba(255, 255, 255, 0.2);
+  fill: rgba(255, 255, 255, 0.06);
+  filter: none;
+}
+
+.life.is-breaking {
+  animation: heart-break 0.62s cubic-bezier(0.22, 1.4, 0.5, 1) both;
+}
+
+.life.is-breaking .icon {
+  color: #ff7a6c;
+  fill: #ff7a6c;
+}
+
+.game-screen.is-hurt::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 35%, transparent 45%, rgba(255, 62, 48, 0.34));
+  animation: hurt-flash 0.52s ease-out both;
+}
+
+.fail-hearts {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fail-heart .icon {
+  width: 46px;
+  height: 46px;
+  color: rgba(255, 255, 255, 0.22);
+  stroke: rgba(255, 255, 255, 0.32);
+  fill: rgba(255, 255, 255, 0.08);
+  transform: rotate(-8deg);
+}
+
+.fail-heart:nth-child(2) .icon {
+  transform: rotate(6deg) translateY(-4px);
+}
+
+.fail-heart:nth-child(3) .icon {
+  transform: rotate(-3deg) translateY(2px);
+}
+
+@keyframes heart-beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  8% {
+    transform: scale(1.1);
+  }
+  16% {
+    transform: scale(0.98);
+  }
+  24% {
+    transform: scale(1.05);
+  }
+  32% {
+    transform: scale(1);
+  }
+}
+
+@keyframes heart-break {
+  0% {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+  18% {
+    transform: scale(1.3) rotate(-8deg);
+    opacity: 1;
+  }
+  38% {
+    transform: scale(1.1) rotate(9deg);
+    opacity: 0.9;
+  }
+  62% {
+    transform: scale(0.86) rotate(-5deg) translateY(4px);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(0.7) rotate(4deg) translateY(10px);
+    opacity: 0;
+  }
+}
+
+@keyframes hurt-flash {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (max-height: 520px), (orientation: landscape) and (max-height: 520px) {
+  .board-stage {
+    padding-top: 34px;
+  }
+
+  .life {
+    width: 32px;
+    height: 32px;
+  }
+
+  .life .icon {
+    width: 29px;
+    height: 29px;
+  }
+}
