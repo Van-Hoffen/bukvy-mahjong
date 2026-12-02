@@ -115,6 +115,9 @@ describe('раскладки', () => {
   it('чтение: картинки → половина слов → слово + картинка', () => {
     for (let index = 0; index < 8; index += 1) {
       expect(READING_LEVELS[index].faceMode).toBe('picture');
+      for (const token of READING_LEVELS[index].letters) {
+        expect(token.length, `${READING_LEVELS[index].id} ${token}`).toBeLessThanOrEqual(5);
+      }
     }
     for (let index = 8; index < 16; index += 1) {
       expect(READING_LEVELS[index].faceMode).toBe('mixed');
@@ -129,6 +132,11 @@ describe('раскладки', () => {
         ) + 1;
       expect(floors).toBeGreaterThanOrEqual(3);
       expect(floors).toBeLessThanOrEqual(6);
+
+      const pictures = Object.values(level.picturePairs ?? {});
+      expect(new Set(pictures).size, `${level.id}: одинаковые картинки`).toBe(
+        pictures.length,
+      );
     }
   });
 

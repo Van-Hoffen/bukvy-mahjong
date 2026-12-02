@@ -33,7 +33,7 @@ type SoundName =
   | 'win';
 type SpeechKind = 'letter' | 'syllable' | 'word';
 
-const APP_VERSION = '0.8.0';
+const APP_VERSION = '0.8.1';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -77,23 +77,7 @@ function seededShuffle<T>(items: T[], seed: number): T[] {
   return out;
 }
 
-/**
- * Пять мини-игр идут «мешком»: каждая выпадает один раз за пять перемен,
- * поэтому одна и та же игра не повторится ни два раза подряд, ни через раз.
- */
-function miniGameFor(index: number): MiniGameId {
-  const block = Math.floor(index / MINI_GAMES.length);
-  const position = index % MINI_GAMES.length;
-  const order = seededShuffle(MINI_GAMES, block + 7);
-  if (block > 0) {
-    const previous = seededShuffle(MINI_GAMES, block + 6);
-    const previousLast = previous[previous.length - 1];
-    if (order[0] === previousLast) {
-      [order[0], order[1]] = [order[1], order[0]];
-    }
-  }
-  return order[position];
-}
+
 
 const DECOR_TILES = [
   { letter: 'А', style: 'left:7%;top:16%;--rot:-11deg;--delay:0s' },
@@ -124,6 +108,8 @@ export class App {
   private resetTimer = 0;
 
   private miniTimer = 0;
+  private miniBag: MiniGameId[] = [];
+  private miniRecent: MiniGameId[] = [];
   private miniGame: MiniGameId = 'bubbles';
   private miniTarget = 'А';
   private miniCollected = 0;
@@ -707,6 +693,23 @@ export class App {
     }, 120);
   }
 
+  /** Случайный мешок: игра не повторяется в следующие два раза. */
+  private nextMiniGame(): MiniGameId {
+    if (this.miniBag.length === 0) {
+      const fresh = MINI_GAMES.filter(
+        (game) => !this.miniRecent.includes(game),
+      );
+      this.miniBag = seededShuffle(
+        fresh.length > 0 ? fresh : MINI_GAMES,
+        Math.floor(Math.random() * 1_000_000_000),
+      );
+    }
+    const game = this.miniBag.pop() ?? MINI_GAMES[0];
+    this.miniRecent.push(game);
+    this.miniRecent = this.miniRecent.slice(-2);
+    return game;
+  }
+
   private showMiniGame(level: LevelDef, stars: number, hints = 0): void {
     const screen = this.root.querySelector<HTMLElement>('.game-screen');
     if (!screen) {
@@ -714,15 +717,11 @@ export class App {
       return;
     }
 
-    const miniIndex = Math.max(
-      0,
-      Math.floor((this.currentLevelIndex + 1) / 5) - 1,
-    );
     const forced = new URLSearchParams(location.search).get('mini');
     this.miniGame =
       forced && (MINI_GAMES as string[]).includes(forced)
         ? (forced as MiniGameId)
-        : miniGameFor(miniIndex);
+        : this.nextMiniGame();
     this.pendingWin = { level, stars, hints };
     this.miniCollected = 0;
     this.miniDone = false;

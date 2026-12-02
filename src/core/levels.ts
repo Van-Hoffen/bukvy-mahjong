@@ -45,6 +45,18 @@ function uniqueWords(words: PictureWord[]): PictureWord[] {
   return out;
 }
 
+/** В одном поле не должно быть двух разных слов с одинаковой картинкой. */
+function uniquePictures(words: PictureWord[]): PictureWord[] {
+  const seen = new Set<string>();
+  const out: PictureWord[] = [];
+  for (const item of words) {
+    if (seen.has(item.emoji)) continue;
+    seen.add(item.emoji);
+    out.push(item);
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Буквы: 50 уровней, от одной площадки до трёх этажей
 // ---------------------------------------------------------------------------
@@ -275,19 +287,42 @@ function readingSection(index: number): string {
   return 'Слово + картинка · высокие этажи';
 }
 
-function readingWords(index: number, count: number): PictureWord[] {
+function readingWords(
+  index: number,
+  count: number,
+  maxLength?: number,
+): PictureWord[] {
+  const filter = (words: PictureWord[]) =>
+    maxLength
+      ? words.filter((item) => item.word.length <= maxLength)
+      : words;
   const groupIndex = index % PICTURE_GROUPS.length;
-  const primary = PICTURE_GROUPS[groupIndex].words;
-  const secondary =
-    PICTURE_GROUPS[(groupIndex + 1) % PICTURE_GROUPS.length].words;
-  const pool = uniqueWords([...primary, ...secondary]);
-  return pickRotated(pool, count, index * 2);
+  const primary = filter(PICTURE_GROUPS[groupIndex].words);
+  const secondary = filter(
+    PICTURE_GROUPS[(groupIndex + 1) % PICTURE_GROUPS.length].words,
+  );
+  const tertiary = filter(
+    PICTURE_GROUPS[(groupIndex + 2) % PICTURE_GROUPS.length].words,
+  );
+  const nearby = uniquePictures(
+    uniqueWords([...primary, ...secondary, ...tertiary]),
+  );
+  if (nearby.length >= count) {
+    return pickRotated(nearby, count, index * 2);
+  }
+
+  const all = uniquePictures(
+    uniqueWords(
+      PICTURE_GROUPS.flatMap((group) => filter(group.words)),
+    ),
+  );
+  return pickRotated(all, count, index * 2);
 }
 
 export const READING_LEVELS: LevelDef[] = READING_LAYOUT_PLAN.map(
   (layoutId, index) => {
     const count = pairCount(layoutId);
-    const chosen = readingWords(index, count);
+    const chosen = readingWords(index, count, index < 8 ? 5 : undefined);
     const groupIndex = index % PICTURE_GROUPS.length;
     const cycle = Math.floor(index / PICTURE_GROUPS.length);
     const title = PICTURE_GROUPS[groupIndex].title;

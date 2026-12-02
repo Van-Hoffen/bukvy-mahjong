@@ -1,7 +1,7 @@
 import { boardBounds, isTileFree, type BoardBounds } from '../core/board';
 import { displayLetter, letterAccent, tokenLines } from '../core/letters';
 import type { Game } from '../core/game';
-import type { Tile } from '../core/types';
+import type { PickResult, Tile } from '../core/types';
 
 export interface BoardCallbacks {
   sound: (
@@ -22,6 +22,8 @@ export interface BoardCallbacks {
   onWin: () => void;
   onProgress: () => void;
 }
+
+type AnimatedPick = Exclude<PickResult, { type: 'blocked' } | { type: 'ignored' }>;
 
 const X_STEP = 0.8;
 const Y_STEP = 1;
@@ -58,6 +60,7 @@ export class BoardView {
   private frame = 0;
   private busy = false;
   private destroyed = false;
+  private pickQueue: AnimatedPick[] = [];
   private syncedFree = false;
 
   constructor(
@@ -102,6 +105,7 @@ export class BoardView {
 
   destroy(): void {
     this.destroyed = true;
+    this.pickQueue = [];
     this.resizeObserver?.disconnect();
     this.trayObserver?.disconnect();
     window.removeEventListener('resize', this.scheduleLayout);
@@ -161,7 +165,8 @@ export class BoardView {
   }
 
   private handleBoardClick(id: number): void {
-    if (this.busy || this.destroyed || this.game.status === 'won') return;
+    if (this.destroyed || this.game.status === 'won') return;
+    if (this.pickQueue.length >= 4) return;
 
     const result = this.game.pick(id);
     if (result.type === 'blocked') {
@@ -171,15 +176,42 @@ export class BoardView {
     }
     if (result.type === 'ignored') return;
 
-    void this.animatePick(result);
+    // Состояние игры обновляется сразу, а анимации идут очередью:
+    // можно выбрать следующий кубик, пока предыдущая пара ещё стукается.
+    this.syncFreeStates();
+    this.pickQueue.push(result);
+    if (!this.busy) void this.drainPicks();
   }
 
-  private async animatePick(
-    result:
-      | { type: 'tray'; tile: Tile; returned?: Tile }
-      | { type: 'pair'; pair: [Tile, Tile] },
-  ): Promise<void> {
+  private async drainPicks(): Promise<void> {
+    if (this.busy) return;
     this.busy = true;
+    try {
+      while (this.pickQueue.length > 0 && !this.destroyed) {
+        const result = this.pickQueue.shift();
+        if (result) await this.animatePick(result);
+      }
+
+      if (!this.destroyed) {
+        // Перемешиваем только когда очередь анимаций опустела,
+        // иначе можно перепутать кубики, которые уже выбраны.
+        const reshuffled = this.game.ensurePlayable();
+        if (reshuffled) {
+          this.callbacks.sound('shuffle');
+          this.refreshAll(true);
+        }
+        if (this.game.status === 'won') {
+          window.setTimeout(() => {
+            if (!this.destroyed) this.callbacks.onWin();
+          }, 180);
+        }
+      }
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async animatePick(result: AnimatedPick): Promise<void> {
     const picked = result.type === 'pair' ? result.pair[1] : result.tile;
     const boardEl = this.tileEls.get(picked.id);
     if (boardEl) {
@@ -196,15 +228,7 @@ export class BoardView {
     const slot = this.firstFreeSlot();
     await this.animateBoardToTray(picked, slot);
 
-    if (result.type === 'tray') {
-      const reshuffled = this.game.ensurePlayable();
-      if (reshuffled) {
-        this.callbacks.sound('shuffle');
-        this.refreshAll(true);
-      }
-      this.busy = false;
-      return;
-    }
+    if (result.type === 'tray') return;
 
     const pair = result.pair;
     const firstEl = this.trayEls.get(pair[0].id);
@@ -221,24 +245,7 @@ export class BoardView {
     }
 
     this.callbacks.onProgress();
-    const reshuffled = this.game.ensurePlayable();
-    if (reshuffled) {
-      this.callbacks.sound('shuffle');
-      this.refreshAll(true);
-    }
-
-    try {
-      await this.callbacks.onMatch?.(pair);
-    } finally {
-      if (!this.destroyed) {
-        this.busy = false;
-        if (this.game.status === 'won') {
-          window.setTimeout(() => {
-            if (!this.destroyed) this.callbacks.onWin();
-          }, 180);
-        }
-      }
-    }
+    await this.callbacks.onMatch?.(pair);
   }
 
   private handleTrayClick(id: number): void {
