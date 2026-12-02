@@ -84,7 +84,7 @@ const LETTER_POOLS: string[][] = LETTER_ADDITIONS.reduce<string[][]>(
   [],
 );
 
-const ALL_LETTERS = LETTER_POOLS[LETTER_POOLS.length - 1];
+export const ALL_LETTERS = LETTER_POOLS[LETTER_POOLS.length - 1];
 
 /** Новые буквы уровня + добор из уже знакомых, чтобы не было повторов. */
 function lettersForLevel(index: number, count: number): string[] {
@@ -167,20 +167,20 @@ export const LETTER_LEVELS: LevelDef[] = LETTER_LAYOUT_PLAN.map(
 // 20 — вперемешку, 20 — со словами из трёх букв.
 // ---------------------------------------------------------------------------
 
-const VOWEL_SYLLABLES = [
+export const VOWEL_SYLLABLES = [
   'ОН', 'УН', 'АН', 'ИН', 'ЭН', 'ЫН',
   'ОМ', 'УМ', 'АМ', 'ИМ', 'ЭМ', 'ЫМ',
   'АП', 'ОП', 'УП', 'ИП', 'АТ', 'ОТ', 'УТ', 'ИТ',
 ];
 
-const CONSONANT_SYLLABLES = [
+export const CONSONANT_SYLLABLES = [
   'МА', 'ПА', 'БА', 'ДА', 'НА', 'ТА',
   'НО', 'НУ', 'НИ', 'НЕ', 'НЫ',
   'СА', 'СО', 'СУ', 'СИ',
   'КА', 'КО', 'КУ', 'КИ',
 ];
 
-const THREE_LETTER_WORDS = [
+export const THREE_LETTER_WORDS = [
   'ДОМ', 'КОТ', 'СЫР', 'НОС', 'СОК', 'МАК', 'ЛЕС', 'ЛУК',
   'СУП', 'МЯЧ', 'ШАР', 'РАК', 'СОМ', 'КИТ', 'ШУМ', 'ДЫМ',
   'ЧАЙ', 'ЖУК', 'ЕЛЬ', 'ТАЗ',

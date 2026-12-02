@@ -6,6 +6,14 @@
 
 ![Главный экран](docs/screens/home.webp)
 
+## Что нового в 0.8.3
+
+- **Кнопка «Во весь экран»** на главном экране, в игре и в «Родителям».
+  На планшете убирает верхнюю панель браузера; повторное нажатие выходит из
+  полноэкранного режима. Если браузер не поддерживает API, кнопка скрывается.
+- Начат **генератор бесконечного режима**: силуэты, пресеты сложности и
+  контент; UI забега — следующий шаг.
+
 ## Что нового в 0.8.2
 
 - **Первое обучение:** при первом запуске короткая карточка объясняет свободный
@@ -348,5 +356,9 @@ public/
 
 - [docs/STATUS.md](docs/STATUS.md)
 - [docs/voice-plan.md](docs/voice-plan.md)
+- [docs/voice-script.md](docs/voice-script.md) — все тексты и промт для TTS
+- [docs/voice-lines.csv](docs/voice-lines.csv) — batch-список для озвучки
+- [docs/game-design-audit.md](docs/game-design-audit.md)
+- [docs/endless-mode.md](docs/endless-mode.md)
 - [docs/log.md](docs/log.md)
 - [HANDOFF.md](HANDOFF.md)

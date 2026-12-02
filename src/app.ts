@@ -33,7 +33,7 @@ type SoundName =
   | 'win';
 type SpeechKind = 'letter' | 'syllable' | 'word';
 
-const APP_VERSION = '0.8.2';
+const APP_VERSION = '0.8.3';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -150,6 +150,8 @@ export class App {
     this.root.addEventListener('change', this.onChange);
     this.root.addEventListener('input', this.onInput);
     window.addEventListener('pointerdown', () => this.sfx.unlock(), { once: true });
+    document.addEventListener('fullscreenchange', this.syncFullscreenButtons);
+    document.addEventListener('webkitfullscreenchange', this.syncFullscreenButtons);
 
     this.render();
   }
@@ -273,6 +275,9 @@ export class App {
       case 'force-update':
         void this.forceUpdate();
         break;
+      case 'fullscreen':
+        void this.toggleFullscreen();
+        break;
       case 'mini-pop':
         this.handleMiniPop(target);
         break;
@@ -371,6 +376,62 @@ export class App {
     }
   };
 
+  private isFullscreen(): boolean {
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+    };
+    return Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
+  }
+
+  private syncFullscreenButtons = (): void => {
+    const fullscreen = this.isFullscreen();
+    const element = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: unknown;
+    };
+    const supported = Boolean(
+      document.fullscreenEnabled || element.webkitRequestFullscreen,
+    );
+
+    this.root
+      .querySelectorAll<HTMLElement>('[data-action="fullscreen"]')
+      .forEach((button) => {
+        button.hidden = !supported;
+        button.innerHTML = fullscreen ? icon('compress') : icon('expand');
+        button.setAttribute(
+          'aria-label',
+          fullscreen ? 'Выйти из полного экрана' : 'Во весь экран',
+        );
+        button.setAttribute(
+          'title',
+          fullscreen ? 'Выйти из полного экрана' : 'Во весь экран',
+        );
+      });
+  };
+
+  private async toggleFullscreen(): Promise<void> {
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const element = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+
+    try {
+      if (this.isFullscreen()) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else await doc.webkitExitFullscreen?.();
+      } else if (element.requestFullscreen) {
+        await element.requestFullscreen();
+      } else {
+        await element.webkitRequestFullscreen?.();
+      }
+    } catch {
+      this.showToast('Полный экран недоступен в этом браузере');
+    }
+    this.syncFullscreenButtons();
+  }
+
   private show(screen: Screen): void {
     this.screen = screen;
     window.scrollTo(0, 0);
@@ -431,6 +492,7 @@ export class App {
         this.renderGame();
         break;
     }
+    this.syncFullscreenButtons();
   }
 
   private destroyBoard(): void {
@@ -1574,6 +1636,7 @@ export class App {
     return `
       <section class="screen home-screen">
         <div class="home-decor" aria-hidden="true">${decor}</div>
+        <button type="button" class="icon-btn home-fullscreen" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
         <div class="home-content">
           <div class="brand">
             <div class="brand-stack" aria-hidden="true">
@@ -1798,6 +1861,7 @@ export class App {
             <h2>Родителям</h2>
             <span>настройки и прогресс</span>
           </div>
+          <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
           <button type="button" class="icon-btn" data-action="force-update" aria-label="Обновить игру" title="Обновить игру">${icon('replay')}</button>
         </header>
 
@@ -1955,6 +2019,7 @@ export class App {
             <h2>${level.name}</h2>
           </div>
           <div class="hud-actions">
+            <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
             <button type="button" class="icon-btn hint-btn" data-action="hint" aria-label="Подсказка. Осталось: ${this.progress.hints} из ${MAX_HINTS}">
               ${icon('bulb')}<span class="hint-count" data-hint-count>${this.progress.hints}</span>
             </button>

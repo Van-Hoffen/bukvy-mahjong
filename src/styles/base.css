@@ -2361,3 +2361,16 @@ label {
 .mini-sort-letter.is-consonant {
   color: #1f6b4f;
 }
+
+.home-fullscreen {
+  position: absolute;
+  top: calc(12px + var(--safe-top));
+  right: calc(14px + var(--safe-right));
+  z-index: 20;
+  background: rgba(3, 26, 20, 0.68);
+  border-color: rgba(240, 182, 74, 0.3);
+}
+
+.home-fullscreen:hover {
+  background: rgba(16, 72, 55, 0.9);
+}

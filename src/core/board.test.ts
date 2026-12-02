@@ -13,8 +13,15 @@ import {
   READING_LEVELS,
   SYLLABLE_LEVELS,
 } from './levels';
-import { LAYOUTS } from './layouts';
+import { LAYOUTS, floorsOf } from './layouts';
 import { WORD_HINTS, WORD_VARIANTS } from './words';
+import {
+  DIFFICULTIES,
+  createEndlessRun,
+  endlessFieldScore,
+  endlessFieldStars,
+  generateEndlessLevel,
+} from './endless';
 import type { Slot, Tile } from './types';
 
 function mulberry32(seed: number): () => number {
@@ -165,6 +172,59 @@ describe('раскладки', () => {
       ),
     );
     expect(maxReadingFloor).toBe(5);
+  });
+});
+
+describe('бесконечный режим', () => {
+  it('генерирует решаемые поля в границах сложности', () => {
+    for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+      const config = DIFFICULTIES[difficulty];
+      const first = { ...createEndlessRun(difficulty, 4242), field: 0 };
+      const last = {
+        ...createEndlessRun(difficulty, 4242),
+        field: config.fields - 1,
+      };
+      const firstLevel = generateEndlessLevel(first);
+      const lastLevel = generateEndlessLevel(last);
+
+      for (let field = 0; field < config.fields; field += 1) {
+        const run = { ...createEndlessRun(difficulty, 4242), field };
+        const level = generateEndlessLevel(run);
+        const layout = LAYOUTS[level.layoutId];
+        const tiles = layout.positions.length;
+        const floors = floorsOf(level.layoutId);
+
+        expect(level.letters.length).toBe(tiles / 2);
+        expect(tiles).toBeGreaterThanOrEqual(config.minTiles);
+        expect(tiles).toBeLessThanOrEqual(config.maxTiles);
+        expect(floors).toBeGreaterThanOrEqual(config.minFloors);
+        expect(floors).toBeLessThanOrEqual(config.maxFloors);
+
+        const board = createBoard(level, mulberry32(field + 1));
+        expect(board.tiles).toHaveLength(tiles);
+        expect(board.solution).toHaveLength(tiles / 2);
+      }
+
+      expect(LAYOUTS[lastLevel.layoutId].positions.length).toBeGreaterThanOrEqual(
+        LAYOUTS[firstLevel.layoutId].positions.length,
+      );
+    }
+  });
+
+  it('один seed даёт одно и то же поле', () => {
+    const run = createEndlessRun('normal', 777);
+    const a = generateEndlessLevel(run);
+    const b = generateEndlessLevel(run);
+    expect(a.layoutId).toBe(b.layoutId);
+    expect(a.letters).toEqual(b.letters);
+  });
+
+  it('считает звёзды и очки поля', () => {
+    expect(endlessFieldStars(0, 0)).toBe(3);
+    expect(endlessFieldStars(1, 2)).toBe(2);
+    expect(endlessFieldStars(0, 3)).toBe(1);
+    expect(endlessFieldScore(10, 0, 0, 2, 1)).toBe(150);
+    expect(endlessFieldScore(10, 0, 0, 2, 1.3)).toBe(195);
   });
 });
 
