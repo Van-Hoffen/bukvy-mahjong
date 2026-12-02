@@ -30,7 +30,7 @@ type SoundName =
   | 'win';
 type SpeechKind = 'letter' | 'syllable' | 'word';
 
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.7.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -136,7 +136,10 @@ export class App {
         const index = Number(target.dataset.level);
         const levels = this.levels;
         if (!Number.isInteger(index) || !levels[index]) return;
-        if (!isLevelUnlocked(index, levels, this.progress)) {
+        if (
+          !this.progress.settings.debugMode &&
+          !isLevelUnlocked(index, levels, this.progress)
+        ) {
           this.sfx.blocked();
           target.classList.remove('is-shake');
           void target.offsetWidth;
@@ -251,6 +254,21 @@ export class App {
       this.progress.settings.praiseEveryPair = input.checked;
       saveProgress(this.progress);
       this.sfx.click();
+      return;
+    }
+
+    if (input.dataset.setting === 'strictMode') {
+      this.progress.settings.strictMode = input.checked;
+      saveProgress(this.progress);
+      this.sfx.click();
+      this.updateLives();
+      return;
+    }
+
+    if (input.dataset.setting === 'debugMode') {
+      this.progress.settings.debugMode = input.checked;
+      saveProgress(this.progress);
+      this.sfx.click();
     }
   };
 
@@ -284,7 +302,13 @@ export class App {
     const levels = levelsFor(mode);
     const level = levels[index];
     if (!level) return;
-    if (index > 0 && !isLevelUnlocked(index, levels, this.progress)) return;
+    if (
+      !this.progress.settings.debugMode &&
+      index > 0 &&
+      !isLevelUnlocked(index, levels, this.progress)
+    ) {
+      return;
+    }
     this.mode = mode;
     this.currentLevelIndex = index;
     this.screen = 'game';
@@ -351,11 +375,13 @@ export class App {
     this.board = new BoardView(boardEl, trayEl, game, {
       sound: (name) => this.playSound(name),
       onMatch: (pair) => this.afterMatch(pair),
+      onMiss: () => this.handleMiss(),
       onWin: () => this.finishLevel(),
       onProgress: () => this.updateMeter(),
     });
     this.board.mount();
     this.updateMeter();
+    this.updateLives();
   }
 
   /** После пары: произнести букву/слог и, если включено, попросить повторить. */
@@ -491,7 +517,7 @@ export class App {
     if (this.root.querySelector('[data-overlay]')) return;
     if (this.root.querySelector('[data-mini]')) return;
 
-    const stars = this.game.stars();
+    const stars = this.game.stars(this.progress.settings.strictMode);
     const level = this.game.level;
     this.progress = recordWin(this.progress, level.id, stars);
     this.sfx.win();
@@ -505,6 +531,64 @@ export class App {
     } else {
       this.showWinOverlay(level, stars);
     }
+  }
+
+  private handleMiss(): void {
+    if (!this.game || !this.progress.settings.strictMode) return;
+    this.sfx.blocked();
+    this.updateLives();
+    const left = 3 - Math.min(3, this.game.misses);
+    if (left <= 0) {
+      this.showFailOverlay();
+    } else {
+      this.showToast(`Сердечко −1. Осталось: ${left}`);
+    }
+  }
+
+  private updateLives(): void {
+    const lives = this.root.querySelector<HTMLElement>('#lives');
+    if (!lives) return;
+    if (!this.game || !this.progress.settings.strictMode) {
+      lives.innerHTML = '';
+      lives.setAttribute('aria-hidden', 'true');
+      return;
+    }
+    const lost = Math.min(3, this.game.misses);
+    lives.setAttribute('aria-hidden', 'false');
+    lives.setAttribute(
+      'aria-label',
+      `Осталось сердечек: ${3 - lost} из 3`,
+    );
+    lives.innerHTML = Array.from({ length: 3 }, (_, index) =>
+      `<span class="life ${index < 3 - lost ? 'is-on' : 'is-off'}">${icon('heart')}</span>`,
+    ).join('');
+  }
+
+  private showFailOverlay(): void {
+    if (this.root.querySelector('[data-fail]')) return;
+    document.querySelectorAll('.toast').forEach((toast) => toast.remove());
+    const screen = this.root.querySelector<HTMLElement>('.game-screen');
+    if (!screen) return;
+
+    screen.insertAdjacentHTML(
+      'beforeend',
+      `
+      <div class="overlay" data-fail role="dialog" aria-modal="true" aria-label="Попробуем ещё раз">
+        <div class="win-card fail-card">
+          <div class="win-badge fail-badge">${icon('heart')}</div>
+          <h2>Почти!</h2>
+          <p>Сердечки закончились. Попробуем ещё раз?</p>
+          <div class="win-actions">
+            <button type="button" class="round-btn primary" data-action="replay" aria-label="Ещё раз" title="Ещё раз">${icon('replay')}</button>
+            <button type="button" class="round-btn" data-action="home" aria-label="Домой" title="Домой">${icon('home')}</button>
+          </div>
+        </div>
+      </div>
+      `,
+    );
+    window.setTimeout(() => {
+      screen.querySelector<HTMLButtonElement>('[data-fail] button')?.focus();
+    }, 120);
   }
 
   private showMiniGame(level: LevelDef, stars: number): void {
@@ -1085,7 +1169,9 @@ export class App {
 
     const cards = levels
       .map((level, index) => {
-        const unlocked = isLevelUnlocked(index, levels, this.progress);
+        const unlocked =
+          this.progress.settings.debugMode ||
+          isLevelUnlocked(index, levels, this.progress);
         const stars = this.progress.completed[level.id] ?? 0;
         const classes = [
           'level-card',
@@ -1132,7 +1218,7 @@ export class App {
           <div class="star-pill" aria-label="Всего звёзд: ${total}">${icon('star')}<span>${total}</span></div>
         </header>
         <div class="mode-tabs" role="tablist" aria-label="Режим">${tabs}</div>
-        <p class="mode-subtitle">${info.subtitle}</p>
+        <p class="mode-subtitle">${info.subtitle}${this.progress.settings.debugMode ? ' · режим отладки: все уровни открыты' : ''}</p>
         <div class="level-grid">${cards}</div>
         <p class="screen-note">Свободные кубики яркие, закрытые — тусклые. Кубик можно взять, только если сверху ничего нет и хотя бы одна длинная сторона свободна.</p>
       </section>
@@ -1181,6 +1267,28 @@ export class App {
             </span>
             <span class="switch-wrap">
               <input type="checkbox" data-setting="askRepeat" ${this.progress.settings.askRepeat ? 'checked' : ''}>
+              <span class="switch" aria-hidden="true"></span>
+            </span>
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-copy">
+              <strong>Испытание с сердечками</strong>
+              <small>3 сердца. Переполнение лотка отнимает сердце; на нуле уровень начинается заново.</small>
+            </span>
+            <span class="switch-wrap">
+              <input type="checkbox" data-setting="strictMode" ${this.progress.settings.strictMode ? 'checked' : ''}>
+              <span class="switch" aria-hidden="true"></span>
+            </span>
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-copy">
+              <strong>Режим отладки</strong>
+              <small>Открыть все уровни и режимы для выбора. Для проверки контента.</small>
+            </span>
+            <span class="switch-wrap">
+              <input type="checkbox" data-setting="debugMode" ${this.progress.settings.debugMode ? 'checked' : ''}>
               <span class="switch" aria-hidden="true"></span>
             </span>
           </label>
@@ -1304,6 +1412,7 @@ export class App {
         </div>
 
         <footer class="game-footer">
+          <div class="lives" id="lives" aria-label="Жизни"></div>
           <div class="pairs-meter" id="pairs-meter"></div>
           <p class="game-tip" id="game-tip"></p>
         </footer>

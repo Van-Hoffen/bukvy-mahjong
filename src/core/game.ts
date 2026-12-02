@@ -20,6 +20,7 @@ export class Game {
 
   hintsUsed = 0;
   reshuffles = 0;
+  misses = 0;
   matchedPairs = 0;
   status: 'playing' | 'won' = 'playing';
 
@@ -69,7 +70,10 @@ export class Game {
     let returned: Tile | undefined;
     if (this.tray.length >= 4) {
       returned = this.tray.shift();
-      if (returned) returned.removed = false;
+      if (returned) {
+        returned.removed = false;
+        this.misses += 1;
+      }
     }
     this.tray.push(tile);
     return { type: 'tray', tile, returned };
@@ -123,9 +127,10 @@ export class Game {
     return changed || ok;
   }
 
-  stars(): number {
-    if (this.hintsUsed === 0) return 3;
-    if (this.hintsUsed <= 2) return 2;
+  stars(strict = true): number {
+    const misses = strict ? this.misses : 0;
+    if (this.hintsUsed === 0 && misses === 0) return 3;
+    if (this.hintsUsed <= 2 && misses <= 1) return 2;
     return 1;
   }
 

@@ -413,6 +413,24 @@
   gap: 6px;
 }
 
+.lives {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.life .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--coral);
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.2));
+}
+
+.life.is-off .icon {
+  color: rgba(255, 255, 255, 0.16);
+  filter: none;
+}
+
 .meter-dot {
   width: 9px;
   height: 9px;

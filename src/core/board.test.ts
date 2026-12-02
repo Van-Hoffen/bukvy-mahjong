@@ -365,6 +365,9 @@ describe('игровой цикл и лоток', () => {
       expect(result.returned).toBeDefined();
       expect(result.returned?.removed).toBe(false);
       expect(game.tray).toHaveLength(4);
+      expect(game.misses).toBe(1);
+      expect(game.stars()).toBe(2);
+      expect(game.stars(false)).toBe(3);
     }
   });
 

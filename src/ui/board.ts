@@ -17,6 +17,8 @@ export interface BoardCallbacks {
   ) => void;
   /** Вызывается после разрушения пары. Можно вернуть Promise — поле подождёт. */
   onMatch?: (pair: [Tile, Tile]) => Promise<void> | void;
+  /** Кубик вытеснен из лотка — переполнение. */
+  onMiss?: (tile: Tile) => void;
   onWin: () => void;
   onProgress: () => void;
 }
@@ -184,6 +186,7 @@ export class BoardView {
 
     if (result.type === 'tray' && result.returned) {
       await this.animateTrayToBoard(result.returned);
+      this.callbacks.onMiss?.(result.returned);
     }
 
     const slot = this.firstFreeSlot();

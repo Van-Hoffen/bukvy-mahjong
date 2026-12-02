@@ -12,6 +12,8 @@ export const DEFAULT_PROGRESS: Progress = {
     praiseText: 'Молодец!',
     praiseAudio: null,
     praiseEveryPair: false,
+    strictMode: true,
+    debugMode: false,
   },
 };
 
@@ -62,6 +64,8 @@ export function loadProgress(): Progress {
         praiseText,
         praiseAudio,
         praiseEveryPair: parsed.settings?.praiseEveryPair === true,
+        strictMode: parsed.settings?.strictMode !== false,
+        debugMode: parsed.settings?.debugMode === true,
       },
     };
   } catch {

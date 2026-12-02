@@ -80,5 +80,9 @@ export interface Progress {
     praiseAudio: string | null;
     /** Хвалить после каждой пары, а не только в конце уровня. */
     praiseEveryPair: boolean;
+    /** Испытание: 3 сердечка, переполнение лотка отнимает сердечко. */
+    strictMode: boolean;
+    /** Режим отладки: открыть все уровни для выбора. */
+    debugMode: boolean;
   };
 }

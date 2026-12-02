@@ -13,7 +13,8 @@ export type IconName =
   | 'grid'
   | 'check'
   | 'sparkle'
-  | 'chat';
+  | 'chat'
+  | 'heart';
 
 const PATHS: Record<IconName, string> = {
   play: '<path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="none"/>',
@@ -40,6 +41,8 @@ const PATHS: Record<IconName, string> = {
     '<path d="M12 2.5c.3 4.8 2.2 6.7 7 7-4.8.3-6.7 2.2-7 7-.3-4.8-2.2-6.7-7-7 4.8-.3 6.7-2.2 7-7z" fill="currentColor" stroke="none"/>',
   chat:
     '<path d="M4 5.5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>',
+  heart:
+    '<path d="M12 20.5S3.5 15.2 3.5 9.6A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.8c0 5.6-8.5 10.9-8.5 10.9z"/>',
 };
 
 export function icon(name: IconName, className = 'icon'): string {
