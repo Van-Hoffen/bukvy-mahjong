@@ -2977,3 +2977,10 @@ label {
     max-width: 900px;
   }
 }
+
+.alphabet-q-letter {
+  font-size: clamp(34px, 6vw, 54px);
+  font-weight: 900;
+  line-height: 0.9;
+  color: var(--accent);
+}

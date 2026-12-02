@@ -50,7 +50,7 @@ type SoundName =
 type SpeechKind = 'letter' | 'syllable' | 'word';
 type AlphabetMode = 1 | 2 | 3 | 4;
 
-const APP_VERSION = '0.10.0';
+const APP_VERSION = '0.10.1';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -2628,11 +2628,16 @@ export class App {
                  ? 'Найди букву'
                  : mode === 3
                    ? 'Где эта картинка?'
-                   : 'Какую картинку ты слышишь?'
+                   : 'Найди картинку на букву'
              }</span>
              ${
                mode === 3 && target
                  ? `<span class="alphabet-q-picture" aria-hidden="true">${target.word.emoji}</span>`
+                 : ''
+             }
+             ${
+               mode === 4 && target
+                 ? `<span class="alphabet-q-letter" style="--accent:${letterAccent(target.letter)}" aria-hidden="true">${target.letter}</span>`
                  : ''
              }
              <button type="button" class="round-btn alphabet-q-sound" data-action="alphabet-replay" aria-label="Послушать ещё раз" title="Послушать ещё раз">${icon('sound')}</button>
