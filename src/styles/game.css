@@ -832,3 +832,11 @@
     height: 29px;
   }
 }
+
+.tray-tile.is-in-house {
+  cursor: default;
+}
+
+.tray-tile.is-in-house:active {
+  transform: none;
+}

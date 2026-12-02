@@ -67,6 +67,10 @@ export class Game {
       return { type: 'pair', pair: [other, tile] };
     }
 
+    this.tray.push(tile);
+
+    // Домик на 4 места. Если четвёртая плитка не образовала пару —
+    // это потеря сердечка; пятой плитки в домике нет.
     let returned: Tile | undefined;
     if (this.tray.length >= 4) {
       returned = this.tray.shift();
@@ -75,7 +79,7 @@ export class Game {
         this.misses += 1;
       }
     }
-    this.tray.push(tile);
+
     return { type: 'tray', tile, returned };
   }
 

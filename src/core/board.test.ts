@@ -547,32 +547,35 @@ describe('игровой цикл и лоток', () => {
     expect(game.tray).toHaveLength(0);
   });
 
-  it('лоток на 4: пятый кубик вытесняет самый старый', () => {
+  it('домик на 4: четвёртая плитка без пары — потеря сердечка', () => {
     const game = new Game(LETTER_LEVELS[4], mulberry32(21));
     const letters = new Set<string>();
+    const picked: Tile[] = [];
 
-    while (game.tray.length < 4) {
+    while (game.tray.length < 3) {
       const free = game.activeTiles.filter((item) => isTileFree(item, game.tiles));
       const tile = free.find((item) => !letters.has(item.letter));
       expect(tile).toBeDefined();
       if (!tile) return;
       letters.add(tile.letter);
+      picked.push(tile);
       expect(game.pick(tile.id).type).toBe('tray');
     }
 
     const free = game.activeTiles.filter((item) => isTileFree(item, game.tiles));
-    const fifth = free.find(
+    const fourth = free.find(
       (item) => !game.tray.some((trayTile) => trayTile.letter === item.letter),
     );
-    expect(fifth).toBeDefined();
-    if (!fifth) return;
+    expect(fourth).toBeDefined();
+    if (!fourth) return;
 
-    const result = game.pick(fifth.id);
+    const result = game.pick(fourth.id);
     expect(result.type).toBe('tray');
     if (result.type === 'tray') {
       expect(result.returned).toBeDefined();
+      expect(result.returned?.id).toBe(picked[0].id);
       expect(result.returned?.removed).toBe(false);
-      expect(game.tray).toHaveLength(4);
+      expect(game.tray).toHaveLength(3);
       expect(game.misses).toBe(1);
       expect(game.stars()).toBe(2);
       expect(game.stars(false)).toBe(3);

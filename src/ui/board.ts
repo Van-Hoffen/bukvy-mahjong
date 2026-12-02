@@ -251,16 +251,6 @@ export class BoardView {
     await this.callbacks.onMatch?.(pair);
   }
 
-  private handleTrayClick(id: number): void {
-    if (this.busy || this.destroyed || this.game.status === 'won') return;
-    const tile = this.game.returnFromTray(id);
-    if (!tile) return;
-    this.busy = true;
-    void this.animateTrayToBoard(tile).then(() => {
-      this.busy = false;
-    });
-  }
-
   private async animateBoardToTray(tile: Tile, slot: number): Promise<void> {
     const boardEl = this.tileEls.get(tile.id);
     const slotEl = this.traySlots[slot];
@@ -375,17 +365,19 @@ export class BoardView {
           { x: centerX + tileW * 0.55, y: centerY - tileH * 0.72 },
         ];
 
+    const duration = 920;
     const animations = items.map((item, index) => {
       const target = targets[index];
       const sign = index === 0 ? -1 : 1;
       const dx = target.x - item.cx;
       const dy = target.y - item.cy;
-      const apart = leftMode
-        ? { x: target.x, y: target.y + sign * 15 }
-        : { x: target.x + sign * 15, y: target.y };
+      // Кубики встречаются краями, а не накладываются друг на друга.
       const collide = leftMode
-        ? { x: centerX + tileW * 0.85, y: centerY }
-        : { x: centerX, y: target.y };
+        ? { x: centerX + tileW * 0.85, y: centerY + sign * (tileH * 0.5) }
+        : { x: centerX + sign * (tileW * 0.5), y: target.y };
+      const apart = leftMode
+        ? { x: collide.x, y: collide.y + sign * 14 }
+        : { x: collide.x + sign * 14, y: collide.y };
 
       item.el.classList.add('is-flying');
       item.el.style.zIndex = '2200';
@@ -396,33 +388,46 @@ export class BoardView {
             { transform: 'translate(0, 0) scale(1)', offset: 0 },
             {
               transform: `translate(${dx}px, ${dy}px) scale(1.04)`,
-              offset: 0.4,
+              offset: 0.3,
             },
             {
               transform: `translate(${dx}px, ${dy}px) scale(1.04)`,
-              offset: 0.55,
+              offset: 0.42,
             },
             {
               transform: `translate(${apart.x - item.cx}px, ${apart.y - item.cy}px) scale(1.04)`,
-              offset: 0.68,
+              offset: 0.52,
             },
             {
-              transform: `translate(${collide.x - item.cx}px, ${collide.y - item.cy}px) scale(1.08)`,
-              offset: 0.84,
+              transform: `translate(${collide.x - item.cx}px, ${collide.y - item.cy}px) scale(1.07)`,
+              offset: 0.62,
             },
             {
-              transform: `translate(${collide.x - item.cx}px, ${collide.y - item.cy}px) scale(1.08)`,
+              transform: `translate(${apart.x - item.cx}px, ${apart.y - item.cy}px) scale(1.04)`,
+              offset: 0.72,
+            },
+            {
+              transform: `translate(${collide.x - item.cx}px, ${collide.y - item.cy}px) scale(1.09)`,
+              offset: 0.82,
+            },
+            {
+              transform: `translate(${collide.x - item.cx}px, ${collide.y - item.cy}px) scale(1.09)`,
               offset: 1,
             },
           ],
-          { duration: 760, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' },
+          { duration, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' },
         ),
       };
     });
 
     window.setTimeout(() => {
       if (this.destroyed) return;
-      const impactX = leftMode ? targets[0].x : centerX;
+      this.callbacks.sound('knock');
+    }, duration * 0.62);
+
+    window.setTimeout(() => {
+      if (this.destroyed) return;
+      const impactX = leftMode ? centerX + tileW * 0.85 : centerX;
       const impactY = leftMode ? centerY : targets[0].y;
       this.callbacks.sound('shatter');
       this.spawnShatter(
@@ -430,7 +435,7 @@ export class BoardView {
         impactY,
         firstEl.style.getPropertyValue('--accent'),
       );
-    }, 640);
+    }, duration * 0.82);
 
     await Promise.all(
       animations.map(({ animation }) => animation.finished.catch(() => {})),
@@ -525,8 +530,8 @@ export class BoardView {
     button.className = 'tile tray-tile';
     button.dataset.id = String(tile.id);
     button.dataset.slot = String(slot);
-    button.setAttribute('aria-label', `Вернуть ${tile.letter} на поле`);
-    button.addEventListener('click', () => this.handleTrayClick(tile.id));
+    button.classList.add('is-in-house');
+    button.setAttribute('aria-label', `Кубик в домике: ${tile.letter}`);
     this.setTileContent(button, tile);
     this.trayEl.append(button);
     this.trayEls.set(tile.id, button);
