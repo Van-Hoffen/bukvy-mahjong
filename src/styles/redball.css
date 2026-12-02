@@ -429,3 +429,132 @@
     height: 44px;
   }
 }
+
+/* ---------- Выбор уровня «Красного шарика» ---------- */
+
+.redball-levels-screen {
+  min-height: 100dvh;
+  padding-bottom: calc(34px + var(--safe-bottom));
+}
+
+.rb-levels-note {
+  max-width: 760px;
+  margin: 20px auto 0;
+  padding: 0 20px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+
+.rb-levels-note .icon {
+  width: 13px;
+  height: 13px;
+  color: #ffd54f;
+  vertical-align: -2px;
+}
+
+.rb-levels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 920px;
+  margin: 20px auto 0;
+  padding: 0 20px;
+}
+
+.rb-level-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 84px;
+  padding: 10px 12px;
+  border: 1px solid rgba(240, 182, 74, 0.22);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 30% 0%, rgba(255, 255, 255, 0.1), transparent 60%),
+    linear-gradient(160deg, rgba(16, 72, 55, 0.94), rgba(6, 37, 29, 0.96));
+  color: var(--text);
+  font-family: var(--font);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.24);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.rb-level-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(240, 182, 74, 0.5);
+}
+
+.rb-level-card.is-done {
+  border-color: rgba(240, 182, 74, 0.55);
+  background:
+    radial-gradient(circle at 30% 0%, rgba(240, 182, 74, 0.16), transparent 60%),
+    linear-gradient(160deg, rgba(24, 88, 66, 0.96), rgba(6, 37, 29, 0.98));
+}
+
+.rb-level-card.is-locked {
+  opacity: 0.48;
+  cursor: default;
+  filter: saturate(0.4);
+}
+
+.rb-level-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.rb-level-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: rgba(240, 182, 74, 0.16);
+  color: #ffe3a3;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.rb-level-marks {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: #ffd54f;
+}
+
+.rb-level-marks .icon {
+  width: 15px;
+  height: 15px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.rb-level-name {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #d7e8dd;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+@media (max-width: 560px) {
+  .rb-levels-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 14px;
+  }
+
+  .rb-level-card {
+    min-height: 78px;
+    padding: 9px 10px;
+  }
+}

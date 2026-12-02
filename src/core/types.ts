@@ -96,6 +96,8 @@ export interface Progress {
   };
   /** Очки и статистика азбуки (пока один профиль). */
   alphabet: AlphabetProgress;
+  /** Звёзды по уровням игры-награды «Красный шарик»: id уровня → 1–3. */
+  redball: Record<string, number>;
   settings: {
     sound: boolean;
     /** Проговаривать букву/слог после собранной пары. */

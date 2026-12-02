@@ -1,5 +1,9 @@
 import type { Progress } from './types';
-import { createDefaultProgress, loadProgress } from './storage';
+import {
+  createDefaultProgress,
+  loadProgress,
+  normalizeProgress,
+} from './storage';
 
 export const MAX_PROFILES = 6;
 export const PROFILE_AVATARS = [
@@ -114,7 +118,11 @@ export function loadProfiles(): ProfilesState {
               typeof child.avatar === 'string' &&
               Boolean(child.progress),
           )
-          .slice(0, MAX_PROFILES);
+          .slice(0, MAX_PROFILES)
+          .map((child) => ({
+            ...child,
+            progress: normalizeProgress(child.progress),
+          }));
         if (children.length > 0) {
           const activeChildId = children.some(
             (child) => child.id === parsed.activeChildId,

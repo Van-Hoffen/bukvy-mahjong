@@ -18,6 +18,7 @@ export const DEFAULT_PROGRESS: Progress = {
     bonusesEarned: 0,
     stats: {},
   },
+  redball: {},
   settings: {
     sound: true,
     voice: true,
@@ -46,6 +47,7 @@ function cloneDefault(): Progress {
       ...DEFAULT_PROGRESS.alphabet,
       stats: {},
     },
+    redball: {},
     settings: { ...DEFAULT_PROGRESS.settings },
   };
 }
@@ -78,63 +80,79 @@ function loadAlphabet(value: unknown): Progress['alphabet'] {
   };
 }
 
+function loadRedBall(value: unknown): Record<string, number> {
+  const stars: Record<string, number> = {};
+  if (!value || typeof value !== 'object') return stars;
+  for (const [id, count] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof count === 'number' && count >= 1 && count <= 3) {
+      stars[id] = Math.round(count);
+    }
+  }
+  return stars;
+}
+
 function clampHints(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return START_HINTS;
   return Math.max(0, Math.min(MAX_HINTS, Math.round(value)));
+}
+
+export function normalizeProgress(value: unknown): Progress {
+  if (!value || typeof value !== 'object') return cloneDefault();
+  const parsed = value as Partial<Progress>;
+
+  const completed: Record<string, number> = {};
+  for (const [id, stars] of Object.entries(parsed.completed ?? {})) {
+    if (typeof stars === 'number' && stars >= 1 && stars <= 3) {
+      completed[id] = Math.round(stars);
+    }
+  }
+
+  const rawRate = parsed.settings?.voiceRate;
+  const voiceRate =
+    typeof rawRate === 'number' && Number.isFinite(rawRate)
+      ? Math.min(1.15, Math.max(0.7, rawRate))
+      : 0.9;
+  const rawPraise = parsed.settings?.praiseText;
+  const praiseText =
+    typeof rawPraise === 'string' && rawPraise.trim()
+      ? rawPraise.slice(0, 80)
+      : 'Молодец!';
+  const rawAudio = parsed.settings?.praiseAudio;
+  const praiseAudio =
+    typeof rawAudio === 'string' && rawAudio.startsWith('data:audio/')
+      ? rawAudio
+      : null;
+
+  return {
+    completed,
+    hints: clampHints(parsed.hints),
+    runBonuses: {
+      returnTile: clampInt(parsed.runBonuses?.returnTile, 0, 3),
+      shuffle: clampInt(parsed.runBonuses?.shuffle, 0, 3),
+    },
+    alphabet: loadAlphabet(parsed.alphabet),
+    redball: loadRedBall(parsed.redball),
+    settings: {
+      sound: parsed.settings?.sound !== false,
+      voice: parsed.settings?.voice !== false,
+      askRepeat: parsed.settings?.askRepeat !== false,
+      voiceRate,
+      praiseText,
+      praiseAudio,
+      praiseEveryPair: parsed.settings?.praiseEveryPair === true,
+      strictMode: parsed.settings?.strictMode !== false,
+      debugMode: parsed.settings?.debugMode === true,
+      seenIntro: parsed.settings?.seenIntro === true,
+      alphabetHints: parsed.settings?.alphabetHints !== false,
+    },
+  };
 }
 
 export function loadProgress(): Progress {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return cloneDefault();
-    const parsed = JSON.parse(raw) as Partial<Progress> | null;
-    if (!parsed || typeof parsed !== 'object') return cloneDefault();
-
-    const completed: Record<string, number> = {};
-    for (const [id, stars] of Object.entries(parsed.completed ?? {})) {
-      if (typeof stars === 'number' && stars >= 1 && stars <= 3) {
-        completed[id] = Math.round(stars);
-      }
-    }
-
-    const rawRate = parsed.settings?.voiceRate;
-    const voiceRate =
-      typeof rawRate === 'number' && Number.isFinite(rawRate)
-        ? Math.min(1.15, Math.max(0.7, rawRate))
-        : 0.9;
-    const rawPraise = parsed.settings?.praiseText;
-    const praiseText =
-      typeof rawPraise === 'string' && rawPraise.trim()
-        ? rawPraise.slice(0, 80)
-        : 'Молодец!';
-    const rawAudio = parsed.settings?.praiseAudio;
-    const praiseAudio =
-      typeof rawAudio === 'string' && rawAudio.startsWith('data:audio/')
-        ? rawAudio
-        : null;
-
-    return {
-      completed,
-      hints: clampHints(parsed.hints),
-      runBonuses: {
-        returnTile: clampInt(parsed.runBonuses?.returnTile, 0, 3),
-        shuffle: clampInt(parsed.runBonuses?.shuffle, 0, 3),
-      },
-      alphabet: loadAlphabet(parsed.alphabet),
-      settings: {
-        sound: parsed.settings?.sound !== false,
-        voice: parsed.settings?.voice !== false,
-        askRepeat: parsed.settings?.askRepeat !== false,
-        voiceRate,
-        praiseText,
-        praiseAudio,
-        praiseEveryPair: parsed.settings?.praiseEveryPair === true,
-        strictMode: parsed.settings?.strictMode !== false,
-        debugMode: parsed.settings?.debugMode === true,
-        seenIntro: parsed.settings?.seenIntro === true,
-        alphabetHints: parsed.settings?.alphabetHints !== false,
-      },
-    };
+    return normalizeProgress(JSON.parse(raw));
   } catch {
     return cloneDefault();
   }
@@ -160,6 +178,40 @@ export function recordWin(
   const previous = progress.completed[levelId] ?? 0;
   progress.completed[levelId] = Math.max(previous, Math.max(1, Math.min(3, stars)));
   return progress;
+}
+
+export function recordRedBallWin(
+  progress: Progress,
+  levelId: string,
+  stars: number,
+): Progress {
+  const previous = progress.redball[levelId] ?? 0;
+  progress.redball[levelId] = Math.max(
+    previous,
+    Math.max(1, Math.min(3, stars)),
+  );
+  return progress;
+}
+
+export function redBallUnlocked(
+  index: number,
+  levels: Array<{ id: string }>,
+  progress: Progress,
+): boolean {
+  if (index <= 0) return true;
+  if (progress.settings.debugMode) return true;
+  const previous = levels[index - 1];
+  return Boolean(previous && (progress.redball[previous.id] ?? 0) > 0);
+}
+
+export function totalRedBallStars(
+  levels: Array<{ id: string }>,
+  progress: Progress,
+): number {
+  return levels.reduce(
+    (sum, level) => sum + (progress.redball[level.id] ?? 0),
+    0,
+  );
 }
 
 export function isLevelUnlocked(

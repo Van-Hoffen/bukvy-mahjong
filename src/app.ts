@@ -7,7 +7,11 @@ import {
 } from './core/alphabet';
 import { Game } from './core/game';
 import { RedBallGame, type RedBallHud } from './games/redball/game';
-import { RED_BALL_COST } from './games/redball/level';
+import { RED_BALL_COST, type RedBallLevel } from './games/redball/level';
+import {
+  RED_BALL_LEVELS,
+  RED_BALL_LEVEL_COUNT,
+} from './games/redball/levels';
 import { letterAccent, letterKind } from './core/letters';
 import {
   DIFFICULTIES,
@@ -40,8 +44,11 @@ import {
   hintReward,
   isLevelUnlocked,
   MAX_HINTS,
+  recordRedBallWin,
   recordWin,
+  redBallUnlocked,
   resetProgress,
+  totalRedBallStars,
   totalStars,
 } from './core/storage';
 import type { LevelDef, Progress, Tile } from './core/types';
@@ -59,7 +66,8 @@ type Screen =
   | 'run'
   | 'alphabet'
   | 'profiles'
-  | 'redball';
+  | 'redball'
+  | 'redball-levels';
 type SoundName =
   | 'select'
   | 'click'
@@ -72,7 +80,7 @@ type SoundName =
 type SpeechKind = 'letter' | 'syllable' | 'word';
 type AlphabetMode = 1 | 2 | 3 | 4;
 
-const APP_VERSION = '0.11.0';
+const APP_VERSION = '0.12.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -141,7 +149,9 @@ export class App {
   private game: Game | null = null;
   private board: BoardView | null = null;
   private redBall: RedBallGame | null = null;
-  private redBallPhase: 'ready' | 'playing' | 'paused' | 'done' = 'ready';
+  private redBallLevelIndex = 0;
+  private redBallPhase: 'ready' | 'playing' | 'paused' | 'done' | 'over' =
+    'ready';
   private redBallResult: { stars: number; total: number; time: number } | null = null;
   private redBallHud: RedBallHud = {
     hearts: 3,
@@ -817,8 +827,13 @@ export class App {
         this.show('profiles');
         break;
       case 'redball':
-        this.enterRedBall();
+        this.openRedBallLevels();
         break;
+      case 'redball-level': {
+        const index = Number(target.dataset.index);
+        if (Number.isInteger(index)) this.startRedBallLevel(index);
+        break;
+      }
       case 'redball-start':
         this.startRedBall();
         break;
@@ -829,7 +844,15 @@ export class App {
       case 'redball-again':
         this.restartRedBall();
         break;
-      case 'redball-exit':
+      case 'redball-next':
+        this.startRedBallLevel(this.redBallLevelIndex + 1);
+        break;
+      case 'redball-levels':
+        this.clearRun();
+        this.sfx.click();
+        this.show('redball-levels');
+        break;
+      case 'redball-home':
         this.sfx.click();
         this.show('home');
         break;
@@ -1203,6 +1226,9 @@ export class App {
       case 'redball':
         this.renderRedBall();
         break;
+      case 'redball-levels':
+        this.root.innerHTML = this.redBallLevelsTemplate();
+        break;
     }
     this.syncFullscreenButtons();
   }
@@ -1223,28 +1249,47 @@ export class App {
     }
   }
 
-  private enterRedBall(): void {
-    const free = this.progress.settings.debugMode;
-    if (!free && this.progress.alphabet.points < RED_BALL_COST) {
+  private openRedBallLevels(): void {
+    this.clearRun();
+    this.sfx.select();
+    this.show('redball-levels');
+  }
+
+  private chargeRedBall(): boolean {
+    if (this.progress.settings.debugMode) return true;
+    if (this.progress.alphabet.points < RED_BALL_COST) {
       this.sfx.blocked();
       this.showToast(
-        `У тебя ${this.progress.alphabet.points} из ${RED_BALL_COST} звёздочек. Поиграй в азбуку`,
+        `Нужно ${RED_BALL_COST} звёздочек. Собери их в азбуке`,
       );
+      return false;
+    }
+    const next = spendPoints(this.profiles, RED_BALL_COST);
+    if (!next) return false;
+    this.profiles = next;
+    this.activeChild = activeProfile(next);
+    this.progress = this.activeChild.progress;
+    saveProfiles(next);
+    return true;
+  }
+
+  private startRedBallLevel(index: number): void {
+    const level = RED_BALL_LEVELS[index];
+    if (!level) return;
+    if (!redBallUnlocked(index, RED_BALL_LEVELS, this.progress)) {
+      this.sfx.blocked();
+      this.showToast('Сначала пройди предыдущий уровень');
       return;
     }
-    if (!free) {
-      const next = spendPoints(this.profiles, RED_BALL_COST);
-      if (!next) return;
-      this.profiles = next;
-      this.activeChild = activeProfile(next);
-      this.progress = this.activeChild.progress;
-      saveProfiles(next);
-    }
-    this.clearRun();
+    if (!this.chargeRedBall()) return;
+    this.redBallLevelIndex = index;
     this.redBallPhase = 'ready';
     this.redBallResult = null;
+    this.clearRun();
     this.sfx.select();
-    this.show('redball');
+    window.scrollTo(0, 0);
+    this.screen = 'redball';
+    this.render();
   }
 
   private startRedBall(): void {
@@ -1259,7 +1304,8 @@ export class App {
     if (
       !this.redBall ||
       this.redBallPhase === 'ready' ||
-      this.redBallPhase === 'done'
+      this.redBallPhase === 'done' ||
+      this.redBallPhase === 'over'
     ) {
       return;
     }
@@ -1270,7 +1316,7 @@ export class App {
   }
 
   private restartRedBall(): void {
-    if (!this.redBall) return;
+    if (!this.redBall || this.redBallPhase === 'over') return;
     this.redBall.unlockSound();
     this.redBall.restart();
     this.redBallPhase = 'playing';
@@ -1279,8 +1325,18 @@ export class App {
   }
 
   private finishRedBall(stars: number, total: number, time: number): void {
+    const level = RED_BALL_LEVELS[this.redBallLevelIndex];
+    if (level) {
+      this.progress = recordRedBallWin(this.progress, level.id, stars);
+      this.persistProgress();
+    }
     this.redBallPhase = 'done';
     this.redBallResult = { stars, total, time };
+    this.updateRedBallOverlay();
+  }
+
+  private gameOverRedBall(): void {
+    this.redBallPhase = 'over';
     this.updateRedBallOverlay();
   }
 
@@ -1299,7 +1355,13 @@ export class App {
     if (stars) {
       stars.innerHTML = `${icon('star')} <span>${hud.stars}/${hud.totalStars}</span>`;
     }
-    if (this.redBallPhase === 'ready' || this.redBallPhase === 'done') return;
+    if (
+      this.redBallPhase === 'ready' ||
+      this.redBallPhase === 'done' ||
+      this.redBallPhase === 'over'
+    ) {
+      return;
+    }
     this.redBallPhase = hud.paused ? 'paused' : 'playing';
     this.updateRedBallOverlay();
   }
@@ -1313,23 +1375,26 @@ export class App {
       return;
     }
     overlay.classList.remove('is-hidden');
+    const level = RED_BALL_LEVELS[this.redBallLevelIndex];
+    const nextLevel = RED_BALL_LEVELS[this.redBallLevelIndex + 1];
     const points = this.progress.alphabet.points;
     const free = this.progress.settings.debugMode;
+    const number = this.redBallLevelIndex + 1;
 
-    if (this.redBallPhase === 'ready') {
+    if (this.redBallPhase === 'ready' && level) {
       overlay.innerHTML = `
         <div class="rb-card">
-          <p class="rb-kicker">игра-награда</p>
-          <h2>Красный шарик</h2>
+          <p class="rb-kicker">уровень ${number} из ${RED_BALL_LEVEL_COUNT}</p>
+          <h2>${this.escapeHtml(level.name)}</h2>
           <p class="rb-text">Катись, прыгай и собери все звёзды. Управление: ◀ ▶ и ▲, на планшете — кнопки внизу.</p>
           <p class="rb-note">${
             free
               ? 'Режим отладки: вход бесплатно.'
-              : `Вход стоил ${RED_BALL_COST} ${icon('star')}. Осталось ${points}.`
+              : `Попытка стоила ${RED_BALL_COST} ${icon('star')}. Осталось ${points}.`
           }</p>
           <div class="rb-card-actions">
             <button type="button" class="rb-primary" data-action="redball-start">Поехали</button>
-            <button type="button" class="rb-secondary" data-action="redball-exit">Назад</button>
+            <button type="button" class="rb-secondary" data-action="redball-levels">К уровням</button>
           </div>
         </div>
       `;
@@ -1341,10 +1406,26 @@ export class App {
         <div class="rb-card">
           <p class="rb-kicker">пауза</p>
           <h2>Отдохнём?</h2>
+          <p class="rb-text">Заново можно начать с текущими сердечками — они не пополнятся.</p>
           <div class="rb-card-actions">
             <button type="button" class="rb-primary" data-action="redball-resume">Продолжить</button>
             <button type="button" class="rb-secondary" data-action="redball-again">Заново</button>
-            <button type="button" class="rb-secondary" data-action="redball-exit">Домой</button>
+            <button type="button" class="rb-secondary" data-action="redball-levels">К уровням</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (this.redBallPhase === 'over') {
+      overlay.innerHTML = `
+        <div class="rb-card">
+          <p class="rb-kicker">жизни кончились</p>
+          <h2>Не получилось</h2>
+          <p class="rb-text">Сердечки шарика закончились. Возвращайся в азбуку за звёздочками и попробуй снова.</p>
+          <div class="rb-card-actions">
+            <button type="button" class="rb-primary" data-action="redball-home">Домой</button>
+            <button type="button" class="rb-secondary" data-action="redball-levels">К уровням</button>
           </div>
         </div>
       `;
@@ -1360,15 +1441,26 @@ export class App {
     const empty = '☆'.repeat(Math.max(0, 3 - result.stars));
     overlay.innerHTML = `
       <div class="rb-card">
-        <p class="rb-kicker">уровень пройден</p>
+        <p class="rb-kicker">уровень ${number} пройден</p>
         <h2>${result.stars === 3 ? 'Все звёзды!' : 'Молодец!'}</h2>
         <div class="rb-result-stars" aria-label="${result.stars} из 3 звёзд">${filled}<span>${empty}</span></div>
         <p class="rb-text">Собрано ${this.redBallHud.stars} из ${result.total} звёзд · ${result.time
           .toFixed(1)
           .replace('.', ',')} с</p>
+        <p class="rb-note">${
+          nextLevel
+            ? free
+              ? 'Следующий уровень бесплатно (отладка).'
+              : `Следующий уровень — ${RED_BALL_COST} ${icon('star')}. У тебя ${points}.`
+            : 'Это был последний уровень.'
+        }</p>
         <div class="rb-card-actions">
-          <button type="button" class="rb-primary" data-action="redball-again">Ещё раз</button>
-          <button type="button" class="rb-secondary" data-action="redball-exit">Домой</button>
+          ${
+            nextLevel
+              ? '<button type="button" class="rb-primary" data-action="redball-next">Дальше</button>'
+              : ''
+          }
+          <button type="button" class="rb-secondary" data-action="redball-levels">К уровням</button>
         </div>
       </div>
     `;
@@ -1395,14 +1487,68 @@ export class App {
       .forEach((element) => element.classList.remove('is-pressed'));
   };
 
-  private redBallTemplate(): string {
+  private redBallLevelsTemplate(): string {
+    const points = this.progress.alphabet.points;
+    const free = this.progress.settings.debugMode;
+    const best = totalRedBallStars(RED_BALL_LEVELS, this.progress);
+    const cards = RED_BALL_LEVELS.map((level, index) => {
+      const unlocked = redBallUnlocked(index, RED_BALL_LEVELS, this.progress);
+      const stars = this.progress.redball[level.id] ?? 0;
+      const marks = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
+      return `
+        <button type="button" class="rb-level-card ${
+          unlocked ? '' : 'is-locked'
+        } ${stars > 0 ? 'is-done' : ''}" data-action="redball-level" data-index="${index}" ${
+          unlocked ? '' : 'disabled'
+        } aria-label="Уровень ${index + 1}: ${this.escapeHtml(level.name)}${
+          unlocked ? '' : ', закрыт'
+        }">
+          <span class="rb-level-top">
+            <span class="rb-level-num">${index + 1}</span>
+            <span class="rb-level-marks">${
+              unlocked ? marks : icon('lock')
+            }</span>
+          </span>
+          <span class="rb-level-name">${this.escapeHtml(level.name)}</span>
+        </button>
+      `;
+    }).join('');
+
+    return `
+      <section class="screen redball-levels-screen">
+        <header class="topbar">
+          <button type="button" class="icon-btn" data-action="home" aria-label="Домой">${icon('home')}</button>
+          <div class="topbar-title">
+            <h2>Красный шарик</h2>
+            <span>${RED_BALL_LEVEL_COUNT} уровней · ${best} из ${
+              RED_BALL_LEVEL_COUNT * 3
+            } звёзд</span>
+          </div>
+          <div class="star-pill" aria-label="Очки азбуки">${icon('star')} ${points}</div>
+        </header>
+        <p class="rb-levels-note">${
+          free
+            ? 'Режим отладки: все уровни открыты, вход бесплатный.'
+            : `Одна попытка — ${RED_BALL_COST} ${icon('star')} из азбуки. Сердечки не пополняются: закончились — возвращайся в азбуку.`
+        }</p>
+        <div class="rb-levels-grid">${cards}</div>
+        <p class="screen-note">Проходи уровень, собирай звёзды и открывай следующий. Прогресс сохраняется у каждого ребёнка.</p>
+      </section>
+    `;
+  }
+
+  private redBallTemplate(level: RedBallLevel): string {
     return `
       <section class="screen redball-screen">
-        <canvas id="redball-canvas" aria-label="Красный шарик"></canvas>
+        <canvas id="redball-canvas" aria-label="Красный шарик: ${this.escapeHtml(
+          level.name,
+        )}"></canvas>
         <div class="rb-hud">
-          <button type="button" class="rb-hud-btn" data-action="redball-exit" aria-label="Выйти домой">${icon('home')}</button>
+          <button type="button" class="rb-hud-btn" data-action="redball-levels" aria-label="К уровням">${icon('home')}</button>
           <div class="rb-hearts" id="rb-hearts"></div>
-          <div class="rb-stars" id="rb-stars">${icon('star')} <span>0/6</span></div>
+          <div class="rb-stars" id="rb-stars">${icon('star')} <span>0/${
+            level.stars.length
+          }</span></div>
           <span class="rb-spacer"></span>
           <button type="button" class="rb-hud-btn" data-action="redball-pause" aria-label="Пауза">❚❚</button>
           <button type="button" class="rb-hud-btn" data-action="fullscreen" aria-label="Во весь экран">${icon('expand')}</button>
@@ -1420,21 +1566,30 @@ export class App {
   }
 
   private renderRedBall(): void {
-    this.root.innerHTML = this.redBallTemplate();
+    const level = RED_BALL_LEVELS[this.redBallLevelIndex];
+    if (!level) {
+      this.screen = 'redball-levels';
+      this.render();
+      return;
+    }
+    this.root.innerHTML = this.redBallTemplate(level);
     const canvas = this.root.querySelector<HTMLCanvasElement>('#redball-canvas');
     if (!canvas) return;
     try {
       this.redBall = new RedBallGame(
         canvas,
+        level,
         {
           onHud: (hud) => this.applyRedBallHud(hud),
-          onFinish: (stars, total, time) => this.finishRedBall(stars, total, time),
+          onFinish: (stars, total, time) =>
+            this.finishRedBall(stars, total, time),
+          onGameOver: () => this.gameOverRedBall(),
         },
         this.progress.settings.sound,
       );
     } catch (error) {
       console.error('Не удалось запустить «Красный шарик»', error);
-      this.screen = 'home';
+      this.screen = 'redball-levels';
       this.render();
       return;
     }
@@ -2834,6 +2989,9 @@ export class App {
   }
 
   private homeTemplate(): string {
+    const redBallDone = RED_BALL_LEVELS.filter(
+      (level) => (this.progress.redball[level.id] ?? 0) > 0,
+    ).length;
     const decor = DECOR_TILES.map(
       (tile) =>
         `<span class="deco-tile" aria-hidden="true" style="--accent:${letterAccent(
@@ -2863,25 +3021,16 @@ export class App {
             <span class="play-circle">${icon('play')}</span>
             <span class="play-label">Играть</span>
           </button>
-          <button type="button" class="reward-card ${
-            this.progress.settings.debugMode ||
-            this.progress.alphabet.points >= RED_BALL_COST
-              ? ''
-              : 'is-locked'
-          }" data-action="redball" aria-label="Красный шарик, вход ${
-            this.progress.settings.debugMode ? 0 : RED_BALL_COST
-          } звёздочек">
+          <button type="button" class="reward-card" data-action="redball" aria-label="Красный шарик, ${RED_BALL_LEVEL_COUNT} уровней, вход ${RED_BALL_COST} звёздочек">
             <span class="reward-ball" aria-hidden="true"></span>
             <span class="reward-copy">
               <strong>Красный шарик</strong>
-              <small>игра-награда</small>
+              <small>игра-награда · ${RED_BALL_LEVEL_COUNT} уровней</small>
             </span>
-            <span class="reward-price">${
-              this.progress.settings.debugMode ? 0 : RED_BALL_COST
-            } ${icon('star')}<em>${
+            <span class="reward-price">${RED_BALL_COST} ${icon('star')}<em>${
               this.progress.settings.debugMode
                 ? 'отладка'
-                : `у тебя ${this.progress.alphabet.points}`
+                : `${redBallDone}/${RED_BALL_LEVEL_COUNT}`
             }</em></span>
           </button>
           <div class="home-actions">

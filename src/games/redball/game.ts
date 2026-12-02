@@ -1,5 +1,5 @@
 import Matter from 'matter-js';
-import { RED_BALL_LEVEL, type RedBallLevel } from './level';
+import type { RedBallLevel } from './level';
 import { ParticleSystem } from './particles';
 import { RedBallSound } from './sound';
 
@@ -17,7 +17,7 @@ export interface RedBallHud {
 export interface RedBallCallbacks {
   onHud: (hud: RedBallHud) => void;
   onFinish: (stars: number, totalStars: number, time: number) => void;
-  soundEnabled?: boolean;
+  onGameOver: () => void;
 }
 
 type TouchControl = 'left' | 'right' | 'jump';
@@ -27,7 +27,7 @@ export class RedBallGame {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly callbacks: RedBallCallbacks;
   private readonly sound: RedBallSound;
-  private readonly level: RedBallLevel = RED_BALL_LEVEL;
+  private readonly level: RedBallLevel;
 
   private engine!: Matter.Engine;
   private world!: Matter.World;
@@ -53,6 +53,7 @@ export class RedBallGame {
   private invulnerableUntil = 0;
   private paused = false;
   private finished = false;
+  private gameOver = false;
   private startedAt = 0;
   private elapsed = 0;
   private raf = 0;
@@ -73,10 +74,12 @@ export class RedBallGame {
 
   constructor(
     canvas: HTMLCanvasElement,
+    level: RedBallLevel,
     callbacks: RedBallCallbacks,
     soundEnabled = true,
   ) {
     this.canvas = canvas;
+    this.level = level;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Нет 2D-контекста для «Красного шарика»');
     this.ctx = ctx;
@@ -102,7 +105,8 @@ export class RedBallGame {
   }
 
   restart(): void {
-    this.buildWorld();
+    if (this.gameOver || this.hearts <= 0) return;
+    this.buildWorld(this.hearts);
     this.startedAt = performance.now();
     this.elapsed = 0;
     this.callbacks.onHud(this.hud());
@@ -136,6 +140,15 @@ export class RedBallGame {
     Matter.Body.setVelocity(this.ball, { x: 0, y: 0 });
   }
 
+  /** Только для автотестов: роняет шарик в пропасть. */
+  debugDropToPit(): void {
+    Matter.Body.setPosition(this.ball, {
+      x: this.ball.position.x,
+      y: (this.level.height + 3) * T,
+    });
+    Matter.Body.setVelocity(this.ball, { x: 0, y: 0 });
+  }
+
   getDebugState(): {
     x: number;
     y: number;
@@ -145,6 +158,7 @@ export class RedBallGame {
     stars: number;
     finished: boolean;
     paused: boolean;
+    gameOver: boolean;
   } {
     return {
       x: this.ball.position.x / T,
@@ -155,10 +169,11 @@ export class RedBallGame {
       stars: this.starCount,
       finished: this.finished,
       paused: this.paused,
+      gameOver: this.gameOver,
     };
   }
 
-  private buildWorld(): void {
+  private buildWorld(startHearts = 3): void {
     this.engine = Matter.Engine.create({
       gravity: { x: 0, y: 1, scale: 0.001 },
     });
@@ -169,11 +184,12 @@ export class RedBallGame {
     this.enemies = [];
     this.stars = [];
     this.particles.clear();
-    this.hearts = 3;
+    this.hearts = Math.max(1, Math.min(3, startHearts));
     this.starCount = 0;
     this.invulnerableUntil = 0;
     this.paused = false;
     this.finished = false;
+    this.gameOver = false;
     this.jumpBuffer = 0;
     this.coyote = 0;
     this.squashX = 1;
@@ -366,12 +382,24 @@ export class RedBallGame {
           this.particles.emitHurt(this.ball.position.x, this.ball.position.y);
           this.shakeTime = 0.2;
           this.shakePower = 8;
-          this.callbacks.onHud(this.hud());
-          if (this.hearts <= 0) this.respawn();
+          this.loseLife();
         }
       }
     }
   };
+
+  private loseLife(): void {
+    if (this.gameOver || this.finished) return;
+    this.hearts = Math.max(0, this.hearts - 1);
+    if (this.hearts <= 0) {
+      this.gameOver = true;
+      this.finished = true;
+      this.callbacks.onHud(this.hud());
+      this.callbacks.onGameOver();
+      return;
+    }
+    this.respawn();
+  }
 
   private respawn(): void {
     Matter.Body.setPosition(this.ball, {
@@ -380,8 +408,7 @@ export class RedBallGame {
     });
     Matter.Body.setVelocity(this.ball, { x: 0, y: 0 });
     Matter.Body.setAngularVelocity(this.ball, 0);
-    this.hearts = 3;
-    this.invulnerableUntil = performance.now() + 1200;
+    this.invulnerableUntil = performance.now() + 1500;
     this.callbacks.onHud(this.hud());
   }
 
@@ -489,7 +516,7 @@ export class RedBallGame {
     }
 
     if (this.ball.position.y > this.level.height * T + 2 * T) {
-      this.respawn();
+      this.loseLife();
     }
 
     this.lastVy = this.ball.velocity.y;
