@@ -6,6 +6,8 @@ import {
   type AlphabetWord,
 } from './core/alphabet';
 import { Game } from './core/game';
+import { RedBallGame, type RedBallHud } from './games/redball/game';
+import { RED_BALL_COST } from './games/redball/level';
 import { letterAccent, letterKind } from './core/letters';
 import {
   DIFFICULTIES,
@@ -21,6 +23,7 @@ import { LEVEL_GROUPS, levelsFor, type Mode } from './core/levels';
 import {
   activeProfile,
   addProfile,
+  spendPoints,
   deleteProfile,
   loadProfiles,
   MAX_PROFILES,
@@ -47,7 +50,16 @@ import { pickWordHint, type WordHint } from './core/words';
 import { BoardView } from './ui/board';
 import { icon } from './ui/icons';
 
-type Screen = 'home' | 'levels' | 'game' | 'settings' | 'rules' | 'run' | 'alphabet' | 'profiles';
+type Screen =
+  | 'home'
+  | 'levels'
+  | 'game'
+  | 'settings'
+  | 'rules'
+  | 'run'
+  | 'alphabet'
+  | 'profiles'
+  | 'redball';
 type SoundName =
   | 'select'
   | 'click'
@@ -60,7 +72,7 @@ type SoundName =
 type SpeechKind = 'letter' | 'syllable' | 'word';
 type AlphabetMode = 1 | 2 | 3 | 4;
 
-const APP_VERSION = '0.10.2';
+const APP_VERSION = '0.11.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -128,6 +140,16 @@ export class App {
 
   private game: Game | null = null;
   private board: BoardView | null = null;
+  private redBall: RedBallGame | null = null;
+  private redBallPhase: 'ready' | 'playing' | 'paused' | 'done' = 'ready';
+  private redBallResult: { stars: number; total: number; time: number } | null = null;
+  private redBallHud: RedBallHud = {
+    hearts: 3,
+    stars: 0,
+    totalStars: 6,
+    paused: false,
+    time: 0,
+  };
   private screen: Screen = 'home';
   private mode: Mode = 'letters';
   private currentLevelIndex = 0;
@@ -198,6 +220,10 @@ export class App {
     this.root.addEventListener('change', this.onChange);
     this.root.addEventListener('input', this.onInput);
     window.addEventListener('pointerdown', () => this.sfx.unlock(), { once: true });
+    this.root.addEventListener('pointerdown', this.onRedBallPointerDown);
+    window.addEventListener('pointerup', this.releaseRedBallTouch);
+    window.addEventListener('pointercancel', this.releaseRedBallTouch);
+    window.addEventListener('blur', this.releaseRedBallTouch);
     document.addEventListener('fullscreenchange', this.syncFullscreenButtons);
     document.addEventListener('webkitfullscreenchange', this.syncFullscreenButtons);
 
@@ -790,6 +816,23 @@ export class App {
         this.clearRun();
         this.show('profiles');
         break;
+      case 'redball':
+        this.enterRedBall();
+        break;
+      case 'redball-start':
+        this.startRedBall();
+        break;
+      case 'redball-pause':
+      case 'redball-resume':
+        this.toggleRedBallPause();
+        break;
+      case 'redball-again':
+        this.restartRedBall();
+        break;
+      case 'redball-exit':
+        this.sfx.click();
+        this.show('home');
+        break;
       case 'select-profile': {
         const id = target.dataset.id;
         if (id) this.switchProfile(id);
@@ -1157,6 +1200,9 @@ export class App {
       case 'game':
         this.renderGame();
         break;
+      case 'redball':
+        this.renderRedBall();
+        break;
     }
     this.syncFullscreenButtons();
   }
@@ -1170,6 +1216,226 @@ export class App {
     this.board?.destroy();
     this.board = null;
     this.game = null;
+    this.redBall?.destroy();
+    this.redBall = null;
+    if (new URLSearchParams(window.location.search).has('qa')) {
+      delete (window as unknown as { __redball?: RedBallGame }).__redball;
+    }
+  }
+
+  private enterRedBall(): void {
+    if (this.progress.alphabet.points < RED_BALL_COST) {
+      this.sfx.blocked();
+      this.showToast(
+        `У тебя ${this.progress.alphabet.points} из ${RED_BALL_COST} звёздочек. Поиграй в азбуку`,
+      );
+      return;
+    }
+    const next = spendPoints(this.profiles, RED_BALL_COST);
+    if (!next) return;
+    this.profiles = next;
+    this.activeChild = activeProfile(next);
+    this.progress = this.activeChild.progress;
+    saveProfiles(next);
+    this.clearRun();
+    this.redBallPhase = 'ready';
+    this.redBallResult = null;
+    this.sfx.select();
+    this.show('redball');
+  }
+
+  private startRedBall(): void {
+    if (!this.redBall) return;
+    this.redBall.unlockSound();
+    if (this.redBallHud.paused) this.redBall.togglePause();
+    this.redBallPhase = 'playing';
+    this.updateRedBallOverlay();
+  }
+
+  private toggleRedBallPause(): void {
+    if (
+      !this.redBall ||
+      this.redBallPhase === 'ready' ||
+      this.redBallPhase === 'done'
+    ) {
+      return;
+    }
+    this.redBall.unlockSound();
+    this.redBall.togglePause();
+    this.redBallPhase = this.redBallHud.paused ? 'paused' : 'playing';
+    this.updateRedBallOverlay();
+  }
+
+  private restartRedBall(): void {
+    if (!this.redBall) return;
+    this.redBall.unlockSound();
+    this.redBall.restart();
+    this.redBallPhase = 'playing';
+    this.redBallResult = null;
+    this.updateRedBallOverlay();
+  }
+
+  private finishRedBall(stars: number, total: number, time: number): void {
+    this.redBallPhase = 'done';
+    this.redBallResult = { stars, total, time };
+    this.updateRedBallOverlay();
+  }
+
+  private applyRedBallHud(hud: RedBallHud): void {
+    this.redBallHud = hud;
+    const hearts = this.root.querySelector<HTMLElement>('#rb-hearts');
+    if (hearts) {
+      hearts.innerHTML = [0, 1, 2]
+        .map(
+          (index) =>
+            `<span class="rb-heart ${index < hud.hearts ? 'is-full' : ''}">${icon('heart')}</span>`,
+        )
+        .join('');
+    }
+    const stars = this.root.querySelector<HTMLElement>('#rb-stars');
+    if (stars) {
+      stars.innerHTML = `${icon('star')} <span>${hud.stars}/${hud.totalStars}</span>`;
+    }
+    if (this.redBallPhase === 'ready' || this.redBallPhase === 'done') return;
+    this.redBallPhase = hud.paused ? 'paused' : 'playing';
+    this.updateRedBallOverlay();
+  }
+
+  private updateRedBallOverlay(): void {
+    const overlay = this.root.querySelector<HTMLElement>('#rb-overlay');
+    if (!overlay) return;
+    if (this.redBallPhase === 'playing') {
+      overlay.classList.add('is-hidden');
+      overlay.innerHTML = '';
+      return;
+    }
+    overlay.classList.remove('is-hidden');
+    const points = this.progress.alphabet.points;
+
+    if (this.redBallPhase === 'ready') {
+      overlay.innerHTML = `
+        <div class="rb-card">
+          <p class="rb-kicker">игра-награда</p>
+          <h2>Красный шарик</h2>
+          <p class="rb-text">Катись, прыгай и собери все звёзды. Управление: ◀ ▶ и ▲, на планшете — кнопки внизу.</p>
+          <p class="rb-note">Вход стоил ${RED_BALL_COST} ${icon('star')}. Осталось ${points}.</p>
+          <div class="rb-card-actions">
+            <button type="button" class="rb-primary" data-action="redball-start">Поехали</button>
+            <button type="button" class="rb-secondary" data-action="redball-exit">Назад</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (this.redBallPhase === 'paused') {
+      overlay.innerHTML = `
+        <div class="rb-card">
+          <p class="rb-kicker">пауза</p>
+          <h2>Отдохнём?</h2>
+          <div class="rb-card-actions">
+            <button type="button" class="rb-primary" data-action="redball-resume">Продолжить</button>
+            <button type="button" class="rb-secondary" data-action="redball-again">Заново</button>
+            <button type="button" class="rb-secondary" data-action="redball-exit">Домой</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const result = this.redBallResult;
+    if (!result) {
+      overlay.innerHTML = '';
+      return;
+    }
+    const filled = '★'.repeat(result.stars);
+    const empty = '☆'.repeat(Math.max(0, 3 - result.stars));
+    overlay.innerHTML = `
+      <div class="rb-card">
+        <p class="rb-kicker">уровень пройден</p>
+        <h2>${result.stars === 3 ? 'Все звёзды!' : 'Молодец!'}</h2>
+        <div class="rb-result-stars" aria-label="${result.stars} из 3 звёзд">${filled}<span>${empty}</span></div>
+        <p class="rb-text">Собрано ${this.redBallHud.stars} из ${result.total} звёзд · ${result.time
+          .toFixed(1)
+          .replace('.', ',')} с</p>
+        <div class="rb-card-actions">
+          <button type="button" class="rb-primary" data-action="redball-again">Ещё раз</button>
+          <button type="button" class="rb-secondary" data-action="redball-exit">Домой</button>
+        </div>
+      </div>
+    `;
+  }
+
+  private onRedBallPointerDown = (event: PointerEvent): void => {
+    const target = (event.target as HTMLElement | null)?.closest(
+      '[data-touch]',
+    ) as HTMLElement | null;
+    if (!target || !this.redBall) return;
+    const control = target.dataset.touch;
+    if (control !== 'left' && control !== 'right' && control !== 'jump') return;
+    event.preventDefault();
+    target.classList.add('is-pressed');
+    this.redBall.setTouch(control, true);
+  };
+
+  private releaseRedBallTouch = (): void => {
+    this.redBall?.setTouch('left', false);
+    this.redBall?.setTouch('right', false);
+    this.redBall?.setTouch('jump', false);
+    this.root
+      .querySelectorAll<HTMLElement>('[data-touch].is-pressed')
+      .forEach((element) => element.classList.remove('is-pressed'));
+  };
+
+  private redBallTemplate(): string {
+    return `
+      <section class="screen redball-screen">
+        <canvas id="redball-canvas" aria-label="Красный шарик"></canvas>
+        <div class="rb-hud">
+          <button type="button" class="rb-hud-btn" data-action="redball-exit" aria-label="Выйти домой">${icon('home')}</button>
+          <div class="rb-hearts" id="rb-hearts"></div>
+          <div class="rb-stars" id="rb-stars">${icon('star')} <span>0/6</span></div>
+          <span class="rb-spacer"></span>
+          <button type="button" class="rb-hud-btn" data-action="redball-pause" aria-label="Пауза">❚❚</button>
+          <button type="button" class="rb-hud-btn" data-action="fullscreen" aria-label="Во весь экран">${icon('expand')}</button>
+        </div>
+        <div class="rb-controls">
+          <div class="rb-move">
+            <button type="button" class="rb-touch-btn" data-touch="left" aria-label="Влево">◀</button>
+            <button type="button" class="rb-touch-btn" data-touch="right" aria-label="Вправо">▶</button>
+          </div>
+          <button type="button" class="rb-touch-btn rb-jump-btn" data-touch="jump" aria-label="Прыжок">▲</button>
+        </div>
+        <div class="rb-overlay" id="rb-overlay"></div>
+      </section>
+    `;
+  }
+
+  private renderRedBall(): void {
+    this.root.innerHTML = this.redBallTemplate();
+    const canvas = this.root.querySelector<HTMLCanvasElement>('#redball-canvas');
+    if (!canvas) return;
+    try {
+      this.redBall = new RedBallGame(
+        canvas,
+        {
+          onHud: (hud) => this.applyRedBallHud(hud),
+          onFinish: (stars, total, time) => this.finishRedBall(stars, total, time),
+        },
+        this.progress.settings.sound,
+      );
+    } catch (error) {
+      console.error('Не удалось запустить «Красный шарик»', error);
+      this.screen = 'home';
+      this.render();
+      return;
+    }
+    if (new URLSearchParams(window.location.search).has('qa')) {
+      (window as unknown as { __redball?: RedBallGame }).__redball = this.redBall;
+    }
+    this.redBallPhase = 'ready';
+    this.redBall.togglePause();
+    this.updateRedBallOverlay();
   }
 
   private renderGame(): void {
@@ -2588,6 +2854,16 @@ export class App {
           <button type="button" class="play-button" data-action="play" aria-label="Играть">
             <span class="play-circle">${icon('play')}</span>
             <span class="play-label">Играть</span>
+          </button>
+          <button type="button" class="reward-card ${
+            this.progress.alphabet.points >= RED_BALL_COST ? '' : 'is-locked'
+          }" data-action="redball" aria-label="Красный шарик, вход ${RED_BALL_COST} звёздочек">
+            <span class="reward-ball" aria-hidden="true"></span>
+            <span class="reward-copy">
+              <strong>Красный шарик</strong>
+              <small>игра-награда</small>
+            </span>
+            <span class="reward-price">${RED_BALL_COST} ${icon('star')}<em>у тебя ${this.progress.alphabet.points}</em></span>
           </button>
           <div class="home-actions">
             <button type="button" class="pill-btn" data-action="levels">

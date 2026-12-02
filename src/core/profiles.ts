@@ -137,6 +137,27 @@ export function loadProfiles(): ProfilesState {
   };
 }
 
+/** Списывает очки азбуки у активного профиля. null — очков не хватило. */
+export function spendPoints(
+  state: ProfilesState,
+  amount: number,
+): ProfilesState | null {
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const child = activeProfile(state);
+  const points = child.progress.alphabet.points;
+  if (points < amount) return null;
+  const progress: Progress = {
+    ...child.progress,
+    alphabet: { ...child.progress.alphabet, points: points - amount },
+  };
+  return {
+    ...state,
+    children: state.children.map((item) =>
+      item.id === child.id ? { ...item, progress } : item,
+    ),
+  };
+}
+
 export function saveProfiles(state: ProfilesState): void {
   try {
     window.localStorage.setItem(PROFILES_KEY, JSON.stringify(state));

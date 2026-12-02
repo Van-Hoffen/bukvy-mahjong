@@ -1,7 +1,7 @@
 {
   "name": "bukvy-mahjong",
   "private": true,
-  "version": "0.10.2",
+  "version": "0.11.0",
   "type": "module",
   "description": "Маджонг-азбука для детей 5–7 лет: пары букв, фигуры, локальный голос (позже)",
   "scripts": {
@@ -12,6 +12,7 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
+    "@types/matter-js": "^0.19.8",
     "@types/node": "^26.6.11",
     "playwright": "^1.65.1",
     "typescript": "^7.0.2",
@@ -20,6 +21,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource/nunito": "^5.3.0"
+    "@fontsource/nunito": "^5.3.0",
+    "matter-js": "^0.20.0"
   }
 }

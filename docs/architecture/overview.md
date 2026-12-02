@@ -1,12 +1,13 @@
 # Архитектура — обзор
 
-**Updated:** 2026-12-02, v0.8.3.
+**Updated:** 2026-12-02, v0.11.0.
 
 ## Runtime
 
 - **Vite + TypeScript + DOM/CSS**, PWA.
 - Точка входа: `src/main.ts` → `App` (`src/app.ts`).
-- Экраны: home, levels, game, settings, rules.
+- Экраны: home, levels, game, settings, rules, run, alphabet, profiles,
+  redball.
 - PWA: `vite-plugin-pwa`, service worker, GitHub Pages.
 - Никаких сетевых вызовов в рантайме: шрифты, иконки и голос — локально.
 
@@ -24,13 +25,16 @@
 | `src/core/voice.ts` | локальные OGG/MP3 + speechSynthesis fallback |
 | `src/core/audio.ts` | Web Audio UI-звуки |
 | `src/core/words.ts` | слова-подсказки, варианты, картинки |
+| `src/core/profiles.ts` | профили детей, активный ребёнок, списание очков |
+| `src/games/redball/` | игра-награда: уровень, Matter.js, частицы, звук |
 
 ## UI
 
 - `src/ui/board.ts` — отрисовка поля, лоток, полёт, столкновение, осколки,
   очередь ввода.
 - `src/ui/icons.ts` — inline SVG.
-- `src/styles/base.css`, `game.css` — тема, экраны, heart/UI анимации.
+- `src/styles/base.css`, `game.css`, `redball.css` — тема, экраны, heart/UI
+  анимации, игра-награда.
 
 ## Данные
 
@@ -52,4 +56,6 @@
 - Солвер использует 30-битную маску: **не больше 30 кубиков** на поле.
 - Голос — только локальные файлы; ASR не реализован.
 - Забег: MVP 0.9.0 — сложности, 3–5 полей, сердца, подсказки и счёт.
-- Азбука: 0.10.0 — 33 буквы, 4 режима, очки, подсказки, таблица.
+- Азбука: 0.11.0 — 33 буквы, 4 режима, очки, профили, таблица.
+- «Красный шарик»: один уровень, Matter.js, вход за 5 очков; 30-битная маска
+  солвера к нему не относится.

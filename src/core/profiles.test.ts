@@ -6,6 +6,7 @@ import {
   createProfile,
   deleteProfile,
   setActiveProfile,
+  spendPoints,
   type ProfilesState,
 } from './profiles';
 
@@ -36,6 +37,17 @@ describe('профили детей', () => {
 
     const extra = addProfile(state, 'Лишний', '🐼');
     expect(extra.children).toHaveLength(MAX_PROFILES);
+  });
+
+  it('списывает очки только при достаточном балансе', () => {
+    const state = stateWith(1);
+    state.children[0].progress.alphabet.points = 7;
+
+    expect(spendPoints(state, 8)).toBeNull();
+    const paid = spendPoints(state, 5);
+    expect(paid).not.toBeNull();
+    expect(paid?.children[0].progress.alphabet.points).toBe(2);
+    expect(state.children[0].progress.alphabet.points).toBe(7);
   });
 
   it('переключает активный профиль и не даёт удалить последний', () => {
