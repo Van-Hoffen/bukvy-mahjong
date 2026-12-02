@@ -2984,3 +2984,226 @@ label {
   line-height: 0.9;
   color: var(--accent);
 }
+
+/* ---------- Профили детей ---------- */
+
+.home-profile {
+  position: absolute;
+  top: calc(12px + var(--safe-top));
+  left: calc(14px + var(--safe-left));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px 13px 6px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 182, 74, 0.28);
+  background: rgba(3, 26, 20, 0.68);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.24);
+}
+
+.home-profile span:first-child {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.profiles-screen {
+  padding-bottom: calc(36px + var(--safe-bottom));
+}
+
+.profiles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  width: 100%;
+  max-width: 880px;
+  margin: 26px auto 0;
+  padding: 0 24px;
+}
+
+.profile-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-height: 190px;
+  padding: 20px 14px;
+  border: 2px solid rgba(240, 182, 74, 0.22);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 30% 0%, rgba(255, 255, 255, 0.12), transparent 55%),
+    linear-gradient(160deg, rgba(16, 72, 55, 0.94), rgba(6, 37, 29, 0.96));
+  color: var(--text);
+  font-family: var(--font);
+  cursor: pointer;
+  box-shadow: 0 9px 0 rgba(0, 0, 0, 0.26), 0 20px 30px rgba(0, 0, 0, 0.24);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.profile-card:hover {
+  transform: translateY(-3px);
+}
+
+.profile-card.is-active {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 5px rgba(240, 182, 74, 0.16), 0 9px 0 rgba(0, 0, 0, 0.26);
+}
+
+.profile-avatar {
+  font-size: clamp(48px, 9vw, 74px);
+  line-height: 1;
+}
+
+.profile-name {
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.profile-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 900;
+  color: #f3ce80;
+}
+
+.profile-points .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.profile-now {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #3d230f;
+  font-size: 9px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.profiles-admin {
+  margin: 0 0 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(240, 182, 74, 0.16);
+}
+
+.profiles-admin h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.profile-admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-admin-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(3, 26, 20, 0.36);
+}
+
+.profile-admin-row.is-active {
+  box-shadow: inset 0 0 0 1px rgba(240, 182, 74, 0.4);
+}
+
+.profile-admin-avatar {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.profile-admin-name {
+  flex: 1;
+  min-width: 80px;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.profile-admin-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #f3ce80;
+}
+
+.profile-admin-points .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.profile-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.profile-add input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(240, 182, 74, 0.24);
+  border-radius: 12px;
+  background: rgba(3, 26, 20, 0.44);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.avatar-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.avatar-choice {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(240, 182, 74, 0.2);
+  border-radius: 12px;
+  background: rgba(3, 26, 20, 0.36);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.avatar-choice.is-active {
+  border-color: var(--gold);
+  background: rgba(240, 182, 74, 0.16);
+  box-shadow: 0 0 0 2px rgba(240, 182, 74, 0.2);
+}
+
+@media (max-width: 560px) {
+  .profiles-grid {
+    padding: 0 14px;
+  }
+
+  .home-profile span:last-child {
+    max-width: 90px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

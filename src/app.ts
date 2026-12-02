@@ -18,17 +18,27 @@ import {
   type EndlessRun,
 } from './core/endless';
 import { LEVEL_GROUPS, levelsFor, type Mode } from './core/levels';
+import {
+  activeProfile,
+  addProfile,
+  deleteProfile,
+  loadProfiles,
+  MAX_PROFILES,
+  PROFILE_AVATARS,
+  saveProfiles,
+  setActiveProfile,
+  type ChildProfile,
+  type ProfilesState,
+} from './core/profiles';
 import { LAYOUTS, floorsOf } from './core/layouts';
 import {
   addHints,
   firstUnfinishedIndex,
   hintReward,
   isLevelUnlocked,
-  loadProgress,
   MAX_HINTS,
   recordWin,
   resetProgress,
-  saveProgress,
   totalStars,
 } from './core/storage';
 import type { LevelDef, Progress, Tile } from './core/types';
@@ -37,7 +47,7 @@ import { pickWordHint, type WordHint } from './core/words';
 import { BoardView } from './ui/board';
 import { icon } from './ui/icons';
 
-type Screen = 'home' | 'levels' | 'game' | 'settings' | 'rules' | 'run' | 'alphabet';
+type Screen = 'home' | 'levels' | 'game' | 'settings' | 'rules' | 'run' | 'alphabet' | 'profiles';
 type SoundName =
   | 'select'
   | 'click'
@@ -50,7 +60,7 @@ type SoundName =
 type SpeechKind = 'letter' | 'syllable' | 'word';
 type AlphabetMode = 1 | 2 | 3 | 4;
 
-const APP_VERSION = '0.10.1';
+const APP_VERSION = '0.10.2';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -106,7 +116,13 @@ const DECOR_TILES = [
 ];
 
 export class App {
+  private profiles: ProfilesState;
+  private activeChild: ChildProfile;
   private progress: Progress;
+  private newChildName = '';
+  private newChildAvatar = PROFILE_AVATARS[0];
+  private deleteChildId: string | null = null;
+  private deleteChildTimer = 0;
   private readonly sfx: Sfx;
   private readonly voice: Voice;
 
@@ -169,7 +185,9 @@ export class App {
   private recording = false;
 
   constructor(private readonly root: HTMLElement) {
-    this.progress = loadProgress();
+    this.profiles = loadProfiles();
+    this.activeChild = activeProfile(this.profiles);
+    this.progress = this.activeChild.progress;
     this.sfx = new Sfx(this.progress.settings.sound);
     this.voice = new Voice(
       this.progress.settings.sound && this.progress.settings.voice,
@@ -183,6 +201,7 @@ export class App {
     document.addEventListener('fullscreenchange', this.syncFullscreenButtons);
     document.addEventListener('webkitfullscreenchange', this.syncFullscreenButtons);
 
+    this.screen = this.profiles.children.length > 1 ? 'profiles' : 'home';
     this.render();
   }
 
@@ -194,6 +213,80 @@ export class App {
     this.run = null;
     this.runLevel = null;
     this.runLast = null;
+  }
+
+  private persistProgress(): void {
+    this.activeChild.progress = this.progress;
+    this.profiles = {
+      ...this.profiles,
+      activeChildId: this.activeChild.id,
+      children: this.profiles.children.map((child) =>
+        child.id === this.activeChild.id ? this.activeChild : child,
+      ),
+    };
+    saveProfiles(this.profiles);
+  }
+
+  private switchProfile(id: string): void {
+    const child = this.profiles.children.find((item) => item.id === id);
+    if (!child) return;
+    this.activeChild = child;
+    this.progress = child.progress;
+    this.profiles = setActiveProfile(this.profiles, id);
+    saveProfiles(this.profiles);
+    this.sfx.select();
+    this.screen = 'home';
+    window.scrollTo(0, 0);
+    this.render();
+  }
+
+  private addChild(): void {
+    if (this.profiles.children.length >= MAX_PROFILES) {
+      this.showToast(`Максимум ${MAX_PROFILES} профилей`);
+      return;
+    }
+    const name = this.newChildName.trim();
+    if (!name) {
+      this.showToast('Введи имя ребёнка');
+      return;
+    }
+    const next = addProfile(this.profiles, name, this.newChildAvatar);
+    if (next.children.length === this.profiles.children.length) return;
+    this.profiles = next;
+    this.activeChild = activeProfile(this.profiles);
+    this.progress = this.activeChild.progress;
+    this.newChildName = '';
+    saveProfiles(this.profiles);
+    this.sfx.select();
+    this.render();
+    this.showToast(`Добавлен профиль: ${this.activeChild.name}`);
+  }
+
+  private deleteChild(id: string): void {
+    if (this.profiles.children.length <= 1) {
+      this.showToast('Должен остаться хотя бы один профиль');
+      return;
+    }
+    if (this.deleteChildId !== id) {
+      this.deleteChildId = id;
+      window.clearTimeout(this.deleteChildTimer);
+      this.deleteChildTimer = window.setTimeout(() => {
+        this.deleteChildId = null;
+        if (this.screen === 'settings') this.render();
+      }, 4000);
+      this.render();
+      this.showToast('Нажми «Удалить» ещё раз');
+      return;
+    }
+    this.deleteChildId = null;
+    window.clearTimeout(this.deleteChildTimer);
+    this.profiles = deleteProfile(this.profiles, id);
+    this.activeChild = activeProfile(this.profiles);
+    this.progress = this.activeChild.progress;
+    saveProfiles(this.profiles);
+    this.sfx.click();
+    this.render();
+    this.showToast('Профиль удалён');
   }
 
   private prepareAlphabet(): void {
@@ -407,7 +500,7 @@ export class App {
     this.progress.alphabet.stats[target.letter] = stats;
 
     if (letter !== target.letter) {
-      saveProgress(this.progress);
+      this.persistProgress();
       this.shakeAlphabetCard(letter);
       this.sfx.blocked();
       this.restartAlphabetHintTimers();
@@ -417,7 +510,7 @@ export class App {
     stats.correct += 1;
     this.progress.alphabet.points += 1;
     this.progress.alphabet.bonusProgress += 1;
-    saveProgress(this.progress);
+    this.persistProgress();
     this.alphabetLocked = true;
     this.clearAlphabetTimers();
     this.markAlphabetCorrect(letter);
@@ -444,7 +537,7 @@ export class App {
     this.progress.alphabet.stats[target.letter] = stats;
 
     if (word !== target.word.word) {
-      saveProgress(this.progress);
+      this.persistProgress();
       const wrong = this.root.querySelector<HTMLElement>(
         `.alphabet-picture-card[data-word="${word}"]`,
       );
@@ -458,7 +551,7 @@ export class App {
     stats.correct += 1;
     this.progress.alphabet.points += 1;
     this.progress.alphabet.bonusProgress += 1;
-    saveProgress(this.progress);
+    this.persistProgress();
     this.alphabetLocked = true;
     this.clearAlphabetTimers();
     this.root
@@ -520,7 +613,7 @@ export class App {
     }
     this.progress.alphabet.bonusesEarned += 1;
     this.progress.alphabet.bonusProgress = 0;
-    saveProgress(this.progress);
+    this.persistProgress();
     this.alphabetLocked = true;
     this.updateAlphabetScore();
     this.showAlphabetReward(label, type);
@@ -589,7 +682,7 @@ export class App {
         this.run.bonuses.returnTile + inventory.returnTile,
       );
       this.progress.runBonuses = { shuffle: 0, returnTile: 0 };
-      saveProgress(this.progress);
+      this.persistProgress();
     }
     this.runLevel = generateEndlessLevel(this.run);
     this.mode = 'letters';
@@ -693,9 +786,34 @@ export class App {
         this.closeAlphabetReward();
         this.nextAlphabetQuestion();
         break;
+      case 'profiles':
+        this.clearRun();
+        this.show('profiles');
+        break;
+      case 'select-profile': {
+        const id = target.dataset.id;
+        if (id) this.switchProfile(id);
+        break;
+      }
+      case 'new-child-avatar': {
+        const avatar = target.dataset.avatar;
+        if (avatar && PROFILE_AVATARS.includes(avatar)) {
+          this.newChildAvatar = avatar;
+          this.render();
+        }
+        break;
+      }
+      case 'add-child':
+        this.addChild();
+        break;
+      case 'delete-child': {
+        const id = target.dataset.id;
+        if (id) this.deleteChild(id);
+        break;
+      }
       case 'intro-done':
         this.progress.settings.seenIntro = true;
-        saveProgress(this.progress);
+        this.persistProgress();
         this.closeIntro();
         break;
       case 'settings':
@@ -780,7 +898,7 @@ export class App {
       case 'praise-preset': {
         const text = target.dataset.text ?? 'Молодец!';
         this.progress.settings.praiseText = text;
-        saveProgress(this.progress);
+        this.persistProgress();
         const field = this.root.querySelector<HTMLInputElement>(
           '[data-setting="praiseText"]',
         );
@@ -793,7 +911,7 @@ export class App {
         break;
       case 'praise-clear':
         this.progress.settings.praiseAudio = null;
-        saveProgress(this.progress);
+        this.persistProgress();
         this.render();
         this.showToast('Запись поощрения удалена');
         break;
@@ -854,21 +972,21 @@ export class App {
 
     if (input.dataset.setting === 'askRepeat') {
       this.progress.settings.askRepeat = input.checked;
-      saveProgress(this.progress);
+      this.persistProgress();
       this.sfx.click();
       return;
     }
 
     if (input.dataset.setting === 'praiseEveryPair') {
       this.progress.settings.praiseEveryPair = input.checked;
-      saveProgress(this.progress);
+      this.persistProgress();
       this.sfx.click();
       return;
     }
 
     if (input.dataset.setting === 'strictMode') {
       this.progress.settings.strictMode = input.checked;
-      saveProgress(this.progress);
+      this.persistProgress();
       this.sfx.click();
       this.updateLives();
       return;
@@ -876,14 +994,14 @@ export class App {
 
     if (input.dataset.setting === 'debugMode') {
       this.progress.settings.debugMode = input.checked;
-      saveProgress(this.progress);
+      this.persistProgress();
       this.sfx.click();
       return;
     }
 
     if (input.dataset.setting === 'alphabetHints') {
       this.progress.settings.alphabetHints = input.checked;
-      saveProgress(this.progress);
+      this.persistProgress();
       this.sfx.click();
     }
   };
@@ -896,15 +1014,20 @@ export class App {
       const rate = Math.min(1.15, Math.max(0.7, Number(input.value) || 0.9));
       this.progress.settings.voiceRate = rate;
       this.voice.setRate(rate);
-      saveProgress(this.progress);
+      this.persistProgress();
       const output = this.root.querySelector<HTMLElement>('[data-voice-rate]');
       if (output) output.textContent = `${rate.toFixed(2)}×`;
       return;
     }
 
+    if (input.dataset.setting === 'newChildName') {
+      this.newChildName = input.value.slice(0, 20);
+      return;
+    }
+
     if (input.dataset.setting === 'praiseText') {
       this.progress.settings.praiseText = input.value.slice(0, 80);
-      saveProgress(this.progress);
+      this.persistProgress();
     }
   };
 
@@ -1027,6 +1150,9 @@ export class App {
       case 'alphabet':
         if (this.alphabetPictures.size === 0) this.prepareAlphabet();
         this.root.innerHTML = this.alphabetTemplate();
+        break;
+      case 'profiles':
+        this.root.innerHTML = this.profilesTemplate();
         break;
       case 'game':
         this.renderGame();
@@ -1236,6 +1362,7 @@ export class App {
     const reward = hintReward(previous, stars);
     this.progress = recordWin(this.progress, level.id, stars);
     const added = addHints(this.progress, reward);
+    this.persistProgress();
     this.sfx.win();
     void this.voice.playPraise(
       this.progress.settings.praiseText,
@@ -1951,7 +2078,7 @@ export class App {
         this.run.hints = Math.max(0, this.run.hints - 1);
       } else {
         this.progress.hints = Math.max(0, this.progress.hints - 1);
-        saveProgress(this.progress);
+        this.persistProgress();
       }
       this.updateHintCount();
       this.board.flashHint(result.boardIds, result.trayId);
@@ -2073,7 +2200,7 @@ export class App {
 
   private setSound(enabled: boolean): void {
     this.progress.settings.sound = enabled;
-    saveProgress(this.progress);
+    this.persistProgress();
     this.sfx.setEnabled(enabled);
     this.voice.setEnabled(enabled && this.progress.settings.voice);
     if (enabled) this.sfx.click();
@@ -2096,7 +2223,7 @@ export class App {
 
   private setVoice(enabled: boolean): void {
     this.progress.settings.voice = enabled;
-    saveProgress(this.progress);
+    this.persistProgress();
     this.voice.setEnabled(this.progress.settings.sound && enabled);
     if (enabled) {
       void this.voice.speakSequence('А', 'letter', pickWordHint('А'));
@@ -2169,7 +2296,7 @@ export class App {
         const data = typeof reader.result === 'string' ? reader.result : '';
         if (data) {
           this.progress.settings.praiseAudio = data;
-          saveProgress(this.progress);
+          this.persistProgress();
         }
         if (this.screen === 'settings') this.render();
         this.showToast(data ? 'Поощрение записано' : 'Не удалось записать');
@@ -2286,6 +2413,7 @@ export class App {
     this.resetArmed = false;
     window.clearTimeout(this.resetTimer);
     this.progress = resetProgress();
+    this.persistProgress();
     this.sfx.click();
     this.render();
     this.showToast('Прогресс сброшен');
@@ -2443,6 +2571,10 @@ export class App {
       <section class="screen home-screen">
         <div class="home-decor" aria-hidden="true">${decor}</div>
         <button type="button" class="icon-btn home-fullscreen" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
+        <button type="button" class="home-profile" data-action="profiles" aria-label="Профиль: ${this.escapeHtml(this.activeChild.name)}">
+          <span aria-hidden="true">${this.activeChild.avatar}</span>
+          <span>${this.escapeHtml(this.activeChild.name)}</span>
+        </button>
         <div class="home-content">
           <div class="brand">
             <div class="brand-stack" aria-hidden="true">
@@ -2574,6 +2706,37 @@ export class App {
         <p class="mode-subtitle">${info.subtitle}${this.progress.settings.debugMode ? ' · режим отладки: все уровни открыты' : ''}</p>
         <div class="level-grid">${cards}</div>
         <p class="screen-note">Кубик можно взять, только если сверху ничего нет и хотя бы одна длинная сторона свободна. За уровень даётся 3 сердца, а подсказки зарабатываются звёздами.</p>
+      </section>
+    `;
+  }
+
+  private profilesTemplate(): string {
+    const cards = this.profiles.children
+      .map((child) => {
+        const active = child.id === this.activeChild.id;
+        return `
+          <button type="button" class="profile-card ${active ? 'is-active' : ''}" data-action="select-profile" data-id="${child.id}" aria-label="Играть за ${child.name}">
+            <span class="profile-avatar" aria-hidden="true">${child.avatar}</span>
+            <span class="profile-name">${this.escapeHtml(child.name)}</span>
+            <span class="profile-points">${icon('star')} ${child.progress.alphabet.points}</span>
+            ${active ? '<span class="profile-now">сейчас</span>' : ''}
+          </button>
+        `;
+      })
+      .join('');
+
+    return `
+      <section class="screen profiles-screen">
+        <header class="topbar">
+          <button type="button" class="icon-btn" data-action="home" aria-label="Домой">${icon('home')}</button>
+          <div class="topbar-title">
+            <h2>Кто играет?</h2>
+            <span>выбери свой профиль</span>
+          </div>
+          <button type="button" class="icon-btn" data-action="settings" aria-label="Родителям" title="Родителям">${icon('gear')}</button>
+        </header>
+        <div class="profiles-grid">${cards}</div>
+        <p class="screen-note">${this.profiles.children.length}/${MAX_PROFILES} профилей. Новые профили и аватарки — в «Родителям».</p>
       </section>
     `;
   }
@@ -2829,6 +2992,37 @@ export class App {
         </header>
 
         <div class="settings-card">
+          <div class="profiles-admin">
+            <h3>Дети</h3>
+            <div class="profile-admin-list">
+              ${this.profiles.children
+                .map((child) => {
+                  const active = child.id === this.activeChild.id;
+                  return `
+                    <div class="profile-admin-row ${active ? 'is-active' : ''}">
+                      <span class="profile-admin-avatar" aria-hidden="true">${child.avatar}</span>
+                      <span class="profile-admin-name">${this.escapeHtml(child.name)}</span>
+                      <span class="profile-admin-points">${icon('star')} ${child.progress.alphabet.points}</span>
+                      <button type="button" class="mini-btn" data-action="select-profile" data-id="${child.id}">${active ? 'Сейчас' : 'Играть'}</button>
+                      <button type="button" class="mini-btn mini-btn-danger" data-action="delete-child" data-id="${child.id}" ${this.profiles.children.length <= 1 ? 'disabled' : ''}>${this.deleteChildId === child.id ? 'Точно?' : 'Удалить'}</button>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+            <div class="profile-add">
+              <input type="text" data-setting="newChildName" maxlength="20" value="${this.escapeHtml(this.newChildName)}" placeholder="Имя ребёнка">
+              <div class="avatar-picker">
+                ${PROFILE_AVATARS.map(
+                  (avatar) =>
+                    `<button type="button" class="avatar-choice ${this.newChildAvatar === avatar ? 'is-active' : ''}" data-action="new-child-avatar" data-avatar="${avatar}" aria-label="Аватар ${avatar}">${avatar}</button>`,
+                ).join('')}
+              </div>
+              <button type="button" class="mini-btn" data-action="add-child" ${this.profiles.children.length >= MAX_PROFILES ? 'disabled' : ''}>Добавить ребёнка</button>
+            </div>
+            <p class="setting-note">Профилей: ${this.profiles.children.length} / ${MAX_PROFILES}. У каждого свои очки, статистика и прогресс.</p>
+          </div>
+
           <label class="setting-row">
             <span class="setting-copy">
               <strong>Звук и голос</strong>

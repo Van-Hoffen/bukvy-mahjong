@@ -33,6 +33,10 @@ export const DEFAULT_PROGRESS: Progress = {
   },
 };
 
+export function createDefaultProgress(): Progress {
+  return cloneDefault();
+}
+
 function cloneDefault(): Progress {
   return {
     completed: {},
@@ -145,9 +149,7 @@ export function saveProgress(progress: Progress): void {
 }
 
 export function resetProgress(): Progress {
-  const progress = cloneDefault();
-  saveProgress(progress);
-  return progress;
+  return cloneDefault();
 }
 
 export function recordWin(
@@ -157,7 +159,6 @@ export function recordWin(
 ): Progress {
   const previous = progress.completed[levelId] ?? 0;
   progress.completed[levelId] = Math.max(previous, Math.max(1, Math.min(3, stars)));
-  saveProgress(progress);
   return progress;
 }
 
@@ -195,6 +196,5 @@ export function hintReward(previousStars: number, stars: number): number {
 export function addHints(progress: Progress, amount: number): number {
   const before = clampHints(progress.hints);
   progress.hints = clampHints(before + Math.max(0, amount));
-  saveProgress(progress);
   return progress.hints - before;
 }
