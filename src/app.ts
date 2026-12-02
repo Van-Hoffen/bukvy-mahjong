@@ -80,7 +80,7 @@ type SoundName =
 type SpeechKind = 'letter' | 'syllable' | 'word';
 type AlphabetMode = 1 | 2 | 3 | 4;
 
-const APP_VERSION = '0.12.0';
+const APP_VERSION = '0.12.1';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -3027,7 +3027,9 @@ export class App {
               <strong>Красный шарик</strong>
               <small>игра-награда · ${RED_BALL_LEVEL_COUNT} уровней</small>
             </span>
-            <span class="reward-price">${RED_BALL_COST} ${icon('star')}<em>${
+            <span class="reward-price">${
+              this.progress.settings.debugMode ? 0 : RED_BALL_COST
+            } ${icon('star')}<em>${
               this.progress.settings.debugMode
                 ? 'отладка'
                 : `${redBallDone}/${RED_BALL_LEVEL_COUNT}`
