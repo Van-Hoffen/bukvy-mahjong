@@ -38,6 +38,7 @@ import {
   type ProfilesState,
 } from './core/profiles';
 import { LAYOUTS, floorsOf } from './core/layouts';
+import { readingPointReward as readingReward } from './core/rewards';
 import {
   addHints,
   firstUnfinishedIndex,
@@ -80,7 +81,7 @@ type SoundName =
 type SpeechKind = 'letter' | 'syllable' | 'word';
 type AlphabetMode = 1 | 2 | 3 | 4;
 
-const APP_VERSION = '0.12.1';
+const APP_VERSION = '0.13.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -208,6 +209,7 @@ export class App {
     level: LevelDef;
     stars: number;
     hints: number;
+    points: number;
   } | null = null;
 
   private mediaRecorder: MediaRecorder | null = null;
@@ -1776,6 +1778,19 @@ export class App {
     resolve?.();
   }
 
+  /**
+   * Очки азбуки за чтение: только уровни, где слово нужно сопоставить
+   * с картинкой. Награда — за улучшение рекорда звёзд, без фарма.
+   */
+  private readingPointReward(
+    level: LevelDef,
+    previousStars: number,
+    stars: number,
+  ): number {
+    if (this.mode !== 'reading') return 0;
+    return readingReward(level.faceMode, previousStars, stars);
+  }
+
   private finishLevel(): void {
     if (!this.game) return;
     if (this.run) {
@@ -1789,6 +1804,8 @@ export class App {
     const level = this.game.level;
     const previous = this.progress.completed[level.id] ?? 0;
     const reward = hintReward(previous, stars);
+    const points = this.readingPointReward(level, previous, stars);
+    this.progress.alphabet.points += points;
     this.progress = recordWin(this.progress, level.id, stars);
     const added = addHints(this.progress, reward);
     this.persistProgress();
@@ -1800,9 +1817,9 @@ export class App {
     this.updateHintCount();
 
     if (this.mode === 'reading' && (this.currentLevelIndex + 1) % 5 === 0) {
-      this.showMiniGame(level, stars, added);
+      this.showMiniGame(level, stars, added, points);
     } else {
-      this.showWinOverlay(level, stars, added);
+      this.showWinOverlay(level, stars, added, points);
     }
   }
 
@@ -2123,10 +2140,15 @@ export class App {
     return game;
   }
 
-  private showMiniGame(level: LevelDef, stars: number, hints = 0): void {
+  private showMiniGame(
+    level: LevelDef,
+    stars: number,
+    hints = 0,
+    points = 0,
+  ): void {
     const screen = this.root.querySelector<HTMLElement>('.game-screen');
     if (!screen) {
-      this.showWinOverlay(level, stars, hints);
+      this.showWinOverlay(level, stars, hints, points);
       return;
     }
 
@@ -2135,7 +2157,7 @@ export class App {
       forced && (MINI_GAMES as string[]).includes(forced)
         ? (forced as MiniGameId)
         : this.nextMiniGame();
-    this.pendingWin = { level, stars, hints };
+    this.pendingWin = { level, stars, hints, points };
     this.miniCollected = 0;
     this.miniDone = false;
     this.miniBusy = false;
@@ -2466,7 +2488,14 @@ export class App {
     this.miniCollected = 0;
     this.miniBusy = false;
     this.root.querySelector('[data-mini]')?.remove();
-    if (pending) this.showWinOverlay(pending.level, pending.stars, pending.hints);
+    if (pending) {
+      this.showWinOverlay(
+        pending.level,
+        pending.stars,
+        pending.hints,
+        pending.points,
+      );
+    }
   }
 
   private clearMiniGame(): void {
@@ -2886,7 +2915,12 @@ export class App {
     window.setTimeout(() => toast.remove(), 1900);
   }
 
-  private showWinOverlay(level: LevelDef, stars: number, hints = 0): void {
+  private showWinOverlay(
+    level: LevelDef,
+    stars: number,
+    hints = 0,
+    points = 0,
+  ): void {
     const screen = this.root.querySelector<HTMLElement>('.game-screen');
     if (!screen) return;
 
@@ -2911,6 +2945,11 @@ export class App {
           ${
             hints > 0
               ? `<p class="win-reward">${icon('bulb')} Подсказки +${hints}</p>`
+              : ''
+          }
+          ${
+            points > 0
+              ? `<p class="win-reward">${icon('star')} Очки +${points}</p>`
               : ''
           }
           <div class="win-figure" aria-hidden="true">${this.layoutPreview(level)}</div>
@@ -3149,7 +3188,11 @@ export class App {
           </div>
         </header>
         <div class="mode-tabs" role="tablist" aria-label="Режим">${tabs}</div>
-        <p class="mode-subtitle">${info.subtitle}${this.progress.settings.debugMode ? ' · режим отладки: все уровни открыты' : ''}</p>
+        <p class="mode-subtitle">${info.subtitle}${
+          this.mode === 'reading'
+            ? ' · за уровни со словами дают очки азбуки'
+            : ''
+        }${this.progress.settings.debugMode ? ' · режим отладки: все уровни открыты' : ''}</p>
         <div class="level-grid">${cards}</div>
         <p class="screen-note">Кубик можно взять, только если сверху ничего нет и хотя бы одна длинная сторона свободна. За уровень даётся 3 сердца, а подсказки зарабатываются звёздами.</p>
       </section>

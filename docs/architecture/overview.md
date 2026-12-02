@@ -1,6 +1,6 @@
 # Архитектура — обзор
 
-**Updated:** 2026-12-02, v0.12.0.
+**Updated:** 2026-12-02, v0.13.0.
 
 ## Runtime
 
@@ -25,6 +25,7 @@
 | `src/core/voice.ts` | локальные OGG/MP3 + speechSynthesis fallback |
 | `src/core/audio.ts` | Web Audio UI-звуки |
 | `src/core/words.ts` | слова-подсказки, варианты, картинки |
+| `src/core/rewards.ts` | очки за уровни чтения без фарма |
 | `src/core/profiles.ts` | профили детей, активный ребёнок, списание очков |
 | `src/games/redball/` | игра-награда: 30 уровней, Matter.js, частицы, звук |
 | `src/games/redball/levels.ts` | детерминированный генератор 30 уровней |
