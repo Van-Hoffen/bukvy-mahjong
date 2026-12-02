@@ -33,7 +33,7 @@ type SoundName =
   | 'win';
 type SpeechKind = 'letter' | 'syllable' | 'word';
 
-const APP_VERSION = '0.8.1';
+const APP_VERSION = '0.8.2';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -175,6 +175,11 @@ export class App {
         break;
       case 'rules':
         this.show('rules');
+        break;
+      case 'intro-done':
+        this.progress.settings.seenIntro = true;
+        saveProgress(this.progress);
+        this.closeIntro();
         break;
       case 'settings':
         this.show('settings');
@@ -372,6 +377,17 @@ export class App {
     this.render();
   }
 
+  private scrollToCurrentLevel(): void {
+    if (this.screen !== 'levels') return;
+    const card = this.root.querySelector<HTMLElement>('.level-card.is-current');
+    if (!card) return;
+    window.setTimeout(() => {
+      if (this.screen === 'levels') {
+        card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    }, 90);
+  }
+
   private startLevel(mode: Mode, index: number): void {
     const levels = levelsFor(mode);
     const level = levels[index];
@@ -403,6 +419,7 @@ export class App {
         break;
       case 'levels':
         this.root.innerHTML = this.levelsTemplate();
+        this.scrollToCurrentLevel();
         break;
       case 'settings':
         this.root.innerHTML = this.settingsTemplate();
@@ -417,6 +434,7 @@ export class App {
   }
 
   private destroyBoard(): void {
+    this.closeIntro();
     this.closeSayGate(false);
     this.clearMiniGame();
     this.board?.destroy();
@@ -454,12 +472,16 @@ export class App {
       sound: (name) => this.playSound(name),
       onMatch: (pair) => this.afterMatch(pair),
       onMiss: () => this.handleMiss(),
+      onReshuffle: () => this.showToast('Нет ходов — кубики перемешались'),
       onWin: () => this.finishLevel(),
       onProgress: () => this.updateMeter(),
     });
     this.board.mount();
     this.updateMeter();
     this.updateLives();
+    if (!this.progress.settings.seenIntro) {
+      window.setTimeout(() => this.showIntro(), 120);
+    }
   }
 
   /** После пары: произнести букву/слог и, если включено, попросить повторить. */
@@ -661,6 +683,48 @@ export class App {
     this.livesLost = lost;
   }
 
+  private showIntro(): void {
+    if (!this.game || this.root.querySelector('[data-intro]')) return;
+    const screen = this.root.querySelector<HTMLElement>('.game-screen');
+    if (!screen) return;
+
+    screen.insertAdjacentHTML(
+      'beforeend',
+      `
+      <div class="intro-overlay" data-intro role="dialog" aria-modal="true" aria-label="Как играть">
+        <div class="intro-card">
+          <span class="mini-kicker">Первый раз</span>
+          <h2>Как играть</h2>
+          <div class="intro-row">
+            <span class="intro-icon">${icon('grid')}</span>
+            <p><strong>Свободный кубик</strong> яркий. Нажми на него — он уедет в лоток.</p>
+          </div>
+          <div class="intro-row">
+            <span class="intro-icon">${icon('check')}</span>
+            <p><strong>Одинаковая буква</strong> в лотке — это пара. Пара красиво рассыпается.</p>
+          </div>
+          <div class="intro-row">
+            <span class="intro-icon">${icon('heart')}</span>
+            <p><strong>3 сердечка.</strong> Если лоток переполнится, одно сгорит. На нуле — «Почти!».</p>
+          </div>
+          <div class="intro-row">
+            <span class="intro-icon">${icon('bulb')}</span>
+            <p><strong>Подсказки</strong> тратятся. Новые дают за звёзды.</p>
+          </div>
+          <button type="button" class="primary-btn" data-action="intro-done">Понятно, играть</button>
+        </div>
+      </div>
+      `,
+    );
+    window.setTimeout(() => {
+      screen.querySelector<HTMLButtonElement>('[data-intro] button')?.focus();
+    }, 80);
+  }
+
+  private closeIntro(): void {
+    this.root.querySelector('[data-intro]')?.remove();
+  }
+
   private showFailOverlay(): void {
     if (this.root.querySelector('[data-fail]')) return;
     document.querySelectorAll('.toast').forEach((toast) => toast.remove());
@@ -810,6 +874,10 @@ export class App {
     if (!body) return;
     body.innerHTML = this.miniBodyMarkup();
     this.updateMiniProgress();
+    if (this.miniGame === 'sort' && !this.miniDone) {
+      const letter = this.sortQueue[this.sortIndex];
+      if (letter) void this.voice.speakToken(letter, 'letter');
+    }
   }
 
   private miniBodyMarkup(): string {
@@ -885,11 +953,12 @@ export class App {
     }
 
     const letter = this.sortQueue[this.sortIndex] ?? 'А';
+    const kind = letterKind(letter) === 'vowel' ? 'vowel' : 'consonant';
     return `
-      <div class="mini-sort-letter">${letter}</div>
+      <div class="mini-sort-letter is-${kind}">${letter}</div>
       <div class="mini-sort-baskets">
-        <button type="button" class="mini-basket" data-action="mini-sort" data-kind="vowel">Гласная</button>
-        <button type="button" class="mini-basket" data-action="mini-sort" data-kind="consonant">Согласная</button>
+        <button type="button" class="mini-basket" data-action="mini-sort" data-kind="vowel"><span class="basket-example">А</span>Гласная</button>
+        <button type="button" class="mini-basket" data-action="mini-sort" data-kind="consonant"><span class="basket-example">М</span>Согласная</button>
       </div>
     `;
   }
@@ -1543,6 +1612,7 @@ export class App {
     const completed = levels.filter(
       (level) => (this.progress.completed[level.id] ?? 0) > 0,
     ).length;
+    const currentIndex = firstUnfinishedIndex(levels, this.progress);
 
     const tabs = (['letters', 'syllables', 'reading'] as Mode[])
       .map(
@@ -1570,6 +1640,7 @@ export class App {
           'level-card',
           unlocked ? '' : 'is-locked',
           stars > 0 ? 'is-done' : '',
+          index === currentIndex ? 'is-current' : '',
         ]
           .filter(Boolean)
           .join(' ');

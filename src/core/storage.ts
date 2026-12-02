@@ -18,6 +18,7 @@ export const DEFAULT_PROGRESS: Progress = {
     praiseEveryPair: false,
     strictMode: true,
     debugMode: false,
+    seenIntro: false,
   },
 };
 
@@ -77,6 +78,7 @@ export function loadProgress(): Progress {
         praiseEveryPair: parsed.settings?.praiseEveryPair === true,
         strictMode: parsed.settings?.strictMode !== false,
         debugMode: parsed.settings?.debugMode === true,
+        seenIntro: parsed.settings?.seenIntro === true,
       },
     };
   } catch {

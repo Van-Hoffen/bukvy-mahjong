@@ -94,5 +94,7 @@ export interface Progress {
     strictMode: boolean;
     /** Режим отладки: открыть все уровни для выбора. */
     debugMode: boolean;
+    /** Первое обучение уже показано. */
+    seenIntro: boolean;
   };
 }

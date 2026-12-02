@@ -2251,3 +2251,113 @@ label {
     gap: 7px;
   }
 }
+
+/* ---------- Первое обучение ---------- */
+
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 18, 14, 0.68);
+  backdrop-filter: blur(7px);
+  animation: fade-in 0.25s ease both;
+}
+
+.intro-card {
+  width: min(520px, 94vw);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 22px 22px 18px;
+  border: 3px solid #4c8a68;
+  border-radius: 30px;
+  background: linear-gradient(160deg, #fffdf5 0%, #f4e7c9 100%);
+  color: var(--ink);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.48);
+}
+
+.intro-card h2 {
+  margin: 8px 0 14px;
+  font-size: clamp(26px, 5vw, 34px);
+  font-weight: 900;
+}
+
+.intro-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(36, 61, 50, 0.1);
+}
+
+.intro-row p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.intro-row strong {
+  color: var(--ink);
+}
+
+.intro-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: rgba(240, 182, 74, 0.22);
+  color: #8a5612;
+}
+
+.intro-icon .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.intro-card .primary-btn {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.level-card.is-current {
+  outline: 3px solid rgba(240, 182, 74, 0.95);
+  outline-offset: 2px;
+  box-shadow:
+    0 11px 0 rgba(0, 0, 0, 0.28),
+    0 0 0 7px rgba(240, 182, 74, 0.16),
+    0 22px 32px rgba(0, 0, 0, 0.3);
+}
+
+.mode-tab,
+.pill-btn,
+.mini-btn {
+  min-height: 44px;
+}
+
+.basket-example {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 7px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+  vertical-align: middle;
+}
+
+.mini-sort-letter.is-vowel {
+  color: #b23a2e;
+}
+
+.mini-sort-letter.is-consonant {
+  color: #1f6b4f;
+}

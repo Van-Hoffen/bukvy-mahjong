@@ -19,6 +19,8 @@ export interface BoardCallbacks {
   onMatch?: (pair: [Tile, Tile]) => Promise<void> | void;
   /** Кубик вытеснен из лотка — переполнение. */
   onMiss?: (tile: Tile) => void;
+  /** Игра сама перемешала кубики, потому что не осталось ходов. */
+  onReshuffle?: () => void;
   onWin: () => void;
   onProgress: () => void;
 }
@@ -198,6 +200,7 @@ export class BoardView {
         const reshuffled = this.game.ensurePlayable();
         if (reshuffled) {
           this.callbacks.sound('shuffle');
+          this.callbacks.onReshuffle?.();
           this.refreshAll(true);
         }
         if (this.game.status === 'won') {
