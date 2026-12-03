@@ -16,6 +16,9 @@ export type IconName =
   | 'chat'
   | 'heart'
   | 'book'
+  | 'search'
+  | 'image'
+  | 'sort'
   | 'expand'
   | 'compress'
   | 'flag'
@@ -51,6 +54,12 @@ const PATHS: Record<IconName, string> = {
     '<path d="M12 20.5S3.5 15.2 3.5 9.6A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.8c0 5.6-8.5 10.9-8.5 10.9z"/>',
   book:
     '<path d="M4 4.5h6.5A2.5 2.5 0 0 1 13 7v13a3 3 0 0 0-3-2.5H4z"/><path d="M20 4.5h-4.5A2.5 2.5 0 0 0 13 7v13a3 3 0 0 1 3-2.5h4z"/>',
+  search:
+    '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+  image:
+    '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-5 4 4 2-2 5 5"/>',
+  sort:
+    '<path d="M4 7h12M4 12h8M4 17h4"/><path d="M19 5v14"/><path d="m16 16 3 3 3-3"/>',
   expand:
     '<path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/>',
   compress:

@@ -40,6 +40,12 @@ import {
 import { LAYOUTS, floorsOf } from './core/layouts';
 import { readingPointReward as readingReward } from './core/rewards';
 import {
+  orderNextIndex,
+  orderPlacedCount,
+  shuffleAlphabetOrder,
+  swapOrderAt,
+} from './core/alphabet-order';
+import {
   addHints,
   firstUnfinishedIndex,
   hintReward,
@@ -56,7 +62,7 @@ import type { LevelDef, Progress, Tile } from './core/types';
 import { Voice } from './core/voice';
 import { pickWordHint, type WordHint } from './core/words';
 import { BoardView } from './ui/board';
-import { icon } from './ui/icons';
+import { icon, type IconName } from './ui/icons';
 
 type Screen =
   | 'home'
@@ -79,9 +85,9 @@ type SoundName =
   | 'shatter'
   | 'win';
 type SpeechKind = 'letter' | 'syllable' | 'word';
-type AlphabetMode = 1 | 2 | 3 | 4;
+type AlphabetMode = 1 | 2 | 3 | 4 | 5;
 
-const APP_VERSION = '0.13.1';
+const APP_VERSION = '0.14.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -178,6 +184,11 @@ export class App {
   private alphabetLocked = false;
   private alphabetTimer1 = 0;
   private alphabetTimer2 = 0;
+  private alphabetOrder: string[] = [];
+  private alphabetOrderSelected: number | null = null;
+  private alphabetOrderMoves = 0;
+  private alphabetOrderDone = false;
+  private alphabetOrderHintTimer = 0;
 
   private sayResolve: (() => void) | null = null;
   private sayToken: string | null = null;
@@ -410,8 +421,10 @@ export class App {
   private clearAlphabetTimers(): void {
     window.clearTimeout(this.alphabetTimer1);
     window.clearTimeout(this.alphabetTimer2);
+    window.clearTimeout(this.alphabetOrderHintTimer);
     this.alphabetTimer1 = 0;
     this.alphabetTimer2 = 0;
+    this.alphabetOrderHintTimer = 0;
   }
 
   private resetAlphabetRound(): void {
@@ -421,10 +434,185 @@ export class App {
     this.alphabetLocked = false;
   }
 
+  private alphabetOrderTarget(): string[] {
+    return ALPHABET_DATA.map((item) => item.letter);
+  }
+
+  private initAlphabetOrder(): void {
+    this.alphabetOrder = shuffleAlphabetOrder(this.alphabetOrderTarget());
+    this.alphabetOrderSelected = null;
+    this.alphabetOrderMoves = 0;
+    this.alphabetOrderDone = false;
+    window.clearTimeout(this.alphabetOrderHintTimer);
+    this.alphabetOrderHintTimer = 0;
+  }
+
+  private alphabetOrderPlacedCount(): number {
+    return orderPlacedCount(this.alphabetOrder, this.alphabetOrderTarget());
+  }
+
+  private alphabetOrderNextIndex(): number {
+    return orderNextIndex(this.alphabetOrder, this.alphabetOrderTarget());
+  }
+
+  private alphabetOrderCards(): string {
+    const target = this.alphabetOrderTarget();
+    return this.alphabetOrder
+      .map((letter, index) => {
+        const word = this.alphabetPictures.get(letter);
+        const placed = letter === target[index];
+        const picked = this.alphabetOrderSelected === index;
+        return `
+          <button type="button" class="alphabet-card alphabet-order-card ${
+            placed ? 'is-placed' : ''
+          } ${picked ? 'is-picked' : ''}" data-action="alphabet-order-letter" data-index="${index}" style="--accent:${letterAccent(
+            letter,
+          )}" aria-label="Буква ${letter}${placed ? ', на месте' : ''}">
+            <span class="alphabet-card-letter">${letter}</span>
+            <span class="alphabet-card-picture" aria-hidden="true">${
+              word?.emoji ?? '•'
+            }</span>
+            ${
+              placed
+                ? `<span class="alphabet-card-placed" aria-hidden="true">${icon('check')}</span>`
+                : ''
+            }
+          </button>
+        `;
+      })
+      .join('');
+  }
+
+  private renderAlphabetOrderGrid(): void {
+    const grid =
+      this.root.querySelector<HTMLElement>('#alphabet-order-grid');
+    if (!grid) return;
+    grid.innerHTML = this.alphabetOrderCards();
+    const target = this.alphabetOrderTarget();
+    const nextIndex = this.alphabetOrderNextIndex();
+    const progress =
+      this.root.querySelector<HTMLElement>('#alphabet-order-progress');
+    if (progress) {
+      progress.textContent = `На месте: ${this.alphabetOrderPlacedCount()} / ${
+        target.length
+      }`;
+    }
+    const next =
+      this.root.querySelector<HTMLElement>('#alphabet-order-next');
+    if (next) {
+      next.textContent = nextIndex >= 0 ? target[nextIndex] : 'Готово';
+    }
+  }
+
+  private pickAlphabetOrderCard(index: number): void {
+    if (this.alphabetOrderDone) return;
+    const target = this.alphabetOrderTarget();
+    const letter = this.alphabetOrder[index];
+    if (!letter) return;
+    if (letter === target[index]) {
+      this.showToast('Эта буква уже на месте');
+      return;
+    }
+
+    if (this.alphabetOrderSelected === null) {
+      this.alphabetOrderSelected = index;
+      this.sfx.select();
+      this.renderAlphabetOrderGrid();
+      return;
+    }
+
+    if (this.alphabetOrderSelected === index) {
+      this.alphabetOrderSelected = null;
+      this.sfx.click();
+      this.renderAlphabetOrderGrid();
+      return;
+    }
+
+    const first = this.alphabetOrderSelected;
+    const before = this.alphabetOrderPlacedCount();
+    this.alphabetOrder = swapOrderAt(this.alphabetOrder, first, index);
+    this.alphabetOrderSelected = null;
+    this.alphabetOrderMoves += 1;
+    const after = this.alphabetOrderPlacedCount();
+    if (after > before) this.sfx.match();
+    else this.sfx.click();
+    this.renderAlphabetOrderGrid();
+
+    if (after === target.length) this.finishAlphabetOrder();
+  }
+
+  private hintAlphabetOrder(): void {
+    if (this.alphabetOrderDone) return;
+    const target = this.alphabetOrderTarget();
+    const nextIndex = this.alphabetOrderNextIndex();
+    if (nextIndex < 0) {
+      this.showToast('Все буквы уже на месте');
+      return;
+    }
+    const letter = target[nextIndex];
+    const letterIndex = this.alphabetOrder.indexOf(letter);
+    const cards = this.root.querySelectorAll<HTMLElement>(
+      '.alphabet-order-card',
+    );
+    cards.forEach((card) => {
+      card.classList.remove('is-hint', 'is-target-slot');
+    });
+    cards[letterIndex]?.classList.add('is-hint');
+    cards[nextIndex]?.classList.add('is-target-slot');
+    this.showToast(`Поставь «${letter}» на ${nextIndex + 1}-е место`);
+    window.clearTimeout(this.alphabetOrderHintTimer);
+    this.alphabetOrderHintTimer = window.setTimeout(() => {
+      this.root
+        .querySelectorAll<HTMLElement>(
+          '.alphabet-order-card.is-hint, .alphabet-order-card.is-target-slot',
+        )
+        .forEach((card) => {
+          card.classList.remove('is-hint', 'is-target-slot');
+        });
+    }, 2200);
+  }
+
+  private finishAlphabetOrder(): void {
+    this.alphabetOrderDone = true;
+    this.alphabetOrderSelected = null;
+    window.clearTimeout(this.alphabetOrderHintTimer);
+    this.alphabetOrderHintTimer = 0;
+    this.sfx.win();
+    void this.voice.playPraise(
+      this.progress.settings.praiseText,
+      this.progress.settings.praiseAudio,
+    );
+    this.render();
+  }
+
+  private alphabetOrderResultTemplate(): string {
+    return `
+      <div class="alphabet-modal" data-alphabet-order-result role="dialog" aria-modal="true" aria-label="Алфавит собран">
+        <div class="alphabet-detail alphabet-reward">
+          <div class="alphabet-reward-icon">${icon('check')}</div>
+          <span class="alphabet-kicker">готово</span>
+          <h2>Алфавит собран!</h2>
+          <p>Все буквы на своих местах. Ходов: ${this.alphabetOrderMoves}.</p>
+          <div class="alphabet-detail-actions">
+            <button type="button" class="primary-btn" data-action="alphabet-order-again">Ещё раз</button>
+            <button type="button" class="mini-btn" data-action="alphabet-order-home">В азбуку</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   private setAlphabetMode(mode: AlphabetMode): void {
     this.alphabetMode = mode;
     this.resetAlphabetRound();
     this.closeAlphabetCard();
+    if (mode === 5) {
+      if (this.alphabetOrder.length === 0 || this.alphabetOrderDone) {
+        this.initAlphabetOrder();
+      }
+      this.render();
+      return;
+    }
     if (mode > 1) this.pickAlphabetTarget();
     this.render();
     if (mode > 1) this.startAlphabetPrompt();
@@ -456,7 +644,7 @@ export class App {
   }
 
   private startAlphabetPrompt(): void {
-    if (!this.alphabetTarget || this.alphabetMode === 1) return;
+    if (!this.alphabetTarget || this.alphabetMode === 1 || this.alphabetMode === 5) return;
     const { letter, word } = this.alphabetTarget;
     if (this.alphabetMode === 2) {
       void this.voice.speakToken(letter, 'letter');
@@ -691,7 +879,7 @@ export class App {
   }
 
   private nextAlphabetQuestion(): void {
-    if (this.alphabetMode === 1) return;
+    if (this.alphabetMode === 1 || this.alphabetMode === 5) return;
     this.closeAlphabetReward();
     this.resetAlphabetRound();
     this.pickAlphabetTarget();
@@ -797,7 +985,7 @@ export class App {
         break;
       case 'alphabet-mode': {
         const mode = Number(target.dataset.mode);
-        if (mode === 1 || mode === 2 || mode === 3 || mode === 4) {
+        if (mode === 1 || mode === 2 || mode === 3 || mode === 4 || mode === 5) {
           this.setAlphabetMode(mode);
         }
         break;
@@ -823,6 +1011,21 @@ export class App {
       case 'alphabet-reward-close':
         this.closeAlphabetReward();
         this.nextAlphabetQuestion();
+        break;
+      case 'alphabet-order-letter': {
+        const index = Number(target.dataset.index);
+        if (Number.isInteger(index)) this.pickAlphabetOrderCard(index);
+        break;
+      }
+      case 'alphabet-order-hint':
+        this.hintAlphabetOrder();
+        break;
+      case 'alphabet-order-again':
+        this.initAlphabetOrder();
+        this.render();
+        break;
+      case 'alphabet-order-home':
+        this.setAlphabetMode(1);
         break;
       case 'profiles':
         this.clearRun();
@@ -3233,29 +3436,41 @@ export class App {
   private alphabetTemplate(): string {
     if (this.alphabetPictures.size === 0) this.prepareAlphabet();
     const mode = this.alphabetMode;
-    const labels: Array<{ id: AlphabetMode; title: string; short: string }> = [
-      { id: 1, title: 'Слушай и смотри', short: '1' },
-      { id: 2, title: 'Найди букву по названию', short: '2' },
-      { id: 3, title: 'Найди букву по слову', short: '3' },
-      { id: 4, title: 'Найди картинку', short: '4' },
+    if (mode === 5 && this.alphabetOrder.length === 0) {
+      this.initAlphabetOrder();
+    }
+    const labels: Array<{
+      id: AlphabetMode;
+      title: string;
+      icon: IconName;
+    }> = [
+      { id: 1, title: 'Обучение', icon: 'book' },
+      { id: 2, title: 'Найди букву', icon: 'search' },
+      { id: 3, title: 'Буква по картинке', icon: 'chat' },
+      { id: 4, title: 'Найди картинку', icon: 'image' },
+      { id: 5, title: 'Порядок', icon: 'sort' },
     ];
     const tabs = labels
       .map(
         (item) =>
           `<button type="button" class="alphabet-tab ${
             mode === item.id ? 'is-active' : ''
-          }" data-action="alphabet-mode" data-mode="${item.id}" aria-pressed="${
-            mode === item.id
-          }" title="${item.title}">${item.short}</button>`,
+          }" data-action="alphabet-mode" data-mode="${
+            item.id
+          }" aria-pressed="${mode === item.id}" title="${item.title}">
+            <span class="alphabet-tab-icon">${icon(item.icon)}</span>
+            <span class="alphabet-tab-label">${item.title}</span>
+          </button>`,
       )
       .join('');
 
-    const cards = ALPHABET_DATA.map(({ letter }) => {
+    const cards = ALPHABET_DATA.map(({ letter }, index) => {
       const word = this.alphabetPictures.get(letter);
       return `
         <button type="button" class="alphabet-card" data-action="alphabet-letter" data-letter="${letter}" style="--accent:${letterAccent(letter)}" aria-label="Буква ${letter}${word ? `, ${word.word.toLowerCase()}` : ''}">
           <span class="alphabet-card-letter">${letter}</span>
           <span class="alphabet-card-picture" aria-hidden="true">${word?.emoji ?? '•'}</span>
+          <span class="alphabet-card-index" aria-hidden="true">${index + 1}</span>
         </button>
       `;
     }).join('');
@@ -3271,30 +3486,41 @@ export class App {
             .join('')}</div>`
         : '';
 
+    const orderTarget = this.alphabetOrderTarget();
+    const orderNextIndex = this.alphabetOrderNextIndex();
+    const orderNextLetter =
+      orderNextIndex >= 0 ? orderTarget[orderNextIndex] : 'Готово';
     const question =
-      mode === 1
-        ? `<div class="alphabet-question is-simple"><span>Нажми на букву — услышишь слово</span></div>`
-        : `<div class="alphabet-question">
-             <span class="alphabet-q-kicker">${
-               mode === 2
-                 ? 'Найди букву'
-                 : mode === 3
-                   ? 'Где эта картинка?'
-                   : 'Найди картинку на букву'
-             }</span>
-             ${
-               mode === 3 && target
-                 ? `<span class="alphabet-q-picture" aria-hidden="true">${target.word.emoji}</span>`
-                 : ''
-             }
-             ${
-               mode === 4 && target
-                 ? `<span class="alphabet-q-letter" style="--accent:${letterAccent(target.letter)}" aria-hidden="true">${target.letter}</span>`
-                 : ''
-             }
-             <button type="button" class="round-btn alphabet-q-sound" data-action="alphabet-replay" aria-label="Послушать ещё раз" title="Послушать ещё раз">${icon('sound')}</button>
-             <span class="alphabet-q-hint" id="alphabet-hint-text"></span>
-           </div>`;
+      mode === 5
+        ? `<div class="alphabet-question alphabet-order-question">
+             <span class="alphabet-q-kicker">Поставь по порядку</span>
+             <span class="alphabet-order-next">Следующая: <b id="alphabet-order-next">${orderNextLetter}</b></span>
+             <span class="alphabet-order-progress" id="alphabet-order-progress">На месте: ${this.alphabetOrderPlacedCount()} / ${orderTarget.length}</span>
+             <button type="button" class="mini-btn" data-action="alphabet-order-hint">Подсказка</button>
+           </div>`
+        : mode === 1
+          ? `<div class="alphabet-question is-simple"><span>Нажми на букву — услышишь слово</span></div>`
+          : `<div class="alphabet-question">
+               <span class="alphabet-q-kicker">${
+                 mode === 2
+                   ? 'Найди букву'
+                   : mode === 3
+                     ? 'Где эта картинка?'
+                     : 'Найди картинку на букву'
+               }</span>
+               ${
+                 mode === 3 && target
+                   ? `<span class="alphabet-q-picture" aria-hidden="true">${target.word.emoji}</span>`
+                   : ''
+               }
+               ${
+                 mode === 4 && target
+                   ? `<span class="alphabet-q-letter" style="--accent:${letterAccent(target.letter)}" aria-hidden="true">${target.letter}</span>`
+                   : ''
+               }
+               <button type="button" class="round-btn alphabet-q-sound" data-action="alphabet-replay" aria-label="Послушать ещё раз" title="Послушать ещё раз">${icon('sound')}</button>
+               <span class="alphabet-q-hint" id="alphabet-hint-text"></span>
+             </div>`;
 
     return `
       <section class="screen alphabet-screen">
@@ -3317,15 +3543,24 @@ export class App {
         ${
           mode === 4
             ? pictureOptions
-            : `<div class="alphabet-grid">${cards}</div>`
+            : mode === 5
+              ? `<div class="alphabet-grid alphabet-order-grid" id="alphabet-order-grid">${this.alphabetOrderCards()}</div>`
+              : `<div class="alphabet-grid">${cards}</div>`
         }
         <p class="alphabet-note">${
-          mode === 1
-            ? 'Картинки меняются при каждом входе. Нажми на букву — услышишь букву и слово.'
-            : this.progress.settings.alphabetHints
-              ? 'Если не получается — через 3 секунды придёт подсказка.'
-              : 'Подсказки выключены в «Родителям».'
+          mode === 5
+            ? 'Нажми две буквы, чтобы поменять их местами. Буквы на своих местах защёлкиваются.'
+            : mode === 1
+              ? 'Картинки меняются при каждом входе. Нажми на букву — услышишь букву и слово.'
+              : this.progress.settings.alphabetHints
+                ? 'Если не получается — через 3 секунды придёт подсказка.'
+                : 'Подсказки выключены в «Родителям».'
         }</p>
+        ${
+          mode === 5 && this.alphabetOrderDone
+            ? this.alphabetOrderResultTemplate()
+            : ''
+        }
       </section>
     `;
   }
