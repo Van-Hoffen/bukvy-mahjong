@@ -351,3 +351,12 @@ npm run preview
 - Картинка центрирована по плашке; на Full HD сетка занимает всю ширину.
 - Проверки: 58/58, сборка, Playwright 1906×984, 1271×656, 1024×600, 844×390,
   390×844 — без overflow.
+
+## 2026-12-03 — экспорт озвучки для Yandex SpeechKit
+
+- `tts-export/yandex-speechkit/`: 240 строк (33 буквы, 39 слогов, 165 слов,
+  3 фразы), `lines.csv/jsonl/txt`, `words.csv`, `letters.csv`, `phrases.csv`,
+  `audit.json`.
+- Голосовой бриф, API v1 curl, `request.py`/`request.sh`, конвертация в MP3,
+  проверка полноты; ударения через `+` (`з+амок`, `апельс+ин`).
+- Экспорт пересобирается `scripts/export_yandex_tts.py`; все 165 слов покрыты.

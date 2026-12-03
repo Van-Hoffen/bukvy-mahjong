@@ -1,0 +1,6 @@
+output/ogg/*
+!output/ogg/.gitkeep
+output/mp3/*
+!output/mp3/.gitkeep
+__pycache__/
+*.pyc

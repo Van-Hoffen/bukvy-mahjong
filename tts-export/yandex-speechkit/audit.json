@@ -1,0 +1,9 @@
+{
+  "lines": 240,
+  "words": 165,
+  "missing_words_from_csv": [],
+  "existing_audio": {
+    "ogg": 165,
+    "mp3": 165
+  }
+}

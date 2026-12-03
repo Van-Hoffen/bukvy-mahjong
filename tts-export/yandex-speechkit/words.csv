@@ -1,0 +1,166 @@
+﻿word,letter,emoji,has_picture,audio_file,tts_text,sources,existing_ogg,existing_mp3
+автобус,А,🚌,True,words/avtobus,автобус,"alphabet, alphabet-variant, reading, reading-hint",True,True
+ананас,А,🍍,True,words/ananas,ананас,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+апельсин,А,🍊,True,words/apelsin,апельс+ин,"alphabet, alphabet-variant, reading, reading-hint",True,True
+аптека,А,,False,words/apteka,аптека,alphabet-hint,True,True
+арбуз,А,🍉,True,words/arbuz,арбуз,"alphabet, alphabet-hint, reading, reading-hint",True,True
+атака,А,,False,words/ataka,атака,alphabet-hint,True,True
+баба,Б,👵,True,words/baba,баба,"alphabet-hint, manifest, reading, reading-hint",True,True
+бабочка,Б,🦋,True,words/babochka,бабочка,"alphabet, alphabet-variant, reading, reading-hint",True,True
+бабушка,Б,🧓,True,words/babushka,б+абушка,"alphabet-hint, reading, reading-hint",True,True
+балкон,Б,,False,words/balkon,балкон,alphabet-variant,True,True
+банан,Б,🍌,True,words/banan,банан,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+банка,Б,🫙,True,words/banka,банка,"alphabet-variant, reading, reading-hint",True,True
+барабан,Б,🥁,True,words/baraban,барабан,"alphabet, alphabet-variant, reading, reading-hint",True,True
+баран,Б,🐏,True,words/baran,баран,"alphabet, alphabet-variant, reading, reading-hint",True,True
+ведро,В,🪣,True,words/vedro,ведро,"alphabet, alphabet-variant, reading, reading-hint",True,True
+вишня,В,🍒,True,words/vishnya,вишня,"alphabet, alphabet-variant, reading, reading-hint",True,True
+волк,В,🐺,True,words/volk,волк,"alphabet, alphabet-hint, reading, reading-hint",True,True
+гора,Г,⛰️,True,words/gora,гора,"alphabet, alphabet-hint, reading, reading-hint",True,True
+гриб,Г,🍄,True,words/grib,гриб,"alphabet, alphabet-hint, reading, reading-hint",True,True
+груша,Г,🍐,True,words/grusha,груша,"alphabet, alphabet-variant, reading, reading-hint",True,True
+гусь,Г,🦢,True,words/gus,гусь,"alphabet, alphabet-variant, reading, reading-hint",True,True
+дама,Д,👸,True,words/dama,дама,"alphabet, alphabet-variant, reading, reading-hint",True,True
+дача,Д,,False,words/dacha,дача,alphabet-hint,True,True
+дверь,Ь,🚪,True,words/dver,дверь,"alphabet, alphabet-variant, reading, reading-hint",True,True
+двор,Д,,False,words/dvor,двор,alphabet-hint,True,True
+деда,Д,👴,True,words/deda,деда,"alphabet, alphabet-hint, manifest, reading, reading-hint",True,True
+дом,Д,🏠,True,words/dom,дом,"alphabet, alphabet-hint, reading, reading-hint",True,True
+дым,Ы,💨,True,words/dym,дым,"alphabet, alphabet-hint, alphabet-variant",True,True
+еда,Е,🍽️,True,words/eda,еда,"alphabet, alphabet-hint",True,True
+ель,Е,🌲,True,words/el,ель,"alphabet, alphabet-hint, alphabet-variant",True,True
+енот,Е,🦝,True,words/enot,енот,"alphabet, alphabet-hint",True,True
+жаба,Ж,🐸,True,words/zhaba,жаба,"alphabet, alphabet-variant, reading, reading-hint",True,True
+жираф,Ж,🦒,True,words/zhiraf,жираф,"alphabet, alphabet-variant, reading, reading-hint",True,True
+жук,Ж,🐞,True,words/zhuk,жук,"alphabet, alphabet-hint, reading, reading-hint",True,True
+замок,З,🏰,True,words/zamok,з+амок,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+заяц,З,🐰,True,words/zayats,заяц,"alphabet, alphabet-hint, reading, reading-hint",True,True
+зебра,З,🦓,True,words/zebra,зебра,"alphabet, alphabet-variant, reading, reading-hint",True,True
+зима,З,⛄,True,words/zima,зима,"alphabet, alphabet-hint, reading, reading-hint",True,True
+игла,И,🪡,True,words/igla,игла,"alphabet, alphabet-variant, reading, reading-hint",True,True
+игрушка,И,🧸,True,words/igrushka,игрушка,"alphabet, alphabet-hint, reading, reading-hint",True,True
+имбирь,И,🫚,True,words/imbir,имбирь,"alphabet, alphabet-variant, reading, reading-hint",True,True
+индюк,И,🦃,True,words/indyuk,индюк,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+ипподром,И,,False,words/ippodrom,ипподром,alphabet-hint,True,True
+итог,И,,False,words/itog,итог,alphabet-hint,True,True
+йога,Й,🧘,True,words/yoga,йога,"alphabet, alphabet-hint",True,True
+йогурт,Й,🥛,True,words/yogurt,йогурт,"alphabet, alphabet-hint, reading, reading-hint",True,True
+йод,Й,🧪,True,words/yod,йод,"alphabet, alphabet-variant",True,True
+камень,К,🪨,True,words/kamen,камень,"alphabet-variant, reading, reading-hint",True,True
+карандаш,К,✏️,True,words/karandash,каранд+аш,"alphabet-variant, reading, reading-hint",True,True
+каша,К,🥣,True,words/kasha,каша,"alphabet, alphabet-hint, reading, reading-hint",True,True
+кисть,К,🖌️,True,words/kist,кисть,"alphabet-variant, reading, reading-hint",True,True
+кит,К,🐳,True,words/kit,кит,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+клоун,К,🤡,True,words/kloun,клоун,"alphabet-hint, reading, reading-hint",True,True
+ключ,К,🔑,True,words/klyuch,ключ,"alphabet-hint, reading, reading-hint",True,True
+коза,К,🐐,True,words/koza,коза,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+кольцо,К,💍,True,words/koltso,кольцо,"alphabet-variant, reading, reading-hint",True,True
+конь,К,🐴,True,words/kon,конь,"alphabet, alphabet-hint, reading, reading-hint",True,True
+кот,К,🐱,True,words/kot,кот,"alphabet, alphabet-hint, reading, reading-hint",True,True
+кубик,К,🎲,True,words/kubik,кубик,"alphabet-variant, reading, reading-hint",True,True
+кукла,К,🪆,True,words/kukla,кукла,"alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+куст,К,🌿,True,words/kust,куст,"alphabet-variant, reading, reading-hint",True,True
+лес,Л,🌲,True,words/les,лес,"alphabet, alphabet-hint, reading, reading-hint",True,True
+лиса,Л,🦊,True,words/lisa,лиса,"alphabet, alphabet-hint, reading, reading-hint",True,True
+лук,Л,🧅,True,words/luk,лук,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+луна,Л,🌙,True,words/luna,луна,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+мак,М,,False,words/mak,мак,alphabet-hint,True,True
+мама,М,👩,True,words/mama,мама,"alphabet-hint, manifest, reading, reading-hint",True,True
+маска,М,🎭,True,words/maska,маска,"alphabet, alphabet-variant, reading, reading-hint",True,True
+масло,М,🧈,True,words/maslo,масло,"alphabet, alphabet-variant, reading, reading-hint",True,True
+медведь,Ь,🐻,True,words/medved,медведь,"alphabet, alphabet-hint, reading, reading-hint",True,True
+мышка,М,,False,words/myshka,мышка,alphabet-variant,True,True
+мышь,Ы,🐭,True,words/mysh,мышь,"alphabet, alphabet-variant, reading, reading-hint",True,True
+мяч,М,⚽,True,words/myach,мяч,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+насос,Н,⛽,True,words/nasos,насос,"alphabet-hint, reading, reading-hint",True,True
+наша,Н,,False,words/nasha,наша,alphabet-variant,True,True
+небо,Н,☁️,True,words/nebo,небо,"alphabet, alphabet-hint, reading, reading-hint",True,True
+нитка,Н,🧵,True,words/nitka,нитка,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+ниша,Н,,False,words/nisha,ниша,alphabet-variant,True,True
+нога,Н,🦶,True,words/noga,нога,"alphabet, alphabet-variant",True,True
+нора,Н,🕳️,True,words/nora,нора,"alphabet, alphabet-variant, reading, reading-hint",True,True
+нос,Н,👃,True,words/nos,нос,"alphabet, alphabet-hint",True,True
+нуль,Н,,False,words/nul,нуль,alphabet-hint,True,True
+нырок,Н,,False,words/nyrok,нырок,alphabet-hint,True,True
+нырять,Н,,False,words/nyryat,нырять,alphabet-variant,True,True
+облако,О,🌥️,True,words/oblako,облако,"alphabet, alphabet-variant, reading, reading-hint",True,True
+объём,Ъ,📦,True,words/obyem,объём,"alphabet, alphabet-hint",True,True
+окно,О,🪟,True,words/okno,окно,"alphabet, alphabet-hint, reading, reading-hint",True,True
+опыт,О,,False,words/opyt,опыт,alphabet-hint,True,True
+ослик,О,🫏,True,words/oslik,ослик,"alphabet, alphabet-variant, reading, reading-hint",True,True
+открытка,О,,False,words/otkrytka,открытка,alphabet-hint,True,True
+палка,П,🪵,True,words/palka,палка,"alphabet-variant, reading, reading-hint",True,True
+папа,П,👨,True,words/papa,папа,"alphabet, alphabet-hint, manifest, reading, reading-hint",True,True
+паук,П,🕷️,True,words/pauk,паук,"alphabet, alphabet-variant, reading, reading-hint",True,True
+пирог,П,🥧,True,words/pirog,пирог,"alphabet, alphabet-hint, reading, reading-hint",True,True
+подъезд,Ъ,🏢,True,words/podyezd,подъезд,"alphabet, alphabet-hint",True,True
+поезд,П,🚂,True,words/poyezd,поезд,"alphabet, alphabet-variant, reading, reading-hint",True,True
+пёс,П,🐕,True,words/pyos,пёс,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+рак,Р,🦞,True,words/rak,рак,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+река,Р,🏞️,True,words/reka,река,"alphabet, alphabet-hint, reading, reading-hint",True,True
+роза,Р,🌹,True,words/roza,роза,"alphabet, alphabet-variant, reading, reading-hint",True,True
+рыба,Р,🐠,True,words/ryba,рыба,"alphabet, alphabet-hint, reading, reading-hint",True,True
+сам,С,,False,words/sam,сам,alphabet-variant,True,True
+сани,С,,False,words/sani,сани,alphabet-hint,True,True
+сахар,С,,False,words/sakhar,сахар,"alphabet-variant, reading-hint",True,True
+свет,С,💡,True,words/svet,свет,"alphabet-hint, reading, reading-hint",True,True
+синица,С,🐦,True,words/sinitsa,синица,"alphabet, alphabet-variant, reading, reading-hint",True,True
+сироп,С,,False,words/sirop,сироп,alphabet-hint,True,True
+слон,С,🐘,True,words/slon,слон,"alphabet, alphabet-hint, reading, reading-hint",True,True
+снег,С,❄️,True,words/sneg,снег,"alphabet-hint, reading, reading-hint",True,True
+сова,С,🦉,True,words/sova,сова,"alphabet, alphabet-variant, reading, reading-hint",True,True
+сок,С,🥤,True,words/sok,сок,"alphabet, alphabet-hint, reading, reading-hint",True,True
+солнце,С,☀️,True,words/solntse,солнце,"alphabet-variant, reading, reading-hint",True,True
+соль,Ь,🧂,True,words/sol,соль,"alphabet, alphabet-variant, reading, reading-hint",True,True
+сом,С,,False,words/som,сом,"alphabet-hint, alphabet-variant, reading-hint",True,True
+стул,С,🪑,True,words/stul,стул,"alphabet-hint, reading, reading-hint",True,True
+сумка,С,👜,True,words/sumka,сумка,"alphabet-variant, reading, reading-hint",True,True
+суп,С,🍲,True,words/sup,суп,"alphabet-hint, reading, reading-hint",True,True
+съезд,Ъ,🛣️,True,words/syezd,съезд,"alphabet, alphabet-hint",True,True
+сын,С,,False,words/syn,сын,alphabet-hint,True,True
+сыр,Ы,🧀,True,words/syr,сыр,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+таз,Т,,False,words/taz,таз,"alphabet-hint, alphabet-variant",True,True
+тапки,Т,👟,True,words/tapki,тапки,"alphabet, alphabet-hint, reading, reading-hint",True,True
+тарелка,Т,🍽️,True,words/tarelka,тарелка,"alphabet, alphabet-variant, reading, reading-hint",True,True
+телефон,Т,☎️,True,words/telefon,телеф+он,"alphabet, alphabet-variant, reading, reading-hint",True,True
+тигр,Т,🐯,True,words/tigr,тигр,"alphabet, alphabet-variant, reading, reading-hint",True,True
+торт,Т,🎂,True,words/tort,торт,"alphabet, alphabet-hint, reading, reading-hint",True,True
+туча,Т,🌧️,True,words/tucha,туча,"alphabet-variant, reading, reading-hint",True,True
+улитка,У,🐌,True,words/ulitka,улитка,"alphabet, alphabet-variant, reading, reading-hint",True,True
+ум,У,,False,words/um,ум,alphabet-variant,True,True
+упор,У,,False,words/upor,упор,alphabet-hint,True,True
+утка,У,🦆,True,words/utka,утка,"alphabet, alphabet-hint, reading, reading-hint",True,True
+утро,У,,False,words/utro,утро,alphabet-hint,True,True
+ухо,У,👂,True,words/ukho,ухо,"alphabet, alphabet-variant",True,True
+фартук,Ф,🥼,True,words/fartuk,фартук,"alphabet, alphabet-variant",True,True
+флаг,Ф,🚩,True,words/flag,флаг,"alphabet, alphabet-hint, reading, reading-hint",True,True
+фонарь,Ф,🔦,True,words/fonar,фонарь,"alphabet, alphabet-variant, reading, reading-hint",True,True
+халат,Х,🥼,True,words/khalat,халат,"alphabet, alphabet-variant, reading, reading-hint",True,True
+хлеб,Х,🍞,True,words/khleb,хлеб,"alphabet, alphabet-hint, reading, reading-hint",True,True
+хомяк,Х,🐹,True,words/khomyak,хомяк,"alphabet, alphabet-variant",True,True
+цапля,Ц,🦩,True,words/tsaplya,цапля,"alphabet, alphabet-variant, reading-hint",True,True
+цветок,Ц,🌸,True,words/tsvetok,цветок,"alphabet, alphabet-variant, reading, reading-hint",True,True
+цыплёнок,Ц,🐤,True,words/tsyplenok,цыпл+ёнок,"alphabet, alphabet-hint, reading, reading-hint",True,True
+чай,Ч,🍵,True,words/chay,чай,"alphabet, alphabet-hint, alphabet-variant, reading, reading-hint",True,True
+часы,Ч,⏰,True,words/chasy,часы,"alphabet, alphabet-hint, reading, reading-hint",True,True
+черепаха,Ч,🐢,True,words/cherepakha,череп+аха,"alphabet, alphabet-variant, reading, reading-hint",True,True
+шапка,Ш,🧢,True,words/shapka,шапка,"alphabet, alphabet-variant, reading, reading-hint",True,True
+шар,Ш,🎈,True,words/shar,шар,"alphabet, alphabet-hint, reading, reading-hint",True,True
+шишка,Ш,🌰,True,words/shishka,шишка,"alphabet, alphabet-variant",True,True
+шум,Ш,,False,words/shum,шум,alphabet-hint,True,True
+щенок,Щ,🐶,True,words/shchenok,щенок,"alphabet, alphabet-hint, reading, reading-hint",True,True
+щука,Щ,🐟,True,words/shchuka,щука,"alphabet, alphabet-variant, reading, reading-hint",True,True
+щётка,Щ,🪥,True,words/shchetka,щётка,"alphabet, alphabet-variant",True,True
+эклер,Э,🍰,True,words/ekler,эклер,"alphabet, alphabet-variant, reading, reading-hint",True,True
+эму,Э,🐦,True,words/emu,эму,"alphabet, alphabet-hint",True,True
+энергия,Э,,False,words/energiya,энергия,alphabet-hint,True,True
+эскимо,Э,🍦,True,words/eskimo,эскимо,"alphabet, alphabet-hint, reading, reading-hint",True,True
+юбка,Ю,👗,True,words/yubka,юбка,"alphabet, alphabet-variant",True,True
+юг,Ю,🧭,True,words/yug,юг,"alphabet, alphabet-hint",True,True
+юла,Ю,🌀,True,words/yula,юла,"alphabet, alphabet-hint, reading, reading-hint",True,True
+яблоко,Я,🍎,True,words/yabloko,яблоко,"alphabet, alphabet-hint, reading, reading-hint",True,True
+ягода,Я,🫐,True,words/yagoda,ягода,"alphabet, alphabet-variant, reading, reading-hint",True,True
+якорь,Я,⚓,True,words/yakor,якорь,"alphabet, alphabet-variant, reading, reading-hint",True,True
+ёжик,Ё,🦔,True,words/yozhik,ёжик,"alphabet, alphabet-hint, reading, reading-hint",True,True
+ёлка,Ё,🎄,True,words/yolka,ёлка,"alphabet, alphabet-variant, reading, reading-hint",True,True
+ёрш,Ё,🐟,True,words/ersh,ёрш,"alphabet, alphabet-hint",True,True

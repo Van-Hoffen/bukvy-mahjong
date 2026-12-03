@@ -1,0 +1,4 @@
+﻿id,file,out_ogg,out_mp3,category,text,text_name,text_sound,tts_text,ssml,note,required
+phrase-well-done,phrases/well-done,output/ogg/phrases/well-done.ogg,output/mp3/phrases/well-done.mp3,phrase,Молодец!,Молодец!,,Молодец!,,"тепло и спокойно, без лишних слов",True
+phrase-repeat,phrases/repeat,output/ogg/phrases/repeat.ogg,output/mp3/phrases/repeat.mp3,phrase,Повтори.,Повтори.,,Повтори.,,"тепло и спокойно, без лишних слов",True
+phrase-listen,phrases/listen,output/ogg/phrases/listen.ogg,output/mp3/phrases/listen.mp3,phrase,Слушай.,Слушай.,,Слушай.,,"тепло и спокойно, без лишних слов",True
