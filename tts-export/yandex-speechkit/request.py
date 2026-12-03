@@ -34,6 +34,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--sample-rate", type=int, default=48000)
     parser.add_argument("--out", default=str(BASE / "output" / "ogg"))
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument(
+        "--only",
+        action="append",
+        default=[],
+        help="генерировать только строки, в пути которых есть подстрока; можно несколько раз",
+    )
     parser.add_argument("--sleep", type=float, default=0.2)
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
@@ -76,6 +82,12 @@ def synthesize(args: argparse.Namespace, text: str, ssml: str) -> bytes:
 def main() -> int:
     args = parse_args()
     lines = load_lines()
+    if args.only:
+        lines = [
+            line
+            for line in lines
+            if any(token in line["file"] for token in args.only)
+        ]
     if args.limit:
         lines = lines[: args.limit]
 

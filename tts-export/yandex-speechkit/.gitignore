@@ -4,3 +4,4 @@ output/mp3/*
 !output/mp3/.gitkeep
 __pycache__/
 *.pyc
+output/*.html

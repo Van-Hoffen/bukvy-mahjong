@@ -56,6 +56,16 @@ python3 check_output.py --mp3
 python3 request.py --dry-run --limit 10
 ```
 
+Точечная проверка конкретных строк:
+
+```bash
+./request.sh --only letters/a --only letters/b \
+  --only words/zamok --only words/apelsin --only phrases/well-done
+```
+
+После этого откройте `output/test-samples.html` — там плееры для пяти
+тестовых файлов.
+
 ## Параметры голоса
 
 Рекомендуемый запрос:
