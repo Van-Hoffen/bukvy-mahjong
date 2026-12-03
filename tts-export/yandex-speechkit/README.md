@@ -11,6 +11,7 @@
 | `lines.csv` | **240 обязательных строк**: 33 буквы, 39 слогов, 165 слов, 3 фразы |
 | `lines.jsonl` | те же строки для скрипта, по одной JSON-записи на строку |
 | `lines.txt` | простой список `файл<TAB>текст` для ручной пакетной генерации |
+| `lines-v3.txt` | то же для API v3: буквы «А!», «Б!», … |
 | `letters.csv` | только буквы; имя и звук отдельно |
 | `syllables.csv` | только слоги |
 | `words.csv` | 165 уникальных слов с emoji, пометкой «есть картинка», источниками и текущим аудио |
@@ -23,12 +24,37 @@
 | `playground-test.md` | тексты и фонемы для проверки в веб-интерфейсе |
 | `voice-brief.txt` | голосовой бриф, который можно вставить в Playground |
 | `letters-phonemes.csv` | карта буква → IPA-фонемы для калибровки |
-| `request.py` / `request.sh` | пакетная генерация через API v1 |
+| `request.py` / `request.sh` | пакетная генерация через API v1 (старый путь) |
+| `request_v3.py` | пакетная генерация через API v3 с амплуа |
+| `pad_and_encode.py` | пауза 300 мс + OGG/MP3 для `public/voice` |
 | `convert_mp3.py` | OGG → MP3 для fallback игры |
 | `check_output.py` | проверка, что все файлы сгенерированы |
 | `output/` | сюда складываются OGG и MP3; содержимое не коммитится |
 
-## Быстрый старт
+## Текущая версия: API v3
+
+Рабочая версия — **Yandex SpeechKit API v3**, голос `dasha`, амплуа
+`friendly`, скорость `0.9`. Буквы читаются как «А!», «Б!», «В!» …; в конце
+каждого клипа 300 мс паузы.
+
+```bash
+export YANDEX_API_KEY="..."
+
+# 1. Проверить 5 строк
+python3 request_v3.py --only letters/a --only letters/b \
+  --only words/zamok --only words/apelsin --only phrases/well-done
+
+# 2. Всё
+python3 request_v3.py --voice dasha --role friendly --speed 0.9
+
+# 3. Пауза + OGG/MP3
+python3 pad_and_encode.py
+```
+
+API-ключ сервисного аккаунта передаётся в `Authorization: Api-Key`.
+`folderId` для v3 не нужен: используется каталог сервисного аккаунта.
+
+## Быстрый старт v1 (старый путь)
 
 ```bash
 cd tts-export/yandex-speechkit
@@ -84,6 +110,14 @@ python3 request.py --dry-run --limit 10
 `jane` — женский голос, поддерживает `neutral` и `good`. Если в аккаунте
 доступны `alena` или `marina`, их можно сравнить на 5–10 строках. Главное —
 один и тот же голос на всей игре.
+
+## Версия v3
+
+- `lines-v3.txt` — готовые тексты для API v3.
+- `request_v3.py` — читает `v3_text`, делает OGG/Opus.
+- `pad_and_encode.py` — добавляет 300 мс и собирает `output-v3/padded`.
+- `letters-phonemes.csv` — история калибровки фонем; в финале не используется.
+- `playground-test.md` — история тестов; рабочий вариант — буквы с `!`.
 
 ## Что читать
 

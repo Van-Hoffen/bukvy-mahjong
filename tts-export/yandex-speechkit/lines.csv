@@ -1,241 +1,241 @@
-﻿id,file,out_ogg,out_mp3,category,text,text_name,text_sound,tts_text,ssml,note,required
-letter-a,letters/a,output/ogg/letters/a.ogg,output/mp3/letters/a.mp3,letter,а,а,а,а,,буква А; название: а; звук: а,True
-letter-b,letters/b,output/ogg/letters/b.ogg,output/mp3/letters/b.mp3,letter,бэ,бэ,б,б,,буква Б; название: бэ; звук: б,True
-letter-v,letters/v,output/ogg/letters/v.ogg,output/mp3/letters/v.mp3,letter,вэ,вэ,в,в,,буква В; название: вэ; звук: в,True
-letter-g,letters/g,output/ogg/letters/g.ogg,output/mp3/letters/g.mp3,letter,гэ,гэ,г,г,,буква Г; название: гэ; звук: г,True
-letter-d,letters/d,output/ogg/letters/d.ogg,output/mp3/letters/d.mp3,letter,дэ,дэ,д,д,,буква Д; название: дэ; звук: д,True
-letter-e,letters/e,output/ogg/letters/e.ogg,output/mp3/letters/e.mp3,letter,е,е,е,е,,буква Е; название: е; звук: е,True
-letter-yo,letters/yo,output/ogg/letters/yo.ogg,output/mp3/letters/yo.mp3,letter,ё,ё,ё,ё,,буква Ё; название: ё; звук: ё,True
-letter-zh,letters/zh,output/ogg/letters/zh.ogg,output/mp3/letters/zh.mp3,letter,жэ,жэ,ж,ж,,буква Ж; название: жэ; звук: ж,True
-letter-z,letters/z,output/ogg/letters/z.ogg,output/mp3/letters/z.mp3,letter,зэ,зэ,з,з,,буква З; название: зэ; звук: з,True
-letter-i,letters/i,output/ogg/letters/i.ogg,output/mp3/letters/i.mp3,letter,и,и,и,и,,буква И; название: и; звук: и,True
-letter-y,letters/y,output/ogg/letters/y.ogg,output/mp3/letters/y.mp3,letter,и краткое,и краткое,й,й,,буква Й; название: и краткое; звук: й,True
-letter-k,letters/k,output/ogg/letters/k.ogg,output/mp3/letters/k.mp3,letter,ка,ка,к,к,,буква К; название: ка; звук: к,True
-letter-l,letters/l,output/ogg/letters/l.ogg,output/mp3/letters/l.mp3,letter,эль,эль,л,л,,буква Л; название: эль; звук: л,True
-letter-m,letters/m,output/ogg/letters/m.ogg,output/mp3/letters/m.mp3,letter,эм,эм,м,м,,буква М; название: эм; звук: м,True
-letter-n,letters/n,output/ogg/letters/n.ogg,output/mp3/letters/n.mp3,letter,эн,эн,н,н,,буква Н; название: эн; звук: н,True
-letter-o,letters/o,output/ogg/letters/o.ogg,output/mp3/letters/o.mp3,letter,о,о,о,о,,буква О; название: о; звук: о,True
-letter-p,letters/p,output/ogg/letters/p.ogg,output/mp3/letters/p.mp3,letter,пэ,пэ,п,п,,буква П; название: пэ; звук: п,True
-letter-r,letters/r,output/ogg/letters/r.ogg,output/mp3/letters/r.mp3,letter,эр,эр,р,р,,буква Р; название: эр; звук: р,True
-letter-s,letters/s,output/ogg/letters/s.ogg,output/mp3/letters/s.mp3,letter,эс,эс,с,с,,буква С; название: эс; звук: с,True
-letter-t,letters/t,output/ogg/letters/t.ogg,output/mp3/letters/t.mp3,letter,тэ,тэ,т,т,,буква Т; название: тэ; звук: т,True
-letter-u,letters/u,output/ogg/letters/u.ogg,output/mp3/letters/u.mp3,letter,у,у,у,у,,буква У; название: у; звук: у,True
-letter-f,letters/f,output/ogg/letters/f.ogg,output/mp3/letters/f.mp3,letter,эф,эф,ф,ф,,буква Ф; название: эф; звук: ф,True
-letter-kh,letters/kh,output/ogg/letters/kh.ogg,output/mp3/letters/kh.mp3,letter,ха,ха,х,х,,буква Х; название: ха; звук: х,True
-letter-ts,letters/ts,output/ogg/letters/ts.ogg,output/mp3/letters/ts.mp3,letter,цэ,цэ,ц,ц,,буква Ц; название: цэ; звук: ц,True
-letter-ch,letters/ch,output/ogg/letters/ch.ogg,output/mp3/letters/ch.mp3,letter,че,че,ч,ч,,буква Ч; название: че; звук: ч,True
-letter-sh,letters/sh,output/ogg/letters/sh.ogg,output/mp3/letters/sh.mp3,letter,ша,ша,ш,ш,,буква Ш; название: ша; звук: ш,True
-letter-shch,letters/shch,output/ogg/letters/shch.ogg,output/mp3/letters/shch.mp3,letter,ща,ща,щ,щ,,буква Щ; название: ща; звук: щ,True
-letter-hard,letters/hard,output/ogg/letters/hard.ogg,output/mp3/letters/hard.mp3,letter,твёрдый знак,твёрдый знак,твёрдый знак,твёрдый знак,,буква Ъ; название: твёрдый знак; звук: твёрдый знак,True
-letter-yery,letters/yery,output/ogg/letters/yery.ogg,output/mp3/letters/yery.mp3,letter,ы,ы,ы,ы,,буква Ы; название: ы; звук: ы,True
-letter-soft,letters/soft,output/ogg/letters/soft.ogg,output/mp3/letters/soft.mp3,letter,мягкий знак,мягкий знак,мягкий знак,мягкий знак,,буква Ь; название: мягкий знак; звук: мягкий знак,True
-letter-e2,letters/e2,output/ogg/letters/e2.ogg,output/mp3/letters/e2.mp3,letter,э,э,э,э,,буква Э; название: э; звук: э,True
-letter-yu,letters/yu,output/ogg/letters/yu.ogg,output/mp3/letters/yu.mp3,letter,ю,ю,ю,ю,,буква Ю; название: ю; звук: ю,True
-letter-ya,letters/ya,output/ogg/letters/ya.ogg,output/mp3/letters/ya.mp3,letter,я,я,я,я,,буква Я; название: я; звук: я,True
-syllable-on,syllables/on,output/ogg/syllables/on.ogg,output/mp3/syllables/on.mp3,syllable,он,он,,он,,"слитно, одним слогом, не по буквам",True
-syllable-un,syllables/un,output/ogg/syllables/un.ogg,output/mp3/syllables/un.mp3,syllable,ун,ун,,ун,,"слитно, одним слогом, не по буквам",True
-syllable-an,syllables/an,output/ogg/syllables/an.ogg,output/mp3/syllables/an.mp3,syllable,ан,ан,,ан,,"слитно, одним слогом, не по буквам",True
-syllable-in,syllables/in,output/ogg/syllables/in.ogg,output/mp3/syllables/in.mp3,syllable,ин,ин,,ин,,"слитно, одним слогом, не по буквам",True
-syllable-en,syllables/en,output/ogg/syllables/en.ogg,output/mp3/syllables/en.mp3,syllable,эн,эн,,эн,,"слитно, одним слогом, не по буквам",True
-syllable-yn,syllables/yn,output/ogg/syllables/yn.ogg,output/mp3/syllables/yn.mp3,syllable,ын,ын,,ын,,"слитно, одним слогом, не по буквам",True
-syllable-om,syllables/om,output/ogg/syllables/om.ogg,output/mp3/syllables/om.mp3,syllable,ом,ом,,ом,,"слитно, одним слогом, не по буквам",True
-syllable-um,syllables/um,output/ogg/syllables/um.ogg,output/mp3/syllables/um.mp3,syllable,ум,ум,,ум,,"слитно, одним слогом, не по буквам",True
-syllable-am,syllables/am,output/ogg/syllables/am.ogg,output/mp3/syllables/am.mp3,syllable,ам,ам,,ам,,"слитно, одним слогом, не по буквам",True
-syllable-im,syllables/im,output/ogg/syllables/im.ogg,output/mp3/syllables/im.mp3,syllable,им,им,,им,,"слитно, одним слогом, не по буквам",True
-syllable-em,syllables/em,output/ogg/syllables/em.ogg,output/mp3/syllables/em.mp3,syllable,эм,эм,,эм,,"слитно, одним слогом, не по буквам",True
-syllable-ym,syllables/ym,output/ogg/syllables/ym.ogg,output/mp3/syllables/ym.mp3,syllable,ым,ым,,ым,,"слитно, одним слогом, не по буквам",True
-syllable-ma,syllables/ma,output/ogg/syllables/ma.ogg,output/mp3/syllables/ma.mp3,syllable,ма,ма,,ма,,"слитно, одним слогом, не по буквам",True
-syllable-pa,syllables/pa,output/ogg/syllables/pa.ogg,output/mp3/syllables/pa.mp3,syllable,па,па,,па,,"слитно, одним слогом, не по буквам",True
-syllable-ba,syllables/ba,output/ogg/syllables/ba.ogg,output/mp3/syllables/ba.mp3,syllable,ба,ба,,ба,,"слитно, одним слогом, не по буквам",True
-syllable-da,syllables/da,output/ogg/syllables/da.ogg,output/mp3/syllables/da.mp3,syllable,да,да,,да,,"слитно, одним слогом, не по буквам",True
-syllable-na,syllables/na,output/ogg/syllables/na.ogg,output/mp3/syllables/na.mp3,syllable,на,на,,на,,"слитно, одним слогом, не по буквам",True
-syllable-ta,syllables/ta,output/ogg/syllables/ta.ogg,output/mp3/syllables/ta.mp3,syllable,та,та,,та,,"слитно, одним слогом, не по буквам",True
-syllable-no,syllables/no,output/ogg/syllables/no.ogg,output/mp3/syllables/no.mp3,syllable,но,но,,но,,"слитно, одним слогом, не по буквам",True
-syllable-nu,syllables/nu,output/ogg/syllables/nu.ogg,output/mp3/syllables/nu.mp3,syllable,ну,ну,,ну,,"слитно, одним слогом, не по буквам",True
-syllable-ni,syllables/ni,output/ogg/syllables/ni.ogg,output/mp3/syllables/ni.mp3,syllable,ни,ни,,ни,,"слитно, одним слогом, не по буквам",True
-syllable-ne,syllables/ne,output/ogg/syllables/ne.ogg,output/mp3/syllables/ne.mp3,syllable,не,не,,не,,"слитно, одним слогом, не по буквам",True
-syllable-ny,syllables/ny,output/ogg/syllables/ny.ogg,output/mp3/syllables/ny.mp3,syllable,ны,ны,,ны,,"слитно, одним слогом, не по буквам",True
-syllable-sa,syllables/sa,output/ogg/syllables/sa.ogg,output/mp3/syllables/sa.mp3,syllable,са,са,,са,,"слитно, одним слогом, не по буквам",True
-syllable-so,syllables/so,output/ogg/syllables/so.ogg,output/mp3/syllables/so.mp3,syllable,со,со,,со,,"слитно, одним слогом, не по буквам",True
-syllable-su,syllables/su,output/ogg/syllables/su.ogg,output/mp3/syllables/su.mp3,syllable,су,су,,су,,"слитно, одним слогом, не по буквам",True
-syllable-si,syllables/si,output/ogg/syllables/si.ogg,output/mp3/syllables/si.mp3,syllable,си,си,,си,,"слитно, одним слогом, не по буквам",True
-syllable-ka,syllables/ka,output/ogg/syllables/ka.ogg,output/mp3/syllables/ka.mp3,syllable,ка,ка,,ка,,"слитно, одним слогом, не по буквам",True
-syllable-ko,syllables/ko,output/ogg/syllables/ko.ogg,output/mp3/syllables/ko.mp3,syllable,ко,ко,,ко,,"слитно, одним слогом, не по буквам",True
-syllable-ku,syllables/ku,output/ogg/syllables/ku.ogg,output/mp3/syllables/ku.mp3,syllable,ку,ку,,ку,,"слитно, одним слогом, не по буквам",True
-syllable-ki,syllables/ki,output/ogg/syllables/ki.ogg,output/mp3/syllables/ki.mp3,syllable,ки,ки,,ки,,"слитно, одним слогом, не по буквам",True
-syllable-ap,syllables/ap,output/ogg/syllables/ap.ogg,output/mp3/syllables/ap.mp3,syllable,ап,ап,,ап,,"слитно, одним слогом, не по буквам",True
-syllable-op,syllables/op,output/ogg/syllables/op.ogg,output/mp3/syllables/op.mp3,syllable,оп,оп,,оп,,"слитно, одним слогом, не по буквам",True
-syllable-up,syllables/up,output/ogg/syllables/up.ogg,output/mp3/syllables/up.mp3,syllable,уп,уп,,уп,,"слитно, одним слогом, не по буквам",True
-syllable-ip,syllables/ip,output/ogg/syllables/ip.ogg,output/mp3/syllables/ip.mp3,syllable,ип,ип,,ип,,"слитно, одним слогом, не по буквам",True
-syllable-at,syllables/at,output/ogg/syllables/at.ogg,output/mp3/syllables/at.mp3,syllable,ат,ат,,ат,,"слитно, одним слогом, не по буквам",True
-syllable-ot,syllables/ot,output/ogg/syllables/ot.ogg,output/mp3/syllables/ot.mp3,syllable,от,от,,от,,"слитно, одним слогом, не по буквам",True
-syllable-ut,syllables/ut,output/ogg/syllables/ut.ogg,output/mp3/syllables/ut.mp3,syllable,ут,ут,,ут,,"слитно, одним слогом, не по буквам",True
-syllable-it,syllables/it,output/ogg/syllables/it.ogg,output/mp3/syllables/it.mp3,syllable,ит,ит,,ит,,"слитно, одним слогом, не по буквам",True
-word-avtobus,words/avtobus,output/ogg/words/avtobus.ogg,output/mp3/words/avtobus.mp3,word,автобус,автобус,,автобус,,"целое слово, естественное ударение",True
-word-ananas,words/ananas,output/ogg/words/ananas.ogg,output/mp3/words/ananas.mp3,word,ананас,ананас,,ананас,,"целое слово, естественное ударение",True
-word-apelsin,words/apelsin,output/ogg/words/apelsin.ogg,output/mp3/words/apelsin.mp3,word,апельсин,апельсин,,апельс+ин,,ударение: апельси́н,True
-word-apteka,words/apteka,output/ogg/words/apteka.ogg,output/mp3/words/apteka.mp3,word,аптека,аптека,,аптека,,"целое слово, естественное ударение",True
-word-arbuz,words/arbuz,output/ogg/words/arbuz.ogg,output/mp3/words/arbuz.mp3,word,арбуз,арбуз,,арбуз,,"целое слово, естественное ударение",True
-word-ataka,words/ataka,output/ogg/words/ataka.ogg,output/mp3/words/ataka.mp3,word,атака,атака,,атака,,"целое слово, естественное ударение",True
-word-baba,words/baba,output/ogg/words/baba.ogg,output/mp3/words/baba.mp3,word,баба,баба,,баба,,"целое слово, естественное ударение",True
-word-babochka,words/babochka,output/ogg/words/babochka.ogg,output/mp3/words/babochka.mp3,word,бабочка,бабочка,,бабочка,,"целое слово, естественное ударение",True
-word-babushka,words/babushka,output/ogg/words/babushka.ogg,output/mp3/words/babushka.mp3,word,бабушка,бабушка,,б+абушка,,ударение: ба́бушка,True
-word-balkon,words/balkon,output/ogg/words/balkon.ogg,output/mp3/words/balkon.mp3,word,балкон,балкон,,балкон,,"целое слово, естественное ударение",True
-word-banan,words/banan,output/ogg/words/banan.ogg,output/mp3/words/banan.mp3,word,банан,банан,,банан,,"целое слово, естественное ударение",True
-word-banka,words/banka,output/ogg/words/banka.ogg,output/mp3/words/banka.mp3,word,банка,банка,,банка,,"целое слово, естественное ударение",True
-word-baraban,words/baraban,output/ogg/words/baraban.ogg,output/mp3/words/baraban.mp3,word,барабан,барабан,,барабан,,"целое слово, естественное ударение",True
-word-baran,words/baran,output/ogg/words/baran.ogg,output/mp3/words/baran.mp3,word,баран,баран,,баран,,"целое слово, естественное ударение",True
-word-vedro,words/vedro,output/ogg/words/vedro.ogg,output/mp3/words/vedro.mp3,word,ведро,ведро,,ведро,,"целое слово, естественное ударение",True
-word-vishnya,words/vishnya,output/ogg/words/vishnya.ogg,output/mp3/words/vishnya.mp3,word,вишня,вишня,,вишня,,"целое слово, естественное ударение",True
-word-volk,words/volk,output/ogg/words/volk.ogg,output/mp3/words/volk.mp3,word,волк,волк,,волк,,"целое слово, естественное ударение",True
-word-gora,words/gora,output/ogg/words/gora.ogg,output/mp3/words/gora.mp3,word,гора,гора,,гора,,"целое слово, естественное ударение",True
-word-grib,words/grib,output/ogg/words/grib.ogg,output/mp3/words/grib.mp3,word,гриб,гриб,,гриб,,"целое слово, естественное ударение",True
-word-grusha,words/grusha,output/ogg/words/grusha.ogg,output/mp3/words/grusha.mp3,word,груша,груша,,груша,,"целое слово, естественное ударение",True
-word-gus,words/gus,output/ogg/words/gus.ogg,output/mp3/words/gus.mp3,word,гусь,гусь,,гусь,,"целое слово, естественное ударение",True
-word-dama,words/dama,output/ogg/words/dama.ogg,output/mp3/words/dama.mp3,word,дама,дама,,дама,,"целое слово, естественное ударение",True
-word-dacha,words/dacha,output/ogg/words/dacha.ogg,output/mp3/words/dacha.mp3,word,дача,дача,,дача,,"целое слово, естественное ударение",True
-word-dver,words/dver,output/ogg/words/dver.ogg,output/mp3/words/dver.mp3,word,дверь,дверь,,дверь,,"целое слово, естественное ударение",True
-word-dvor,words/dvor,output/ogg/words/dvor.ogg,output/mp3/words/dvor.mp3,word,двор,двор,,двор,,"целое слово, естественное ударение",True
-word-deda,words/deda,output/ogg/words/deda.ogg,output/mp3/words/deda.mp3,word,деда,деда,,деда,,"целое слово, естественное ударение",True
-word-dom,words/dom,output/ogg/words/dom.ogg,output/mp3/words/dom.mp3,word,дом,дом,,дом,,"целое слово, естественное ударение",True
-word-dym,words/dym,output/ogg/words/dym.ogg,output/mp3/words/dym.mp3,word,дым,дым,,дым,,"целое слово, естественное ударение",True
-word-eda,words/eda,output/ogg/words/eda.ogg,output/mp3/words/eda.mp3,word,еда,еда,,еда,,"целое слово, естественное ударение",True
-word-el,words/el,output/ogg/words/el.ogg,output/mp3/words/el.mp3,word,ель,ель,,ель,,"целое слово, естественное ударение",True
-word-enot,words/enot,output/ogg/words/enot.ogg,output/mp3/words/enot.mp3,word,енот,енот,,енот,,"целое слово, естественное ударение",True
-word-zhaba,words/zhaba,output/ogg/words/zhaba.ogg,output/mp3/words/zhaba.mp3,word,жаба,жаба,,жаба,,"целое слово, естественное ударение",True
-word-zhiraf,words/zhiraf,output/ogg/words/zhiraf.ogg,output/mp3/words/zhiraf.mp3,word,жираф,жираф,,жираф,,"целое слово, естественное ударение",True
-word-zhuk,words/zhuk,output/ogg/words/zhuk.ogg,output/mp3/words/zhuk.mp3,word,жук,жук,,жук,,"целое слово, естественное ударение",True
-word-zamok,words/zamok,output/ogg/words/zamok.ogg,output/mp3/words/zamok.mp3,word,замок,замок,,з+амок,,"ударение: за́мок (дворец), не замо́к",True
-word-zayats,words/zayats,output/ogg/words/zayats.ogg,output/mp3/words/zayats.mp3,word,заяц,заяц,,заяц,,"целое слово, естественное ударение",True
-word-zebra,words/zebra,output/ogg/words/zebra.ogg,output/mp3/words/zebra.mp3,word,зебра,зебра,,зебра,,"целое слово, естественное ударение",True
-word-zima,words/zima,output/ogg/words/zima.ogg,output/mp3/words/zima.mp3,word,зима,зима,,зима,,"целое слово, естественное ударение",True
-word-igla,words/igla,output/ogg/words/igla.ogg,output/mp3/words/igla.mp3,word,игла,игла,,игла,,"целое слово, естественное ударение",True
-word-igrushka,words/igrushka,output/ogg/words/igrushka.ogg,output/mp3/words/igrushka.mp3,word,игрушка,игрушка,,игрушка,,"целое слово, естественное ударение",True
-word-imbir,words/imbir,output/ogg/words/imbir.ogg,output/mp3/words/imbir.mp3,word,имбирь,имбирь,,имбирь,,"целое слово, естественное ударение",True
-word-indyuk,words/indyuk,output/ogg/words/indyuk.ogg,output/mp3/words/indyuk.mp3,word,индюк,индюк,,индюк,,"целое слово, естественное ударение",True
-word-ippodrom,words/ippodrom,output/ogg/words/ippodrom.ogg,output/mp3/words/ippodrom.mp3,word,ипподром,ипподром,,ипподром,,"целое слово, естественное ударение",True
-word-itog,words/itog,output/ogg/words/itog.ogg,output/mp3/words/itog.mp3,word,итог,итог,,итог,,"целое слово, естественное ударение",True
-word-yoga,words/yoga,output/ogg/words/yoga.ogg,output/mp3/words/yoga.mp3,word,йога,йога,,йога,,"целое слово, естественное ударение",True
-word-yogurt,words/yogurt,output/ogg/words/yogurt.ogg,output/mp3/words/yogurt.mp3,word,йогурт,йогурт,,йогурт,,"целое слово, естественное ударение",True
-word-yod,words/yod,output/ogg/words/yod.ogg,output/mp3/words/yod.mp3,word,йод,йод,,йод,,"целое слово, естественное ударение",True
-word-kamen,words/kamen,output/ogg/words/kamen.ogg,output/mp3/words/kamen.mp3,word,камень,камень,,камень,,"целое слово, естественное ударение",True
-word-karandash,words/karandash,output/ogg/words/karandash.ogg,output/mp3/words/karandash.mp3,word,карандаш,карандаш,,каранд+аш,,ударение: каранда́ш,True
-word-kasha,words/kasha,output/ogg/words/kasha.ogg,output/mp3/words/kasha.mp3,word,каша,каша,,каша,,"целое слово, естественное ударение",True
-word-kist,words/kist,output/ogg/words/kist.ogg,output/mp3/words/kist.mp3,word,кисть,кисть,,кисть,,"целое слово, естественное ударение",True
-word-kit,words/kit,output/ogg/words/kit.ogg,output/mp3/words/kit.mp3,word,кит,кит,,кит,,"целое слово, естественное ударение",True
-word-kloun,words/kloun,output/ogg/words/kloun.ogg,output/mp3/words/kloun.mp3,word,клоун,клоун,,клоун,,"целое слово, естественное ударение",True
-word-klyuch,words/klyuch,output/ogg/words/klyuch.ogg,output/mp3/words/klyuch.mp3,word,ключ,ключ,,ключ,,"целое слово, естественное ударение",True
-word-koza,words/koza,output/ogg/words/koza.ogg,output/mp3/words/koza.mp3,word,коза,коза,,коза,,"целое слово, естественное ударение",True
-word-koltso,words/koltso,output/ogg/words/koltso.ogg,output/mp3/words/koltso.mp3,word,кольцо,кольцо,,кольцо,,"целое слово, естественное ударение",True
-word-kon,words/kon,output/ogg/words/kon.ogg,output/mp3/words/kon.mp3,word,конь,конь,,конь,,"целое слово, естественное ударение",True
-word-kot,words/kot,output/ogg/words/kot.ogg,output/mp3/words/kot.mp3,word,кот,кот,,кот,,"целое слово, естественное ударение",True
-word-kubik,words/kubik,output/ogg/words/kubik.ogg,output/mp3/words/kubik.mp3,word,кубик,кубик,,кубик,,"целое слово, естественное ударение",True
-word-kukla,words/kukla,output/ogg/words/kukla.ogg,output/mp3/words/kukla.mp3,word,кукла,кукла,,кукла,,"целое слово, естественное ударение",True
-word-kust,words/kust,output/ogg/words/kust.ogg,output/mp3/words/kust.mp3,word,куст,куст,,куст,,"целое слово, естественное ударение",True
-word-les,words/les,output/ogg/words/les.ogg,output/mp3/words/les.mp3,word,лес,лес,,лес,,"целое слово, естественное ударение",True
-word-lisa,words/lisa,output/ogg/words/lisa.ogg,output/mp3/words/lisa.mp3,word,лиса,лиса,,лиса,,"целое слово, естественное ударение",True
-word-luk,words/luk,output/ogg/words/luk.ogg,output/mp3/words/luk.mp3,word,лук,лук,,лук,,"целое слово, естественное ударение",True
-word-luna,words/luna,output/ogg/words/luna.ogg,output/mp3/words/luna.mp3,word,луна,луна,,луна,,"целое слово, естественное ударение",True
-word-mak,words/mak,output/ogg/words/mak.ogg,output/mp3/words/mak.mp3,word,мак,мак,,мак,,"целое слово, естественное ударение",True
-word-mama,words/mama,output/ogg/words/mama.ogg,output/mp3/words/mama.mp3,word,мама,мама,,мама,,"целое слово, естественное ударение",True
-word-maska,words/maska,output/ogg/words/maska.ogg,output/mp3/words/maska.mp3,word,маска,маска,,маска,,"целое слово, естественное ударение",True
-word-maslo,words/maslo,output/ogg/words/maslo.ogg,output/mp3/words/maslo.mp3,word,масло,масло,,масло,,"целое слово, естественное ударение",True
-word-medved,words/medved,output/ogg/words/medved.ogg,output/mp3/words/medved.mp3,word,медведь,медведь,,медведь,,"целое слово, естественное ударение",True
-word-myshka,words/myshka,output/ogg/words/myshka.ogg,output/mp3/words/myshka.mp3,word,мышка,мышка,,мышка,,"целое слово, естественное ударение",True
-word-mysh,words/mysh,output/ogg/words/mysh.ogg,output/mp3/words/mysh.mp3,word,мышь,мышь,,мышь,,"целое слово, естественное ударение",True
-word-myach,words/myach,output/ogg/words/myach.ogg,output/mp3/words/myach.mp3,word,мяч,мяч,,мяч,,"целое слово, естественное ударение",True
-word-nasos,words/nasos,output/ogg/words/nasos.ogg,output/mp3/words/nasos.mp3,word,насос,насос,,насос,,"целое слово, естественное ударение",True
-word-nasha,words/nasha,output/ogg/words/nasha.ogg,output/mp3/words/nasha.mp3,word,наша,наша,,наша,,"целое слово, естественное ударение",True
-word-nebo,words/nebo,output/ogg/words/nebo.ogg,output/mp3/words/nebo.mp3,word,небо,небо,,небо,,"целое слово, естественное ударение",True
-word-nitka,words/nitka,output/ogg/words/nitka.ogg,output/mp3/words/nitka.mp3,word,нитка,нитка,,нитка,,"целое слово, естественное ударение",True
-word-nisha,words/nisha,output/ogg/words/nisha.ogg,output/mp3/words/nisha.mp3,word,ниша,ниша,,ниша,,"целое слово, естественное ударение",True
-word-noga,words/noga,output/ogg/words/noga.ogg,output/mp3/words/noga.mp3,word,нога,нога,,нога,,"целое слово, естественное ударение",True
-word-nora,words/nora,output/ogg/words/nora.ogg,output/mp3/words/nora.mp3,word,нора,нора,,нора,,"целое слово, естественное ударение",True
-word-nos,words/nos,output/ogg/words/nos.ogg,output/mp3/words/nos.mp3,word,нос,нос,,нос,,"целое слово, естественное ударение",True
-word-nul,words/nul,output/ogg/words/nul.ogg,output/mp3/words/nul.mp3,word,нуль,нуль,,нуль,,"целое слово, естественное ударение",True
-word-nyrok,words/nyrok,output/ogg/words/nyrok.ogg,output/mp3/words/nyrok.mp3,word,нырок,нырок,,нырок,,"целое слово, естественное ударение",True
-word-nyryat,words/nyryat,output/ogg/words/nyryat.ogg,output/mp3/words/nyryat.mp3,word,нырять,нырять,,нырять,,"целое слово, естественное ударение",True
-word-oblako,words/oblako,output/ogg/words/oblako.ogg,output/mp3/words/oblako.mp3,word,облако,облако,,облако,,"целое слово, естественное ударение",True
-word-obyem,words/obyem,output/ogg/words/obyem.ogg,output/mp3/words/obyem.mp3,word,объём,объём,,объём,,"целое слово, естественное ударение",True
-word-okno,words/okno,output/ogg/words/okno.ogg,output/mp3/words/okno.mp3,word,окно,окно,,окно,,"целое слово, естественное ударение",True
-word-opyt,words/opyt,output/ogg/words/opyt.ogg,output/mp3/words/opyt.mp3,word,опыт,опыт,,опыт,,"целое слово, естественное ударение",True
-word-oslik,words/oslik,output/ogg/words/oslik.ogg,output/mp3/words/oslik.mp3,word,ослик,ослик,,ослик,,"целое слово, естественное ударение",True
-word-otkrytka,words/otkrytka,output/ogg/words/otkrytka.ogg,output/mp3/words/otkrytka.mp3,word,открытка,открытка,,открытка,,"целое слово, естественное ударение",True
-word-palka,words/palka,output/ogg/words/palka.ogg,output/mp3/words/palka.mp3,word,палка,палка,,палка,,"целое слово, естественное ударение",True
-word-papa,words/papa,output/ogg/words/papa.ogg,output/mp3/words/papa.mp3,word,папа,папа,,папа,,"целое слово, естественное ударение",True
-word-pauk,words/pauk,output/ogg/words/pauk.ogg,output/mp3/words/pauk.mp3,word,паук,паук,,паук,,"целое слово, естественное ударение",True
-word-pirog,words/pirog,output/ogg/words/pirog.ogg,output/mp3/words/pirog.mp3,word,пирог,пирог,,пирог,,"целое слово, естественное ударение",True
-word-podyezd,words/podyezd,output/ogg/words/podyezd.ogg,output/mp3/words/podyezd.mp3,word,подъезд,подъезд,,подъезд,,"целое слово, естественное ударение",True
-word-poyezd,words/poyezd,output/ogg/words/poyezd.ogg,output/mp3/words/poyezd.mp3,word,поезд,поезд,,поезд,,"целое слово, естественное ударение",True
-word-pyos,words/pyos,output/ogg/words/pyos.ogg,output/mp3/words/pyos.mp3,word,пёс,пёс,,пёс,,"целое слово, естественное ударение",True
-word-rak,words/rak,output/ogg/words/rak.ogg,output/mp3/words/rak.mp3,word,рак,рак,,рак,,"целое слово, естественное ударение",True
-word-reka,words/reka,output/ogg/words/reka.ogg,output/mp3/words/reka.mp3,word,река,река,,река,,"целое слово, естественное ударение",True
-word-roza,words/roza,output/ogg/words/roza.ogg,output/mp3/words/roza.mp3,word,роза,роза,,роза,,"целое слово, естественное ударение",True
-word-ryba,words/ryba,output/ogg/words/ryba.ogg,output/mp3/words/ryba.mp3,word,рыба,рыба,,рыба,,"целое слово, естественное ударение",True
-word-sam,words/sam,output/ogg/words/sam.ogg,output/mp3/words/sam.mp3,word,сам,сам,,сам,,"целое слово, естественное ударение",True
-word-sani,words/sani,output/ogg/words/sani.ogg,output/mp3/words/sani.mp3,word,сани,сани,,сани,,"целое слово, естественное ударение",True
-word-sakhar,words/sakhar,output/ogg/words/sakhar.ogg,output/mp3/words/sakhar.mp3,word,сахар,сахар,,сахар,,"целое слово, естественное ударение",True
-word-svet,words/svet,output/ogg/words/svet.ogg,output/mp3/words/svet.mp3,word,свет,свет,,свет,,"целое слово, естественное ударение",True
-word-sinitsa,words/sinitsa,output/ogg/words/sinitsa.ogg,output/mp3/words/sinitsa.mp3,word,синица,синица,,синица,,"целое слово, естественное ударение",True
-word-sirop,words/sirop,output/ogg/words/sirop.ogg,output/mp3/words/sirop.mp3,word,сироп,сироп,,сироп,,"целое слово, естественное ударение",True
-word-slon,words/slon,output/ogg/words/slon.ogg,output/mp3/words/slon.mp3,word,слон,слон,,слон,,"целое слово, естественное ударение",True
-word-sneg,words/sneg,output/ogg/words/sneg.ogg,output/mp3/words/sneg.mp3,word,снег,снег,,снег,,"целое слово, естественное ударение",True
-word-sova,words/sova,output/ogg/words/sova.ogg,output/mp3/words/sova.mp3,word,сова,сова,,сова,,"целое слово, естественное ударение",True
-word-sok,words/sok,output/ogg/words/sok.ogg,output/mp3/words/sok.mp3,word,сок,сок,,сок,,"целое слово, естественное ударение",True
-word-solntse,words/solntse,output/ogg/words/solntse.ogg,output/mp3/words/solntse.mp3,word,солнце,солнце,,солнце,,"целое слово, естественное ударение",True
-word-sol,words/sol,output/ogg/words/sol.ogg,output/mp3/words/sol.mp3,word,соль,соль,,соль,,"целое слово, естественное ударение",True
-word-som,words/som,output/ogg/words/som.ogg,output/mp3/words/som.mp3,word,сом,сом,,сом,,"целое слово, естественное ударение",True
-word-stul,words/stul,output/ogg/words/stul.ogg,output/mp3/words/stul.mp3,word,стул,стул,,стул,,"целое слово, естественное ударение",True
-word-sumka,words/sumka,output/ogg/words/sumka.ogg,output/mp3/words/sumka.mp3,word,сумка,сумка,,сумка,,"целое слово, естественное ударение",True
-word-sup,words/sup,output/ogg/words/sup.ogg,output/mp3/words/sup.mp3,word,суп,суп,,суп,,"целое слово, естественное ударение",True
-word-syezd,words/syezd,output/ogg/words/syezd.ogg,output/mp3/words/syezd.mp3,word,съезд,съезд,,съезд,,"целое слово, естественное ударение",True
-word-syn,words/syn,output/ogg/words/syn.ogg,output/mp3/words/syn.mp3,word,сын,сын,,сын,,"целое слово, естественное ударение",True
-word-syr,words/syr,output/ogg/words/syr.ogg,output/mp3/words/syr.mp3,word,сыр,сыр,,сыр,,"целое слово, естественное ударение",True
-word-taz,words/taz,output/ogg/words/taz.ogg,output/mp3/words/taz.mp3,word,таз,таз,,таз,,"целое слово, естественное ударение",True
-word-tapki,words/tapki,output/ogg/words/tapki.ogg,output/mp3/words/tapki.mp3,word,тапки,тапки,,тапки,,"целое слово, естественное ударение",True
-word-tarelka,words/tarelka,output/ogg/words/tarelka.ogg,output/mp3/words/tarelka.mp3,word,тарелка,тарелка,,тарелка,,"целое слово, естественное ударение",True
-word-telefon,words/telefon,output/ogg/words/telefon.ogg,output/mp3/words/telefon.mp3,word,телефон,телефон,,телеф+он,,ударение: телефо́н,True
-word-tigr,words/tigr,output/ogg/words/tigr.ogg,output/mp3/words/tigr.mp3,word,тигр,тигр,,тигр,,"целое слово, естественное ударение",True
-word-tort,words/tort,output/ogg/words/tort.ogg,output/mp3/words/tort.mp3,word,торт,торт,,торт,,"целое слово, естественное ударение",True
-word-tucha,words/tucha,output/ogg/words/tucha.ogg,output/mp3/words/tucha.mp3,word,туча,туча,,туча,,"целое слово, естественное ударение",True
-word-ulitka,words/ulitka,output/ogg/words/ulitka.ogg,output/mp3/words/ulitka.mp3,word,улитка,улитка,,улитка,,"целое слово, естественное ударение",True
-word-um,words/um,output/ogg/words/um.ogg,output/mp3/words/um.mp3,word,ум,ум,,ум,,"целое слово, естественное ударение",True
-word-upor,words/upor,output/ogg/words/upor.ogg,output/mp3/words/upor.mp3,word,упор,упор,,упор,,"целое слово, естественное ударение",True
-word-utka,words/utka,output/ogg/words/utka.ogg,output/mp3/words/utka.mp3,word,утка,утка,,утка,,"целое слово, естественное ударение",True
-word-utro,words/utro,output/ogg/words/utro.ogg,output/mp3/words/utro.mp3,word,утро,утро,,утро,,"целое слово, естественное ударение",True
-word-ukho,words/ukho,output/ogg/words/ukho.ogg,output/mp3/words/ukho.mp3,word,ухо,ухо,,ухо,,"целое слово, естественное ударение",True
-word-fartuk,words/fartuk,output/ogg/words/fartuk.ogg,output/mp3/words/fartuk.mp3,word,фартук,фартук,,фартук,,"целое слово, естественное ударение",True
-word-flag,words/flag,output/ogg/words/flag.ogg,output/mp3/words/flag.mp3,word,флаг,флаг,,флаг,,"целое слово, естественное ударение",True
-word-fonar,words/fonar,output/ogg/words/fonar.ogg,output/mp3/words/fonar.mp3,word,фонарь,фонарь,,фонарь,,"целое слово, естественное ударение",True
-word-khalat,words/khalat,output/ogg/words/khalat.ogg,output/mp3/words/khalat.mp3,word,халат,халат,,халат,,"целое слово, естественное ударение",True
-word-khleb,words/khleb,output/ogg/words/khleb.ogg,output/mp3/words/khleb.mp3,word,хлеб,хлеб,,хлеб,,"целое слово, естественное ударение",True
-word-khomyak,words/khomyak,output/ogg/words/khomyak.ogg,output/mp3/words/khomyak.mp3,word,хомяк,хомяк,,хомяк,,"целое слово, естественное ударение",True
-word-tsaplya,words/tsaplya,output/ogg/words/tsaplya.ogg,output/mp3/words/tsaplya.mp3,word,цапля,цапля,,цапля,,"целое слово, естественное ударение",True
-word-tsvetok,words/tsvetok,output/ogg/words/tsvetok.ogg,output/mp3/words/tsvetok.mp3,word,цветок,цветок,,цветок,,"целое слово, естественное ударение",True
-word-tsyplenok,words/tsyplenok,output/ogg/words/tsyplenok.ogg,output/mp3/words/tsyplenok.mp3,word,цыплёнок,цыплёнок,,цыпл+ёнок,,ударение: цыплёнок (ё),True
-word-chay,words/chay,output/ogg/words/chay.ogg,output/mp3/words/chay.mp3,word,чай,чай,,чай,,"целое слово, естественное ударение",True
-word-chasy,words/chasy,output/ogg/words/chasy.ogg,output/mp3/words/chasy.mp3,word,часы,часы,,часы,,"целое слово, естественное ударение",True
-word-cherepakha,words/cherepakha,output/ogg/words/cherepakha.ogg,output/mp3/words/cherepakha.mp3,word,черепаха,черепаха,,череп+аха,,ударение: черепа́ха,True
-word-shapka,words/shapka,output/ogg/words/shapka.ogg,output/mp3/words/shapka.mp3,word,шапка,шапка,,шапка,,"целое слово, естественное ударение",True
-word-shar,words/shar,output/ogg/words/shar.ogg,output/mp3/words/shar.mp3,word,шар,шар,,шар,,"целое слово, естественное ударение",True
-word-shishka,words/shishka,output/ogg/words/shishka.ogg,output/mp3/words/shishka.mp3,word,шишка,шишка,,шишка,,"целое слово, естественное ударение",True
-word-shum,words/shum,output/ogg/words/shum.ogg,output/mp3/words/shum.mp3,word,шум,шум,,шум,,"целое слово, естественное ударение",True
-word-shchenok,words/shchenok,output/ogg/words/shchenok.ogg,output/mp3/words/shchenok.mp3,word,щенок,щенок,,щенок,,"целое слово, естественное ударение",True
-word-shchuka,words/shchuka,output/ogg/words/shchuka.ogg,output/mp3/words/shchuka.mp3,word,щука,щука,,щука,,"целое слово, естественное ударение",True
-word-shchetka,words/shchetka,output/ogg/words/shchetka.ogg,output/mp3/words/shchetka.mp3,word,щётка,щётка,,щётка,,"целое слово, естественное ударение",True
-word-ekler,words/ekler,output/ogg/words/ekler.ogg,output/mp3/words/ekler.mp3,word,эклер,эклер,,эклер,,"целое слово, естественное ударение",True
-word-emu,words/emu,output/ogg/words/emu.ogg,output/mp3/words/emu.mp3,word,эму,эму,,эму,,"целое слово, естественное ударение",True
-word-energiya,words/energiya,output/ogg/words/energiya.ogg,output/mp3/words/energiya.mp3,word,энергия,энергия,,энергия,,"целое слово, естественное ударение",True
-word-eskimo,words/eskimo,output/ogg/words/eskimo.ogg,output/mp3/words/eskimo.mp3,word,эскимо,эскимо,,эскимо,,"целое слово, естественное ударение",True
-word-yubka,words/yubka,output/ogg/words/yubka.ogg,output/mp3/words/yubka.mp3,word,юбка,юбка,,юбка,,"целое слово, естественное ударение",True
-word-yug,words/yug,output/ogg/words/yug.ogg,output/mp3/words/yug.mp3,word,юг,юг,,юг,,"целое слово, естественное ударение",True
-word-yula,words/yula,output/ogg/words/yula.ogg,output/mp3/words/yula.mp3,word,юла,юла,,юла,,"целое слово, естественное ударение",True
-word-yabloko,words/yabloko,output/ogg/words/yabloko.ogg,output/mp3/words/yabloko.mp3,word,яблоко,яблоко,,яблоко,,"целое слово, естественное ударение",True
-word-yagoda,words/yagoda,output/ogg/words/yagoda.ogg,output/mp3/words/yagoda.mp3,word,ягода,ягода,,ягода,,"целое слово, естественное ударение",True
-word-yakor,words/yakor,output/ogg/words/yakor.ogg,output/mp3/words/yakor.mp3,word,якорь,якорь,,якорь,,"целое слово, естественное ударение",True
-word-yozhik,words/yozhik,output/ogg/words/yozhik.ogg,output/mp3/words/yozhik.mp3,word,ёжик,ёжик,,ёжик,,"целое слово, естественное ударение",True
-word-yolka,words/yolka,output/ogg/words/yolka.ogg,output/mp3/words/yolka.mp3,word,ёлка,ёлка,,ёлка,,"целое слово, естественное ударение",True
-word-ersh,words/ersh,output/ogg/words/ersh.ogg,output/mp3/words/ersh.mp3,word,ёрш,ёрш,,ёрш,,"целое слово, естественное ударение",True
-phrase-well-done,phrases/well-done,output/ogg/phrases/well-done.ogg,output/mp3/phrases/well-done.mp3,phrase,Молодец!,Молодец!,,Молодец!,,"тепло и спокойно, без лишних слов",True
-phrase-repeat,phrases/repeat,output/ogg/phrases/repeat.ogg,output/mp3/phrases/repeat.mp3,phrase,Повтори.,Повтори.,,Повтори.,,"тепло и спокойно, без лишних слов",True
-phrase-listen,phrases/listen,output/ogg/phrases/listen.ogg,output/mp3/phrases/listen.mp3,phrase,Слушай.,Слушай.,,Слушай.,,"тепло и спокойно, без лишних слов",True
+﻿id,file,out_ogg,out_mp3,category,text,text_name,text_sound,tts_text,v3_text,ssml,note,required
+letter-a,letters/a,output/ogg/letters/a.ogg,output/mp3/letters/a.mp3,letter,а,а,а,а,А!,,буква А; название: а; звук: а,True
+letter-b,letters/b,output/ogg/letters/b.ogg,output/mp3/letters/b.mp3,letter,бэ,бэ,б,б,Б!,,буква Б; название: бэ; звук: б,True
+letter-v,letters/v,output/ogg/letters/v.ogg,output/mp3/letters/v.mp3,letter,вэ,вэ,в,в,В!,,буква В; название: вэ; звук: в,True
+letter-g,letters/g,output/ogg/letters/g.ogg,output/mp3/letters/g.mp3,letter,гэ,гэ,г,г,Г!,,буква Г; название: гэ; звук: г,True
+letter-d,letters/d,output/ogg/letters/d.ogg,output/mp3/letters/d.mp3,letter,дэ,дэ,д,д,Д!,,буква Д; название: дэ; звук: д,True
+letter-e,letters/e,output/ogg/letters/e.ogg,output/mp3/letters/e.mp3,letter,е,е,е,е,Е!,,буква Е; название: е; звук: е,True
+letter-yo,letters/yo,output/ogg/letters/yo.ogg,output/mp3/letters/yo.mp3,letter,ё,ё,ё,ё,Ё!,,буква Ё; название: ё; звук: ё,True
+letter-zh,letters/zh,output/ogg/letters/zh.ogg,output/mp3/letters/zh.mp3,letter,жэ,жэ,ж,ж,Ж!,,буква Ж; название: жэ; звук: ж,True
+letter-z,letters/z,output/ogg/letters/z.ogg,output/mp3/letters/z.mp3,letter,зэ,зэ,з,з,З!,,буква З; название: зэ; звук: з,True
+letter-i,letters/i,output/ogg/letters/i.ogg,output/mp3/letters/i.mp3,letter,и,и,и,и,И!,,буква И; название: и; звук: и,True
+letter-y,letters/y,output/ogg/letters/y.ogg,output/mp3/letters/y.mp3,letter,и краткое,и краткое,й,й,Й!,,буква Й; название: и краткое; звук: й,True
+letter-k,letters/k,output/ogg/letters/k.ogg,output/mp3/letters/k.mp3,letter,ка,ка,к,к,К!,,буква К; название: ка; звук: к,True
+letter-l,letters/l,output/ogg/letters/l.ogg,output/mp3/letters/l.mp3,letter,эль,эль,л,л,Л!,,буква Л; название: эль; звук: л,True
+letter-m,letters/m,output/ogg/letters/m.ogg,output/mp3/letters/m.mp3,letter,эм,эм,м,м,М!,,буква М; название: эм; звук: м,True
+letter-n,letters/n,output/ogg/letters/n.ogg,output/mp3/letters/n.mp3,letter,эн,эн,н,н,Н!,,буква Н; название: эн; звук: н,True
+letter-o,letters/o,output/ogg/letters/o.ogg,output/mp3/letters/o.mp3,letter,о,о,о,о,О!,,буква О; название: о; звук: о,True
+letter-p,letters/p,output/ogg/letters/p.ogg,output/mp3/letters/p.mp3,letter,пэ,пэ,п,п,П!,,буква П; название: пэ; звук: п,True
+letter-r,letters/r,output/ogg/letters/r.ogg,output/mp3/letters/r.mp3,letter,эр,эр,р,р,Р!,,буква Р; название: эр; звук: р,True
+letter-s,letters/s,output/ogg/letters/s.ogg,output/mp3/letters/s.mp3,letter,эс,эс,с,с,С!,,буква С; название: эс; звук: с,True
+letter-t,letters/t,output/ogg/letters/t.ogg,output/mp3/letters/t.mp3,letter,тэ,тэ,т,т,Т!,,буква Т; название: тэ; звук: т,True
+letter-u,letters/u,output/ogg/letters/u.ogg,output/mp3/letters/u.mp3,letter,у,у,у,у,У!,,буква У; название: у; звук: у,True
+letter-f,letters/f,output/ogg/letters/f.ogg,output/mp3/letters/f.mp3,letter,эф,эф,ф,ф,Ф!,,буква Ф; название: эф; звук: ф,True
+letter-kh,letters/kh,output/ogg/letters/kh.ogg,output/mp3/letters/kh.mp3,letter,ха,ха,х,х,Х!,,буква Х; название: ха; звук: х,True
+letter-ts,letters/ts,output/ogg/letters/ts.ogg,output/mp3/letters/ts.mp3,letter,цэ,цэ,ц,ц,Ц!,,буква Ц; название: цэ; звук: ц,True
+letter-ch,letters/ch,output/ogg/letters/ch.ogg,output/mp3/letters/ch.mp3,letter,че,че,ч,ч,Ч!,,буква Ч; название: че; звук: ч,True
+letter-sh,letters/sh,output/ogg/letters/sh.ogg,output/mp3/letters/sh.mp3,letter,ша,ша,ш,ш,Ш!,,буква Ш; название: ша; звук: ш,True
+letter-shch,letters/shch,output/ogg/letters/shch.ogg,output/mp3/letters/shch.mp3,letter,ща,ща,щ,щ,Щ!,,буква Щ; название: ща; звук: щ,True
+letter-hard,letters/hard,output/ogg/letters/hard.ogg,output/mp3/letters/hard.mp3,letter,твёрдый знак,твёрдый знак,твёрдый знак,твёрдый знак,Твёрдый знак!,,буква Ъ; название: твёрдый знак; звук: твёрдый знак,True
+letter-yery,letters/yery,output/ogg/letters/yery.ogg,output/mp3/letters/yery.mp3,letter,ы,ы,ы,ы,Ы!,,буква Ы; название: ы; звук: ы,True
+letter-soft,letters/soft,output/ogg/letters/soft.ogg,output/mp3/letters/soft.mp3,letter,мягкий знак,мягкий знак,мягкий знак,мягкий знак,Мягкий знак!,,буква Ь; название: мягкий знак; звук: мягкий знак,True
+letter-e2,letters/e2,output/ogg/letters/e2.ogg,output/mp3/letters/e2.mp3,letter,э,э,э,э,Э!,,буква Э; название: э; звук: э,True
+letter-yu,letters/yu,output/ogg/letters/yu.ogg,output/mp3/letters/yu.mp3,letter,ю,ю,ю,ю,Ю!,,буква Ю; название: ю; звук: ю,True
+letter-ya,letters/ya,output/ogg/letters/ya.ogg,output/mp3/letters/ya.mp3,letter,я,я,я,я,Я!,,буква Я; название: я; звук: я,True
+syllable-on,syllables/on,output/ogg/syllables/on.ogg,output/mp3/syllables/on.mp3,syllable,он,он,,он,он,,"слитно, одним слогом, не по буквам",True
+syllable-un,syllables/un,output/ogg/syllables/un.ogg,output/mp3/syllables/un.mp3,syllable,ун,ун,,ун,ун,,"слитно, одним слогом, не по буквам",True
+syllable-an,syllables/an,output/ogg/syllables/an.ogg,output/mp3/syllables/an.mp3,syllable,ан,ан,,ан,ан,,"слитно, одним слогом, не по буквам",True
+syllable-in,syllables/in,output/ogg/syllables/in.ogg,output/mp3/syllables/in.mp3,syllable,ин,ин,,ин,ин,,"слитно, одним слогом, не по буквам",True
+syllable-en,syllables/en,output/ogg/syllables/en.ogg,output/mp3/syllables/en.mp3,syllable,эн,эн,,эн,эн,,"слитно, одним слогом, не по буквам",True
+syllable-yn,syllables/yn,output/ogg/syllables/yn.ogg,output/mp3/syllables/yn.mp3,syllable,ын,ын,,ын,ын,,"слитно, одним слогом, не по буквам",True
+syllable-om,syllables/om,output/ogg/syllables/om.ogg,output/mp3/syllables/om.mp3,syllable,ом,ом,,ом,ом,,"слитно, одним слогом, не по буквам",True
+syllable-um,syllables/um,output/ogg/syllables/um.ogg,output/mp3/syllables/um.mp3,syllable,ум,ум,,ум,ум,,"слитно, одним слогом, не по буквам",True
+syllable-am,syllables/am,output/ogg/syllables/am.ogg,output/mp3/syllables/am.mp3,syllable,ам,ам,,ам,ам,,"слитно, одним слогом, не по буквам",True
+syllable-im,syllables/im,output/ogg/syllables/im.ogg,output/mp3/syllables/im.mp3,syllable,им,им,,им,им,,"слитно, одним слогом, не по буквам",True
+syllable-em,syllables/em,output/ogg/syllables/em.ogg,output/mp3/syllables/em.mp3,syllable,эм,эм,,эм,эм,,"слитно, одним слогом, не по буквам",True
+syllable-ym,syllables/ym,output/ogg/syllables/ym.ogg,output/mp3/syllables/ym.mp3,syllable,ым,ым,,ым,ым,,"слитно, одним слогом, не по буквам",True
+syllable-ma,syllables/ma,output/ogg/syllables/ma.ogg,output/mp3/syllables/ma.mp3,syllable,ма,ма,,ма,ма,,"слитно, одним слогом, не по буквам",True
+syllable-pa,syllables/pa,output/ogg/syllables/pa.ogg,output/mp3/syllables/pa.mp3,syllable,па,па,,па,па,,"слитно, одним слогом, не по буквам",True
+syllable-ba,syllables/ba,output/ogg/syllables/ba.ogg,output/mp3/syllables/ba.mp3,syllable,ба,ба,,ба,ба,,"слитно, одним слогом, не по буквам",True
+syllable-da,syllables/da,output/ogg/syllables/da.ogg,output/mp3/syllables/da.mp3,syllable,да,да,,да,да,,"слитно, одним слогом, не по буквам",True
+syllable-na,syllables/na,output/ogg/syllables/na.ogg,output/mp3/syllables/na.mp3,syllable,на,на,,на,на,,"слитно, одним слогом, не по буквам",True
+syllable-ta,syllables/ta,output/ogg/syllables/ta.ogg,output/mp3/syllables/ta.mp3,syllable,та,та,,та,та,,"слитно, одним слогом, не по буквам",True
+syllable-no,syllables/no,output/ogg/syllables/no.ogg,output/mp3/syllables/no.mp3,syllable,но,но,,но,но,,"слитно, одним слогом, не по буквам",True
+syllable-nu,syllables/nu,output/ogg/syllables/nu.ogg,output/mp3/syllables/nu.mp3,syllable,ну,ну,,ну,ну,,"слитно, одним слогом, не по буквам",True
+syllable-ni,syllables/ni,output/ogg/syllables/ni.ogg,output/mp3/syllables/ni.mp3,syllable,ни,ни,,ни,ни,,"слитно, одним слогом, не по буквам",True
+syllable-ne,syllables/ne,output/ogg/syllables/ne.ogg,output/mp3/syllables/ne.mp3,syllable,не,не,,не,не,,"слитно, одним слогом, не по буквам",True
+syllable-ny,syllables/ny,output/ogg/syllables/ny.ogg,output/mp3/syllables/ny.mp3,syllable,ны,ны,,ны,ны,,"слитно, одним слогом, не по буквам",True
+syllable-sa,syllables/sa,output/ogg/syllables/sa.ogg,output/mp3/syllables/sa.mp3,syllable,са,са,,са,са,,"слитно, одним слогом, не по буквам",True
+syllable-so,syllables/so,output/ogg/syllables/so.ogg,output/mp3/syllables/so.mp3,syllable,со,со,,со,со,,"слитно, одним слогом, не по буквам",True
+syllable-su,syllables/su,output/ogg/syllables/su.ogg,output/mp3/syllables/su.mp3,syllable,су,су,,су,су,,"слитно, одним слогом, не по буквам",True
+syllable-si,syllables/si,output/ogg/syllables/si.ogg,output/mp3/syllables/si.mp3,syllable,си,си,,си,си,,"слитно, одним слогом, не по буквам",True
+syllable-ka,syllables/ka,output/ogg/syllables/ka.ogg,output/mp3/syllables/ka.mp3,syllable,ка,ка,,ка,ка,,"слитно, одним слогом, не по буквам",True
+syllable-ko,syllables/ko,output/ogg/syllables/ko.ogg,output/mp3/syllables/ko.mp3,syllable,ко,ко,,ко,ко,,"слитно, одним слогом, не по буквам",True
+syllable-ku,syllables/ku,output/ogg/syllables/ku.ogg,output/mp3/syllables/ku.mp3,syllable,ку,ку,,ку,ку,,"слитно, одним слогом, не по буквам",True
+syllable-ki,syllables/ki,output/ogg/syllables/ki.ogg,output/mp3/syllables/ki.mp3,syllable,ки,ки,,ки,ки,,"слитно, одним слогом, не по буквам",True
+syllable-ap,syllables/ap,output/ogg/syllables/ap.ogg,output/mp3/syllables/ap.mp3,syllable,ап,ап,,ап,ап,,"слитно, одним слогом, не по буквам",True
+syllable-op,syllables/op,output/ogg/syllables/op.ogg,output/mp3/syllables/op.mp3,syllable,оп,оп,,оп,оп,,"слитно, одним слогом, не по буквам",True
+syllable-up,syllables/up,output/ogg/syllables/up.ogg,output/mp3/syllables/up.mp3,syllable,уп,уп,,уп,уп,,"слитно, одним слогом, не по буквам",True
+syllable-ip,syllables/ip,output/ogg/syllables/ip.ogg,output/mp3/syllables/ip.mp3,syllable,ип,ип,,ип,ип,,"слитно, одним слогом, не по буквам",True
+syllable-at,syllables/at,output/ogg/syllables/at.ogg,output/mp3/syllables/at.mp3,syllable,ат,ат,,ат,ат,,"слитно, одним слогом, не по буквам",True
+syllable-ot,syllables/ot,output/ogg/syllables/ot.ogg,output/mp3/syllables/ot.mp3,syllable,от,от,,от,от,,"слитно, одним слогом, не по буквам",True
+syllable-ut,syllables/ut,output/ogg/syllables/ut.ogg,output/mp3/syllables/ut.mp3,syllable,ут,ут,,ут,ут,,"слитно, одним слогом, не по буквам",True
+syllable-it,syllables/it,output/ogg/syllables/it.ogg,output/mp3/syllables/it.mp3,syllable,ит,ит,,ит,ит,,"слитно, одним слогом, не по буквам",True
+word-avtobus,words/avtobus,output/ogg/words/avtobus.ogg,output/mp3/words/avtobus.mp3,word,автобус,автобус,,автобус,автобус,,"целое слово, естественное ударение",True
+word-ananas,words/ananas,output/ogg/words/ananas.ogg,output/mp3/words/ananas.mp3,word,ананас,ананас,,ананас,ананас,,"целое слово, естественное ударение",True
+word-apelsin,words/apelsin,output/ogg/words/apelsin.ogg,output/mp3/words/apelsin.mp3,word,апельсин,апельсин,,апельс+ин,апельс+ин,,ударение: апельси́н,True
+word-apteka,words/apteka,output/ogg/words/apteka.ogg,output/mp3/words/apteka.mp3,word,аптека,аптека,,аптека,аптека,,"целое слово, естественное ударение",True
+word-arbuz,words/arbuz,output/ogg/words/arbuz.ogg,output/mp3/words/arbuz.mp3,word,арбуз,арбуз,,арбуз,арбуз,,"целое слово, естественное ударение",True
+word-ataka,words/ataka,output/ogg/words/ataka.ogg,output/mp3/words/ataka.mp3,word,атака,атака,,атака,атака,,"целое слово, естественное ударение",True
+word-baba,words/baba,output/ogg/words/baba.ogg,output/mp3/words/baba.mp3,word,баба,баба,,баба,баба,,"целое слово, естественное ударение",True
+word-babochka,words/babochka,output/ogg/words/babochka.ogg,output/mp3/words/babochka.mp3,word,бабочка,бабочка,,бабочка,бабочка,,"целое слово, естественное ударение",True
+word-babushka,words/babushka,output/ogg/words/babushka.ogg,output/mp3/words/babushka.mp3,word,бабушка,бабушка,,б+абушка,б+абушка,,ударение: ба́бушка,True
+word-balkon,words/balkon,output/ogg/words/balkon.ogg,output/mp3/words/balkon.mp3,word,балкон,балкон,,балкон,балкон,,"целое слово, естественное ударение",True
+word-banan,words/banan,output/ogg/words/banan.ogg,output/mp3/words/banan.mp3,word,банан,банан,,банан,банан,,"целое слово, естественное ударение",True
+word-banka,words/banka,output/ogg/words/banka.ogg,output/mp3/words/banka.mp3,word,банка,банка,,банка,банка,,"целое слово, естественное ударение",True
+word-baraban,words/baraban,output/ogg/words/baraban.ogg,output/mp3/words/baraban.mp3,word,барабан,барабан,,барабан,барабан,,"целое слово, естественное ударение",True
+word-baran,words/baran,output/ogg/words/baran.ogg,output/mp3/words/baran.mp3,word,баран,баран,,баран,баран,,"целое слово, естественное ударение",True
+word-vedro,words/vedro,output/ogg/words/vedro.ogg,output/mp3/words/vedro.mp3,word,ведро,ведро,,ведро,ведро,,"целое слово, естественное ударение",True
+word-vishnya,words/vishnya,output/ogg/words/vishnya.ogg,output/mp3/words/vishnya.mp3,word,вишня,вишня,,вишня,вишня,,"целое слово, естественное ударение",True
+word-volk,words/volk,output/ogg/words/volk.ogg,output/mp3/words/volk.mp3,word,волк,волк,,волк,волк,,"целое слово, естественное ударение",True
+word-gora,words/gora,output/ogg/words/gora.ogg,output/mp3/words/gora.mp3,word,гора,гора,,гора,гора,,"целое слово, естественное ударение",True
+word-grib,words/grib,output/ogg/words/grib.ogg,output/mp3/words/grib.mp3,word,гриб,гриб,,гриб,гриб,,"целое слово, естественное ударение",True
+word-grusha,words/grusha,output/ogg/words/grusha.ogg,output/mp3/words/grusha.mp3,word,груша,груша,,груша,груша,,"целое слово, естественное ударение",True
+word-gus,words/gus,output/ogg/words/gus.ogg,output/mp3/words/gus.mp3,word,гусь,гусь,,гусь,гусь,,"целое слово, естественное ударение",True
+word-dama,words/dama,output/ogg/words/dama.ogg,output/mp3/words/dama.mp3,word,дама,дама,,дама,дама,,"целое слово, естественное ударение",True
+word-dacha,words/dacha,output/ogg/words/dacha.ogg,output/mp3/words/dacha.mp3,word,дача,дача,,дача,дача,,"целое слово, естественное ударение",True
+word-dver,words/dver,output/ogg/words/dver.ogg,output/mp3/words/dver.mp3,word,дверь,дверь,,дверь,дверь,,"целое слово, естественное ударение",True
+word-dvor,words/dvor,output/ogg/words/dvor.ogg,output/mp3/words/dvor.mp3,word,двор,двор,,двор,двор,,"целое слово, естественное ударение",True
+word-deda,words/deda,output/ogg/words/deda.ogg,output/mp3/words/deda.mp3,word,деда,деда,,деда,деда,,"целое слово, естественное ударение",True
+word-dom,words/dom,output/ogg/words/dom.ogg,output/mp3/words/dom.mp3,word,дом,дом,,дом,дом,,"целое слово, естественное ударение",True
+word-dym,words/dym,output/ogg/words/dym.ogg,output/mp3/words/dym.mp3,word,дым,дым,,дым,дым,,"целое слово, естественное ударение",True
+word-eda,words/eda,output/ogg/words/eda.ogg,output/mp3/words/eda.mp3,word,еда,еда,,еда,еда,,"целое слово, естественное ударение",True
+word-el,words/el,output/ogg/words/el.ogg,output/mp3/words/el.mp3,word,ель,ель,,ель,ель,,"целое слово, естественное ударение",True
+word-enot,words/enot,output/ogg/words/enot.ogg,output/mp3/words/enot.mp3,word,енот,енот,,енот,енот,,"целое слово, естественное ударение",True
+word-zhaba,words/zhaba,output/ogg/words/zhaba.ogg,output/mp3/words/zhaba.mp3,word,жаба,жаба,,жаба,жаба,,"целое слово, естественное ударение",True
+word-zhiraf,words/zhiraf,output/ogg/words/zhiraf.ogg,output/mp3/words/zhiraf.mp3,word,жираф,жираф,,жираф,жираф,,"целое слово, естественное ударение",True
+word-zhuk,words/zhuk,output/ogg/words/zhuk.ogg,output/mp3/words/zhuk.mp3,word,жук,жук,,жук,жук,,"целое слово, естественное ударение",True
+word-zamok,words/zamok,output/ogg/words/zamok.ogg,output/mp3/words/zamok.mp3,word,замок,замок,,з+амок,з+амок,,"ударение: за́мок (дворец), не замо́к",True
+word-zayats,words/zayats,output/ogg/words/zayats.ogg,output/mp3/words/zayats.mp3,word,заяц,заяц,,заяц,заяц,,"целое слово, естественное ударение",True
+word-zebra,words/zebra,output/ogg/words/zebra.ogg,output/mp3/words/zebra.mp3,word,зебра,зебра,,зебра,зебра,,"целое слово, естественное ударение",True
+word-zima,words/zima,output/ogg/words/zima.ogg,output/mp3/words/zima.mp3,word,зима,зима,,зима,зима,,"целое слово, естественное ударение",True
+word-igla,words/igla,output/ogg/words/igla.ogg,output/mp3/words/igla.mp3,word,игла,игла,,игла,игла,,"целое слово, естественное ударение",True
+word-igrushka,words/igrushka,output/ogg/words/igrushka.ogg,output/mp3/words/igrushka.mp3,word,игрушка,игрушка,,игрушка,игрушка,,"целое слово, естественное ударение",True
+word-imbir,words/imbir,output/ogg/words/imbir.ogg,output/mp3/words/imbir.mp3,word,имбирь,имбирь,,имбирь,имбирь,,"целое слово, естественное ударение",True
+word-indyuk,words/indyuk,output/ogg/words/indyuk.ogg,output/mp3/words/indyuk.mp3,word,индюк,индюк,,индюк,индюк,,"целое слово, естественное ударение",True
+word-ippodrom,words/ippodrom,output/ogg/words/ippodrom.ogg,output/mp3/words/ippodrom.mp3,word,ипподром,ипподром,,ипподром,ипподром,,"целое слово, естественное ударение",True
+word-itog,words/itog,output/ogg/words/itog.ogg,output/mp3/words/itog.mp3,word,итог,итог,,итог,итог,,"целое слово, естественное ударение",True
+word-yoga,words/yoga,output/ogg/words/yoga.ogg,output/mp3/words/yoga.mp3,word,йога,йога,,йога,йога,,"целое слово, естественное ударение",True
+word-yogurt,words/yogurt,output/ogg/words/yogurt.ogg,output/mp3/words/yogurt.mp3,word,йогурт,йогурт,,йогурт,йогурт,,"целое слово, естественное ударение",True
+word-yod,words/yod,output/ogg/words/yod.ogg,output/mp3/words/yod.mp3,word,йод,йод,,йод,йод,,"целое слово, естественное ударение",True
+word-kamen,words/kamen,output/ogg/words/kamen.ogg,output/mp3/words/kamen.mp3,word,камень,камень,,камень,камень,,"целое слово, естественное ударение",True
+word-karandash,words/karandash,output/ogg/words/karandash.ogg,output/mp3/words/karandash.mp3,word,карандаш,карандаш,,каранд+аш,каранд+аш,,ударение: каранда́ш,True
+word-kasha,words/kasha,output/ogg/words/kasha.ogg,output/mp3/words/kasha.mp3,word,каша,каша,,каша,каша,,"целое слово, естественное ударение",True
+word-kist,words/kist,output/ogg/words/kist.ogg,output/mp3/words/kist.mp3,word,кисть,кисть,,кисть,кисть,,"целое слово, естественное ударение",True
+word-kit,words/kit,output/ogg/words/kit.ogg,output/mp3/words/kit.mp3,word,кит,кит,,кит,кит,,"целое слово, естественное ударение",True
+word-kloun,words/kloun,output/ogg/words/kloun.ogg,output/mp3/words/kloun.mp3,word,клоун,клоун,,клоун,клоун,,"целое слово, естественное ударение",True
+word-klyuch,words/klyuch,output/ogg/words/klyuch.ogg,output/mp3/words/klyuch.mp3,word,ключ,ключ,,ключ,ключ,,"целое слово, естественное ударение",True
+word-koza,words/koza,output/ogg/words/koza.ogg,output/mp3/words/koza.mp3,word,коза,коза,,коза,коза,,"целое слово, естественное ударение",True
+word-koltso,words/koltso,output/ogg/words/koltso.ogg,output/mp3/words/koltso.mp3,word,кольцо,кольцо,,кольцо,кольцо,,"целое слово, естественное ударение",True
+word-kon,words/kon,output/ogg/words/kon.ogg,output/mp3/words/kon.mp3,word,конь,конь,,конь,конь,,"целое слово, естественное ударение",True
+word-kot,words/kot,output/ogg/words/kot.ogg,output/mp3/words/kot.mp3,word,кот,кот,,кот,кот,,"целое слово, естественное ударение",True
+word-kubik,words/kubik,output/ogg/words/kubik.ogg,output/mp3/words/kubik.mp3,word,кубик,кубик,,кубик,кубик,,"целое слово, естественное ударение",True
+word-kukla,words/kukla,output/ogg/words/kukla.ogg,output/mp3/words/kukla.mp3,word,кукла,кукла,,кукла,кукла,,"целое слово, естественное ударение",True
+word-kust,words/kust,output/ogg/words/kust.ogg,output/mp3/words/kust.mp3,word,куст,куст,,куст,куст,,"целое слово, естественное ударение",True
+word-les,words/les,output/ogg/words/les.ogg,output/mp3/words/les.mp3,word,лес,лес,,лес,лес,,"целое слово, естественное ударение",True
+word-lisa,words/lisa,output/ogg/words/lisa.ogg,output/mp3/words/lisa.mp3,word,лиса,лиса,,лиса,лиса,,"целое слово, естественное ударение",True
+word-luk,words/luk,output/ogg/words/luk.ogg,output/mp3/words/luk.mp3,word,лук,лук,,лук,лук,,"целое слово, естественное ударение",True
+word-luna,words/luna,output/ogg/words/luna.ogg,output/mp3/words/luna.mp3,word,луна,луна,,луна,луна,,"целое слово, естественное ударение",True
+word-mak,words/mak,output/ogg/words/mak.ogg,output/mp3/words/mak.mp3,word,мак,мак,,мак,мак,,"целое слово, естественное ударение",True
+word-mama,words/mama,output/ogg/words/mama.ogg,output/mp3/words/mama.mp3,word,мама,мама,,мама,мама,,"целое слово, естественное ударение",True
+word-maska,words/maska,output/ogg/words/maska.ogg,output/mp3/words/maska.mp3,word,маска,маска,,маска,маска,,"целое слово, естественное ударение",True
+word-maslo,words/maslo,output/ogg/words/maslo.ogg,output/mp3/words/maslo.mp3,word,масло,масло,,масло,масло,,"целое слово, естественное ударение",True
+word-medved,words/medved,output/ogg/words/medved.ogg,output/mp3/words/medved.mp3,word,медведь,медведь,,медведь,медведь,,"целое слово, естественное ударение",True
+word-myshka,words/myshka,output/ogg/words/myshka.ogg,output/mp3/words/myshka.mp3,word,мышка,мышка,,мышка,мышка,,"целое слово, естественное ударение",True
+word-mysh,words/mysh,output/ogg/words/mysh.ogg,output/mp3/words/mysh.mp3,word,мышь,мышь,,мышь,мышь,,"целое слово, естественное ударение",True
+word-myach,words/myach,output/ogg/words/myach.ogg,output/mp3/words/myach.mp3,word,мяч,мяч,,мяч,мяч,,"целое слово, естественное ударение",True
+word-nasos,words/nasos,output/ogg/words/nasos.ogg,output/mp3/words/nasos.mp3,word,насос,насос,,насос,насос,,"целое слово, естественное ударение",True
+word-nasha,words/nasha,output/ogg/words/nasha.ogg,output/mp3/words/nasha.mp3,word,наша,наша,,наша,наша,,"целое слово, естественное ударение",True
+word-nebo,words/nebo,output/ogg/words/nebo.ogg,output/mp3/words/nebo.mp3,word,небо,небо,,небо,небо,,"целое слово, естественное ударение",True
+word-nitka,words/nitka,output/ogg/words/nitka.ogg,output/mp3/words/nitka.mp3,word,нитка,нитка,,нитка,нитка,,"целое слово, естественное ударение",True
+word-nisha,words/nisha,output/ogg/words/nisha.ogg,output/mp3/words/nisha.mp3,word,ниша,ниша,,ниша,ниша,,"целое слово, естественное ударение",True
+word-noga,words/noga,output/ogg/words/noga.ogg,output/mp3/words/noga.mp3,word,нога,нога,,нога,нога,,"целое слово, естественное ударение",True
+word-nora,words/nora,output/ogg/words/nora.ogg,output/mp3/words/nora.mp3,word,нора,нора,,нора,нора,,"целое слово, естественное ударение",True
+word-nos,words/nos,output/ogg/words/nos.ogg,output/mp3/words/nos.mp3,word,нос,нос,,нос,нос,,"целое слово, естественное ударение",True
+word-nul,words/nul,output/ogg/words/nul.ogg,output/mp3/words/nul.mp3,word,нуль,нуль,,нуль,нуль,,"целое слово, естественное ударение",True
+word-nyrok,words/nyrok,output/ogg/words/nyrok.ogg,output/mp3/words/nyrok.mp3,word,нырок,нырок,,нырок,нырок,,"целое слово, естественное ударение",True
+word-nyryat,words/nyryat,output/ogg/words/nyryat.ogg,output/mp3/words/nyryat.mp3,word,нырять,нырять,,нырять,нырять,,"целое слово, естественное ударение",True
+word-oblako,words/oblako,output/ogg/words/oblako.ogg,output/mp3/words/oblako.mp3,word,облако,облако,,облако,облако,,"целое слово, естественное ударение",True
+word-obyem,words/obyem,output/ogg/words/obyem.ogg,output/mp3/words/obyem.mp3,word,объём,объём,,объём,объём,,"целое слово, естественное ударение",True
+word-okno,words/okno,output/ogg/words/okno.ogg,output/mp3/words/okno.mp3,word,окно,окно,,окно,окно,,"целое слово, естественное ударение",True
+word-opyt,words/opyt,output/ogg/words/opyt.ogg,output/mp3/words/opyt.mp3,word,опыт,опыт,,опыт,опыт,,"целое слово, естественное ударение",True
+word-oslik,words/oslik,output/ogg/words/oslik.ogg,output/mp3/words/oslik.mp3,word,ослик,ослик,,ослик,ослик,,"целое слово, естественное ударение",True
+word-otkrytka,words/otkrytka,output/ogg/words/otkrytka.ogg,output/mp3/words/otkrytka.mp3,word,открытка,открытка,,открытка,открытка,,"целое слово, естественное ударение",True
+word-palka,words/palka,output/ogg/words/palka.ogg,output/mp3/words/palka.mp3,word,палка,палка,,палка,палка,,"целое слово, естественное ударение",True
+word-papa,words/papa,output/ogg/words/papa.ogg,output/mp3/words/papa.mp3,word,папа,папа,,папа,папа,,"целое слово, естественное ударение",True
+word-pauk,words/pauk,output/ogg/words/pauk.ogg,output/mp3/words/pauk.mp3,word,паук,паук,,паук,паук,,"целое слово, естественное ударение",True
+word-pirog,words/pirog,output/ogg/words/pirog.ogg,output/mp3/words/pirog.mp3,word,пирог,пирог,,пирог,пирог,,"целое слово, естественное ударение",True
+word-podyezd,words/podyezd,output/ogg/words/podyezd.ogg,output/mp3/words/podyezd.mp3,word,подъезд,подъезд,,подъезд,подъезд,,"целое слово, естественное ударение",True
+word-poyezd,words/poyezd,output/ogg/words/poyezd.ogg,output/mp3/words/poyezd.mp3,word,поезд,поезд,,поезд,поезд,,"целое слово, естественное ударение",True
+word-pyos,words/pyos,output/ogg/words/pyos.ogg,output/mp3/words/pyos.mp3,word,пёс,пёс,,пёс,пёс,,"целое слово, естественное ударение",True
+word-rak,words/rak,output/ogg/words/rak.ogg,output/mp3/words/rak.mp3,word,рак,рак,,рак,рак,,"целое слово, естественное ударение",True
+word-reka,words/reka,output/ogg/words/reka.ogg,output/mp3/words/reka.mp3,word,река,река,,река,река,,"целое слово, естественное ударение",True
+word-roza,words/roza,output/ogg/words/roza.ogg,output/mp3/words/roza.mp3,word,роза,роза,,роза,роза,,"целое слово, естественное ударение",True
+word-ryba,words/ryba,output/ogg/words/ryba.ogg,output/mp3/words/ryba.mp3,word,рыба,рыба,,рыба,рыба,,"целое слово, естественное ударение",True
+word-sam,words/sam,output/ogg/words/sam.ogg,output/mp3/words/sam.mp3,word,сам,сам,,сам,сам,,"целое слово, естественное ударение",True
+word-sani,words/sani,output/ogg/words/sani.ogg,output/mp3/words/sani.mp3,word,сани,сани,,сани,сани,,"целое слово, естественное ударение",True
+word-sakhar,words/sakhar,output/ogg/words/sakhar.ogg,output/mp3/words/sakhar.mp3,word,сахар,сахар,,сахар,сахар,,"целое слово, естественное ударение",True
+word-svet,words/svet,output/ogg/words/svet.ogg,output/mp3/words/svet.mp3,word,свет,свет,,свет,свет,,"целое слово, естественное ударение",True
+word-sinitsa,words/sinitsa,output/ogg/words/sinitsa.ogg,output/mp3/words/sinitsa.mp3,word,синица,синица,,синица,синица,,"целое слово, естественное ударение",True
+word-sirop,words/sirop,output/ogg/words/sirop.ogg,output/mp3/words/sirop.mp3,word,сироп,сироп,,сироп,сироп,,"целое слово, естественное ударение",True
+word-slon,words/slon,output/ogg/words/slon.ogg,output/mp3/words/slon.mp3,word,слон,слон,,слон,слон,,"целое слово, естественное ударение",True
+word-sneg,words/sneg,output/ogg/words/sneg.ogg,output/mp3/words/sneg.mp3,word,снег,снег,,снег,снег,,"целое слово, естественное ударение",True
+word-sova,words/sova,output/ogg/words/sova.ogg,output/mp3/words/sova.mp3,word,сова,сова,,сова,сова,,"целое слово, естественное ударение",True
+word-sok,words/sok,output/ogg/words/sok.ogg,output/mp3/words/sok.mp3,word,сок,сок,,сок,сок,,"целое слово, естественное ударение",True
+word-solntse,words/solntse,output/ogg/words/solntse.ogg,output/mp3/words/solntse.mp3,word,солнце,солнце,,солнце,солнце,,"целое слово, естественное ударение",True
+word-sol,words/sol,output/ogg/words/sol.ogg,output/mp3/words/sol.mp3,word,соль,соль,,соль,соль,,"целое слово, естественное ударение",True
+word-som,words/som,output/ogg/words/som.ogg,output/mp3/words/som.mp3,word,сом,сом,,сом,сом,,"целое слово, естественное ударение",True
+word-stul,words/stul,output/ogg/words/stul.ogg,output/mp3/words/stul.mp3,word,стул,стул,,стул,стул,,"целое слово, естественное ударение",True
+word-sumka,words/sumka,output/ogg/words/sumka.ogg,output/mp3/words/sumka.mp3,word,сумка,сумка,,сумка,сумка,,"целое слово, естественное ударение",True
+word-sup,words/sup,output/ogg/words/sup.ogg,output/mp3/words/sup.mp3,word,суп,суп,,суп,суп,,"целое слово, естественное ударение",True
+word-syezd,words/syezd,output/ogg/words/syezd.ogg,output/mp3/words/syezd.mp3,word,съезд,съезд,,съезд,съезд,,"целое слово, естественное ударение",True
+word-syn,words/syn,output/ogg/words/syn.ogg,output/mp3/words/syn.mp3,word,сын,сын,,сын,сын,,"целое слово, естественное ударение",True
+word-syr,words/syr,output/ogg/words/syr.ogg,output/mp3/words/syr.mp3,word,сыр,сыр,,сыр,сыр,,"целое слово, естественное ударение",True
+word-taz,words/taz,output/ogg/words/taz.ogg,output/mp3/words/taz.mp3,word,таз,таз,,таз,таз,,"целое слово, естественное ударение",True
+word-tapki,words/tapki,output/ogg/words/tapki.ogg,output/mp3/words/tapki.mp3,word,тапки,тапки,,тапки,тапки,,"целое слово, естественное ударение",True
+word-tarelka,words/tarelka,output/ogg/words/tarelka.ogg,output/mp3/words/tarelka.mp3,word,тарелка,тарелка,,тарелка,тарелка,,"целое слово, естественное ударение",True
+word-telefon,words/telefon,output/ogg/words/telefon.ogg,output/mp3/words/telefon.mp3,word,телефон,телефон,,телеф+он,телеф+он,,ударение: телефо́н,True
+word-tigr,words/tigr,output/ogg/words/tigr.ogg,output/mp3/words/tigr.mp3,word,тигр,тигр,,тигр,тигр,,"целое слово, естественное ударение",True
+word-tort,words/tort,output/ogg/words/tort.ogg,output/mp3/words/tort.mp3,word,торт,торт,,торт,торт,,"целое слово, естественное ударение",True
+word-tucha,words/tucha,output/ogg/words/tucha.ogg,output/mp3/words/tucha.mp3,word,туча,туча,,туча,туча,,"целое слово, естественное ударение",True
+word-ulitka,words/ulitka,output/ogg/words/ulitka.ogg,output/mp3/words/ulitka.mp3,word,улитка,улитка,,улитка,улитка,,"целое слово, естественное ударение",True
+word-um,words/um,output/ogg/words/um.ogg,output/mp3/words/um.mp3,word,ум,ум,,ум,ум,,"целое слово, естественное ударение",True
+word-upor,words/upor,output/ogg/words/upor.ogg,output/mp3/words/upor.mp3,word,упор,упор,,упор,упор,,"целое слово, естественное ударение",True
+word-utka,words/utka,output/ogg/words/utka.ogg,output/mp3/words/utka.mp3,word,утка,утка,,утка,утка,,"целое слово, естественное ударение",True
+word-utro,words/utro,output/ogg/words/utro.ogg,output/mp3/words/utro.mp3,word,утро,утро,,утро,утро,,"целое слово, естественное ударение",True
+word-ukho,words/ukho,output/ogg/words/ukho.ogg,output/mp3/words/ukho.mp3,word,ухо,ухо,,ухо,ухо,,"целое слово, естественное ударение",True
+word-fartuk,words/fartuk,output/ogg/words/fartuk.ogg,output/mp3/words/fartuk.mp3,word,фартук,фартук,,фартук,фартук,,"целое слово, естественное ударение",True
+word-flag,words/flag,output/ogg/words/flag.ogg,output/mp3/words/flag.mp3,word,флаг,флаг,,флаг,флаг,,"целое слово, естественное ударение",True
+word-fonar,words/fonar,output/ogg/words/fonar.ogg,output/mp3/words/fonar.mp3,word,фонарь,фонарь,,фонарь,фонарь,,"целое слово, естественное ударение",True
+word-khalat,words/khalat,output/ogg/words/khalat.ogg,output/mp3/words/khalat.mp3,word,халат,халат,,халат,халат,,"целое слово, естественное ударение",True
+word-khleb,words/khleb,output/ogg/words/khleb.ogg,output/mp3/words/khleb.mp3,word,хлеб,хлеб,,хлеб,хлеб,,"целое слово, естественное ударение",True
+word-khomyak,words/khomyak,output/ogg/words/khomyak.ogg,output/mp3/words/khomyak.mp3,word,хомяк,хомяк,,хомяк,хомяк,,"целое слово, естественное ударение",True
+word-tsaplya,words/tsaplya,output/ogg/words/tsaplya.ogg,output/mp3/words/tsaplya.mp3,word,цапля,цапля,,цапля,цапля,,"целое слово, естественное ударение",True
+word-tsvetok,words/tsvetok,output/ogg/words/tsvetok.ogg,output/mp3/words/tsvetok.mp3,word,цветок,цветок,,цветок,цветок,,"целое слово, естественное ударение",True
+word-tsyplenok,words/tsyplenok,output/ogg/words/tsyplenok.ogg,output/mp3/words/tsyplenok.mp3,word,цыплёнок,цыплёнок,,цыпл+ёнок,цыпл+ёнок,,ударение: цыплёнок (ё),True
+word-chay,words/chay,output/ogg/words/chay.ogg,output/mp3/words/chay.mp3,word,чай,чай,,чай,чай,,"целое слово, естественное ударение",True
+word-chasy,words/chasy,output/ogg/words/chasy.ogg,output/mp3/words/chasy.mp3,word,часы,часы,,часы,часы,,"целое слово, естественное ударение",True
+word-cherepakha,words/cherepakha,output/ogg/words/cherepakha.ogg,output/mp3/words/cherepakha.mp3,word,черепаха,черепаха,,череп+аха,череп+аха,,ударение: черепа́ха,True
+word-shapka,words/shapka,output/ogg/words/shapka.ogg,output/mp3/words/shapka.mp3,word,шапка,шапка,,шапка,шапка,,"целое слово, естественное ударение",True
+word-shar,words/shar,output/ogg/words/shar.ogg,output/mp3/words/shar.mp3,word,шар,шар,,шар,шар,,"целое слово, естественное ударение",True
+word-shishka,words/shishka,output/ogg/words/shishka.ogg,output/mp3/words/shishka.mp3,word,шишка,шишка,,шишка,шишка,,"целое слово, естественное ударение",True
+word-shum,words/shum,output/ogg/words/shum.ogg,output/mp3/words/shum.mp3,word,шум,шум,,шум,шум,,"целое слово, естественное ударение",True
+word-shchenok,words/shchenok,output/ogg/words/shchenok.ogg,output/mp3/words/shchenok.mp3,word,щенок,щенок,,щенок,щенок,,"целое слово, естественное ударение",True
+word-shchuka,words/shchuka,output/ogg/words/shchuka.ogg,output/mp3/words/shchuka.mp3,word,щука,щука,,щука,щука,,"целое слово, естественное ударение",True
+word-shchetka,words/shchetka,output/ogg/words/shchetka.ogg,output/mp3/words/shchetka.mp3,word,щётка,щётка,,щётка,щётка,,"целое слово, естественное ударение",True
+word-ekler,words/ekler,output/ogg/words/ekler.ogg,output/mp3/words/ekler.mp3,word,эклер,эклер,,эклер,эклер,,"целое слово, естественное ударение",True
+word-emu,words/emu,output/ogg/words/emu.ogg,output/mp3/words/emu.mp3,word,эму,эму,,эму,эму,,"целое слово, естественное ударение",True
+word-energiya,words/energiya,output/ogg/words/energiya.ogg,output/mp3/words/energiya.mp3,word,энергия,энергия,,энергия,энергия,,"целое слово, естественное ударение",True
+word-eskimo,words/eskimo,output/ogg/words/eskimo.ogg,output/mp3/words/eskimo.mp3,word,эскимо,эскимо,,эскимо,эскимо,,"целое слово, естественное ударение",True
+word-yubka,words/yubka,output/ogg/words/yubka.ogg,output/mp3/words/yubka.mp3,word,юбка,юбка,,юбка,юбка,,"целое слово, естественное ударение",True
+word-yug,words/yug,output/ogg/words/yug.ogg,output/mp3/words/yug.mp3,word,юг,юг,,юг,юг,,"целое слово, естественное ударение",True
+word-yula,words/yula,output/ogg/words/yula.ogg,output/mp3/words/yula.mp3,word,юла,юла,,юла,юла,,"целое слово, естественное ударение",True
+word-yabloko,words/yabloko,output/ogg/words/yabloko.ogg,output/mp3/words/yabloko.mp3,word,яблоко,яблоко,,яблоко,яблоко,,"целое слово, естественное ударение",True
+word-yagoda,words/yagoda,output/ogg/words/yagoda.ogg,output/mp3/words/yagoda.mp3,word,ягода,ягода,,ягода,ягода,,"целое слово, естественное ударение",True
+word-yakor,words/yakor,output/ogg/words/yakor.ogg,output/mp3/words/yakor.mp3,word,якорь,якорь,,якорь,якорь,,"целое слово, естественное ударение",True
+word-yozhik,words/yozhik,output/ogg/words/yozhik.ogg,output/mp3/words/yozhik.mp3,word,ёжик,ёжик,,ёжик,ёжик,,"целое слово, естественное ударение",True
+word-yolka,words/yolka,output/ogg/words/yolka.ogg,output/mp3/words/yolka.mp3,word,ёлка,ёлка,,ёлка,ёлка,,"целое слово, естественное ударение",True
+word-ersh,words/ersh,output/ogg/words/ersh.ogg,output/mp3/words/ersh.mp3,word,ёрш,ёрш,,ёрш,ёрш,,"целое слово, естественное ударение",True
+phrase-well-done,phrases/well-done,output/ogg/phrases/well-done.ogg,output/mp3/phrases/well-done.mp3,phrase,Молодец!,Молодец!,,Молодец!,Молодец!,,"тепло и спокойно, без лишних слов",True
+phrase-repeat,phrases/repeat,output/ogg/phrases/repeat.ogg,output/mp3/phrases/repeat.mp3,phrase,Повтори.,Повтори.,,Повтори.,Повтори.,,"тепло и спокойно, без лишних слов",True
+phrase-listen,phrases/listen,output/ogg/phrases/listen.ogg,output/mp3/phrases/listen.mp3,phrase,Слушай.,Слушай.,,Слушай.,Слушай.,,"тепло и спокойно, без лишних слов",True

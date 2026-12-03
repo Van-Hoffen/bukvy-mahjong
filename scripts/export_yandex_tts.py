@@ -157,6 +157,17 @@ def main() -> None:
             text_name = text
             text_sound = ""
 
+        # Для API v3: буквы — самой буквой с восклицанием, как ты выбрал.
+        v3_text = tts_text
+        if category == "letter":
+            letter = note.split("буква ", 1)[1][:1] if "буква " in note else text_name[:1]
+            if letter == "Ъ":
+                v3_text = "Твёрдый знак!"
+            elif letter == "Ь":
+                v3_text = "Мягкий знак!"
+            else:
+                v3_text = f"{letter}!"
+
         line = {
             "id": f"{category}-{Path(file).stem}",
             "file": file,
@@ -167,6 +178,7 @@ def main() -> None:
             "text_name": text_name,
             "text_sound": text_sound,
             "tts_text": tts_text,
+            "v3_text": v3_text,
             "ssml": "",
             "note": note,
             "required": True,
@@ -202,13 +214,15 @@ def main() -> None:
 
     def write_csv(path: Path, items: list[dict[str, Any]], fields: list[str]) -> None:
         with path.open("w", encoding="utf-8-sig", newline="") as handle:
-            writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
+            writer = csv.DictWriter(
+                handle, fieldnames=fields, extrasaction="ignore", lineterminator="\n"
+            )
             writer.writeheader()
             writer.writerows(items)
 
     line_fields = [
         "id", "file", "out_ogg", "out_mp3", "category", "text", "text_name",
-        "text_sound", "tts_text", "ssml", "note", "required",
+        "text_sound", "tts_text", "v3_text", "ssml", "note", "required",
     ]
     write_csv(OUT / "lines.csv", lines, line_fields)
     write_csv(OUT / "letters.csv", letters, line_fields)
@@ -249,6 +263,10 @@ def main() -> None:
     )
     (OUT / "lines.txt").write_text(
         "\n".join(f"{line['file']}\t{line['tts_text']}" for line in lines) + "\n",
+        encoding="utf-8",
+    )
+    (OUT / "lines-v3.txt").write_text(
+        "\n".join(f"{line['file']}\t{line['v3_text']}" for line in lines) + "\n",
         encoding="utf-8",
     )
 

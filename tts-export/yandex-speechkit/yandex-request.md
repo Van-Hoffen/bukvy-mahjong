@@ -1,5 +1,34 @@
 # Запрос для Yandex SpeechKit
 
+## Текущая версия — API v3
+
+Рабочий вариант: голос `dasha`, амплуа `friendly`, скорость `0.9`, OGG/Opus.
+Для сервисного аккаунта — `Authorization: Api-Key ...`, `x-folder-id` не нужен.
+
+```bash
+curl -X POST \
+  -H "Authorization: Api-Key ${YANDEX_API_KEY}" \
+  -H "Content-Type: application/json" \
+  --data '{
+    "text": "А!",
+    "hints": [
+      {"voice": "dasha"},
+      {"role": "friendly"},
+      {"speed": "0.9"}
+    ],
+    "outputAudioSpec": {
+      "containerAudio": {"containerAudioType": "OGG_OPUS"}
+    },
+    "loudnessNormalizationType": "LUFS"
+  }' \
+  https://tts.api.cloud.yandex.net/tts/v3/utteranceSynthesis \
+  -o letter-a.json
+```
+
+Ответ v3 — поток JSON-объектов; `audioChunk.data` — base64. `request_v3.py`
+уже склеивает чанки и сохраняет OGG. В конце `pad_and_encode.py` добавляет
+300 мс паузы и делает MP3.
+
 ## Важно
 
 У SpeechKit **нет свободного текстового style prompt**, как у языковой модели.

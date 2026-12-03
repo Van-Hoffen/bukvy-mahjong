@@ -1,34 +1,34 @@
-﻿id,file,out_ogg,out_mp3,category,text,text_name,text_sound,tts_text,ssml,note,required
-letter-a,letters/a,output/ogg/letters/a.ogg,output/mp3/letters/a.mp3,letter,а,а,а,а,,буква А; название: а; звук: а,True
-letter-b,letters/b,output/ogg/letters/b.ogg,output/mp3/letters/b.mp3,letter,бэ,бэ,б,б,,буква Б; название: бэ; звук: б,True
-letter-v,letters/v,output/ogg/letters/v.ogg,output/mp3/letters/v.mp3,letter,вэ,вэ,в,в,,буква В; название: вэ; звук: в,True
-letter-g,letters/g,output/ogg/letters/g.ogg,output/mp3/letters/g.mp3,letter,гэ,гэ,г,г,,буква Г; название: гэ; звук: г,True
-letter-d,letters/d,output/ogg/letters/d.ogg,output/mp3/letters/d.mp3,letter,дэ,дэ,д,д,,буква Д; название: дэ; звук: д,True
-letter-e,letters/e,output/ogg/letters/e.ogg,output/mp3/letters/e.mp3,letter,е,е,е,е,,буква Е; название: е; звук: е,True
-letter-yo,letters/yo,output/ogg/letters/yo.ogg,output/mp3/letters/yo.mp3,letter,ё,ё,ё,ё,,буква Ё; название: ё; звук: ё,True
-letter-zh,letters/zh,output/ogg/letters/zh.ogg,output/mp3/letters/zh.mp3,letter,жэ,жэ,ж,ж,,буква Ж; название: жэ; звук: ж,True
-letter-z,letters/z,output/ogg/letters/z.ogg,output/mp3/letters/z.mp3,letter,зэ,зэ,з,з,,буква З; название: зэ; звук: з,True
-letter-i,letters/i,output/ogg/letters/i.ogg,output/mp3/letters/i.mp3,letter,и,и,и,и,,буква И; название: и; звук: и,True
-letter-y,letters/y,output/ogg/letters/y.ogg,output/mp3/letters/y.mp3,letter,и краткое,и краткое,й,й,,буква Й; название: и краткое; звук: й,True
-letter-k,letters/k,output/ogg/letters/k.ogg,output/mp3/letters/k.mp3,letter,ка,ка,к,к,,буква К; название: ка; звук: к,True
-letter-l,letters/l,output/ogg/letters/l.ogg,output/mp3/letters/l.mp3,letter,эль,эль,л,л,,буква Л; название: эль; звук: л,True
-letter-m,letters/m,output/ogg/letters/m.ogg,output/mp3/letters/m.mp3,letter,эм,эм,м,м,,буква М; название: эм; звук: м,True
-letter-n,letters/n,output/ogg/letters/n.ogg,output/mp3/letters/n.mp3,letter,эн,эн,н,н,,буква Н; название: эн; звук: н,True
-letter-o,letters/o,output/ogg/letters/o.ogg,output/mp3/letters/o.mp3,letter,о,о,о,о,,буква О; название: о; звук: о,True
-letter-p,letters/p,output/ogg/letters/p.ogg,output/mp3/letters/p.mp3,letter,пэ,пэ,п,п,,буква П; название: пэ; звук: п,True
-letter-r,letters/r,output/ogg/letters/r.ogg,output/mp3/letters/r.mp3,letter,эр,эр,р,р,,буква Р; название: эр; звук: р,True
-letter-s,letters/s,output/ogg/letters/s.ogg,output/mp3/letters/s.mp3,letter,эс,эс,с,с,,буква С; название: эс; звук: с,True
-letter-t,letters/t,output/ogg/letters/t.ogg,output/mp3/letters/t.mp3,letter,тэ,тэ,т,т,,буква Т; название: тэ; звук: т,True
-letter-u,letters/u,output/ogg/letters/u.ogg,output/mp3/letters/u.mp3,letter,у,у,у,у,,буква У; название: у; звук: у,True
-letter-f,letters/f,output/ogg/letters/f.ogg,output/mp3/letters/f.mp3,letter,эф,эф,ф,ф,,буква Ф; название: эф; звук: ф,True
-letter-kh,letters/kh,output/ogg/letters/kh.ogg,output/mp3/letters/kh.mp3,letter,ха,ха,х,х,,буква Х; название: ха; звук: х,True
-letter-ts,letters/ts,output/ogg/letters/ts.ogg,output/mp3/letters/ts.mp3,letter,цэ,цэ,ц,ц,,буква Ц; название: цэ; звук: ц,True
-letter-ch,letters/ch,output/ogg/letters/ch.ogg,output/mp3/letters/ch.mp3,letter,че,че,ч,ч,,буква Ч; название: че; звук: ч,True
-letter-sh,letters/sh,output/ogg/letters/sh.ogg,output/mp3/letters/sh.mp3,letter,ша,ша,ш,ш,,буква Ш; название: ша; звук: ш,True
-letter-shch,letters/shch,output/ogg/letters/shch.ogg,output/mp3/letters/shch.mp3,letter,ща,ща,щ,щ,,буква Щ; название: ща; звук: щ,True
-letter-hard,letters/hard,output/ogg/letters/hard.ogg,output/mp3/letters/hard.mp3,letter,твёрдый знак,твёрдый знак,твёрдый знак,твёрдый знак,,буква Ъ; название: твёрдый знак; звук: твёрдый знак,True
-letter-yery,letters/yery,output/ogg/letters/yery.ogg,output/mp3/letters/yery.mp3,letter,ы,ы,ы,ы,,буква Ы; название: ы; звук: ы,True
-letter-soft,letters/soft,output/ogg/letters/soft.ogg,output/mp3/letters/soft.mp3,letter,мягкий знак,мягкий знак,мягкий знак,мягкий знак,,буква Ь; название: мягкий знак; звук: мягкий знак,True
-letter-e2,letters/e2,output/ogg/letters/e2.ogg,output/mp3/letters/e2.mp3,letter,э,э,э,э,,буква Э; название: э; звук: э,True
-letter-yu,letters/yu,output/ogg/letters/yu.ogg,output/mp3/letters/yu.mp3,letter,ю,ю,ю,ю,,буква Ю; название: ю; звук: ю,True
-letter-ya,letters/ya,output/ogg/letters/ya.ogg,output/mp3/letters/ya.mp3,letter,я,я,я,я,,буква Я; название: я; звук: я,True
+﻿id,file,out_ogg,out_mp3,category,text,text_name,text_sound,tts_text,v3_text,ssml,note,required
+letter-a,letters/a,output/ogg/letters/a.ogg,output/mp3/letters/a.mp3,letter,а,а,а,а,А!,,буква А; название: а; звук: а,True
+letter-b,letters/b,output/ogg/letters/b.ogg,output/mp3/letters/b.mp3,letter,бэ,бэ,б,б,Б!,,буква Б; название: бэ; звук: б,True
+letter-v,letters/v,output/ogg/letters/v.ogg,output/mp3/letters/v.mp3,letter,вэ,вэ,в,в,В!,,буква В; название: вэ; звук: в,True
+letter-g,letters/g,output/ogg/letters/g.ogg,output/mp3/letters/g.mp3,letter,гэ,гэ,г,г,Г!,,буква Г; название: гэ; звук: г,True
+letter-d,letters/d,output/ogg/letters/d.ogg,output/mp3/letters/d.mp3,letter,дэ,дэ,д,д,Д!,,буква Д; название: дэ; звук: д,True
+letter-e,letters/e,output/ogg/letters/e.ogg,output/mp3/letters/e.mp3,letter,е,е,е,е,Е!,,буква Е; название: е; звук: е,True
+letter-yo,letters/yo,output/ogg/letters/yo.ogg,output/mp3/letters/yo.mp3,letter,ё,ё,ё,ё,Ё!,,буква Ё; название: ё; звук: ё,True
+letter-zh,letters/zh,output/ogg/letters/zh.ogg,output/mp3/letters/zh.mp3,letter,жэ,жэ,ж,ж,Ж!,,буква Ж; название: жэ; звук: ж,True
+letter-z,letters/z,output/ogg/letters/z.ogg,output/mp3/letters/z.mp3,letter,зэ,зэ,з,з,З!,,буква З; название: зэ; звук: з,True
+letter-i,letters/i,output/ogg/letters/i.ogg,output/mp3/letters/i.mp3,letter,и,и,и,и,И!,,буква И; название: и; звук: и,True
+letter-y,letters/y,output/ogg/letters/y.ogg,output/mp3/letters/y.mp3,letter,и краткое,и краткое,й,й,Й!,,буква Й; название: и краткое; звук: й,True
+letter-k,letters/k,output/ogg/letters/k.ogg,output/mp3/letters/k.mp3,letter,ка,ка,к,к,К!,,буква К; название: ка; звук: к,True
+letter-l,letters/l,output/ogg/letters/l.ogg,output/mp3/letters/l.mp3,letter,эль,эль,л,л,Л!,,буква Л; название: эль; звук: л,True
+letter-m,letters/m,output/ogg/letters/m.ogg,output/mp3/letters/m.mp3,letter,эм,эм,м,м,М!,,буква М; название: эм; звук: м,True
+letter-n,letters/n,output/ogg/letters/n.ogg,output/mp3/letters/n.mp3,letter,эн,эн,н,н,Н!,,буква Н; название: эн; звук: н,True
+letter-o,letters/o,output/ogg/letters/o.ogg,output/mp3/letters/o.mp3,letter,о,о,о,о,О!,,буква О; название: о; звук: о,True
+letter-p,letters/p,output/ogg/letters/p.ogg,output/mp3/letters/p.mp3,letter,пэ,пэ,п,п,П!,,буква П; название: пэ; звук: п,True
+letter-r,letters/r,output/ogg/letters/r.ogg,output/mp3/letters/r.mp3,letter,эр,эр,р,р,Р!,,буква Р; название: эр; звук: р,True
+letter-s,letters/s,output/ogg/letters/s.ogg,output/mp3/letters/s.mp3,letter,эс,эс,с,с,С!,,буква С; название: эс; звук: с,True
+letter-t,letters/t,output/ogg/letters/t.ogg,output/mp3/letters/t.mp3,letter,тэ,тэ,т,т,Т!,,буква Т; название: тэ; звук: т,True
+letter-u,letters/u,output/ogg/letters/u.ogg,output/mp3/letters/u.mp3,letter,у,у,у,у,У!,,буква У; название: у; звук: у,True
+letter-f,letters/f,output/ogg/letters/f.ogg,output/mp3/letters/f.mp3,letter,эф,эф,ф,ф,Ф!,,буква Ф; название: эф; звук: ф,True
+letter-kh,letters/kh,output/ogg/letters/kh.ogg,output/mp3/letters/kh.mp3,letter,ха,ха,х,х,Х!,,буква Х; название: ха; звук: х,True
+letter-ts,letters/ts,output/ogg/letters/ts.ogg,output/mp3/letters/ts.mp3,letter,цэ,цэ,ц,ц,Ц!,,буква Ц; название: цэ; звук: ц,True
+letter-ch,letters/ch,output/ogg/letters/ch.ogg,output/mp3/letters/ch.mp3,letter,че,че,ч,ч,Ч!,,буква Ч; название: че; звук: ч,True
+letter-sh,letters/sh,output/ogg/letters/sh.ogg,output/mp3/letters/sh.mp3,letter,ша,ша,ш,ш,Ш!,,буква Ш; название: ша; звук: ш,True
+letter-shch,letters/shch,output/ogg/letters/shch.ogg,output/mp3/letters/shch.mp3,letter,ща,ща,щ,щ,Щ!,,буква Щ; название: ща; звук: щ,True
+letter-hard,letters/hard,output/ogg/letters/hard.ogg,output/mp3/letters/hard.mp3,letter,твёрдый знак,твёрдый знак,твёрдый знак,твёрдый знак,Твёрдый знак!,,буква Ъ; название: твёрдый знак; звук: твёрдый знак,True
+letter-yery,letters/yery,output/ogg/letters/yery.ogg,output/mp3/letters/yery.mp3,letter,ы,ы,ы,ы,Ы!,,буква Ы; название: ы; звук: ы,True
+letter-soft,letters/soft,output/ogg/letters/soft.ogg,output/mp3/letters/soft.mp3,letter,мягкий знак,мягкий знак,мягкий знак,мягкий знак,Мягкий знак!,,буква Ь; название: мягкий знак; звук: мягкий знак,True
+letter-e2,letters/e2,output/ogg/letters/e2.ogg,output/mp3/letters/e2.mp3,letter,э,э,э,э,Э!,,буква Э; название: э; звук: э,True
+letter-yu,letters/yu,output/ogg/letters/yu.ogg,output/mp3/letters/yu.mp3,letter,ю,ю,ю,ю,Ю!,,буква Ю; название: ю; звук: ю,True
+letter-ya,letters/ya,output/ogg/letters/ya.ogg,output/mp3/letters/ya.mp3,letter,я,я,я,я,Я!,,буква Я; название: я; звук: я,True

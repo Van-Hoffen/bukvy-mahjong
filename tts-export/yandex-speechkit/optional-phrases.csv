@@ -1,5 +1,5 @@
-﻿id,file,out_ogg,out_mp3,category,text,text_name,text_sound,tts_text,ssml,note,required
-phrase-praise-well-done,phrases/praise-well-done,output/ogg/phrases/praise-well-done.ogg,output/mp3/phrases/praise-well-done.mp3,optional-phrase,Молодец!,Молодец!,,Молодец!,,Не используется текущей сборкой; запас для локального поощрения.,False
-phrase-praise-smart,phrases/praise-smart,output/ogg/phrases/praise-smart.ogg,output/mp3/phrases/praise-smart.mp3,optional-phrase,Умница!,Умница!,,Умница!,,Не используется текущей сборкой; запас для локального поощрения.,False
-phrase-praise-coped,phrases/praise-coped,output/ogg/phrases/praise-coped.ogg,output/mp3/phrases/praise-coped.mp3,optional-phrase,Ты справился!,Ты справился!,,Ты справился!,,Не используется текущей сборкой; запас для локального поощрения.,False
-phrase-praise-super,phrases/praise-super,output/ogg/phrases/praise-super.ogg,output/mp3/phrases/praise-super.mp3,optional-phrase,Супер!,Супер!,,Супер!,,Не используется текущей сборкой; запас для локального поощрения.,False
+﻿id,file,out_ogg,out_mp3,category,text,text_name,text_sound,tts_text,v3_text,ssml,note,required
+phrase-praise-well-done,phrases/praise-well-done,output/ogg/phrases/praise-well-done.ogg,output/mp3/phrases/praise-well-done.mp3,optional-phrase,Молодец!,Молодец!,,Молодец!,,,Не используется текущей сборкой; запас для локального поощрения.,False
+phrase-praise-smart,phrases/praise-smart,output/ogg/phrases/praise-smart.ogg,output/mp3/phrases/praise-smart.mp3,optional-phrase,Умница!,Умница!,,Умница!,,,Не используется текущей сборкой; запас для локального поощрения.,False
+phrase-praise-coped,phrases/praise-coped,output/ogg/phrases/praise-coped.ogg,output/mp3/phrases/praise-coped.mp3,optional-phrase,Ты справился!,Ты справился!,,Ты справился!,,,Не используется текущей сборкой; запас для локального поощрения.,False
+phrase-praise-super,phrases/praise-super,output/ogg/phrases/praise-super.ogg,output/mp3/phrases/praise-super.mp3,optional-phrase,Супер!,Супер!,,Супер!,,,Не используется текущей сборкой; запас для локального поощрения.,False
