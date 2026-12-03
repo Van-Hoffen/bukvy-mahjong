@@ -20,7 +20,9 @@
 | `manifest.json` | карта токен → файл и параметры генерации |
 | `audit.json` | сверка: 240 строк, 165 слов, все текущие OGG/MP3 на месте |
 | `yandex-request.md` | готовый запрос и правила для SpeechKit |
+| `playground-test.md` | тексты и фонемы для проверки в веб-интерфейсе |
 | `voice-brief.txt` | голосовой бриф, который можно вставить в Playground |
+| `letters-phonemes.csv` | карта буква → IPA-фонемы для калибровки |
 | `request.py` / `request.sh` | пакетная генерация через API v1 |
 | `convert_mp3.py` | OGG → MP3 для fallback игры |
 | `check_output.py` | проверка, что все файлы сгенерированы |
