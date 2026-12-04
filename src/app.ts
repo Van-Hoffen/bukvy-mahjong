@@ -88,7 +88,10 @@ type SoundName =
 type SpeechKind = 'letter' | 'syllable' | 'word';
 type AlphabetMode = 1 | 2 | 3 | 4 | 5;
 
-const APP_VERSION = '0.15.2';
+/** Режим «Найди картинку» временно скрыт: слишком простой заработок очков. */
+const ALPHABET_FIND_PICTURE_ENABLED = false;
+
+const APP_VERSION = '0.15.3';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -652,6 +655,10 @@ export class App {
   }
 
   private setAlphabetMode(mode: AlphabetMode): void {
+    if (mode === 4 && !ALPHABET_FIND_PICTURE_ENABLED) {
+      this.showToast('Режим «Найди картинку» пока недоступен');
+      return;
+    }
     this.alphabetMode = mode;
     this.resetAlphabetRound();
     this.closeAlphabetCard();
@@ -3541,11 +3548,15 @@ export class App {
 
   private alphabetTemplate(): string {
     if (this.alphabetPictures.size === 0) this.prepareAlphabet();
-    const mode = this.alphabetMode;
+    let mode = this.alphabetMode;
+    if (mode === 4 && !ALPHABET_FIND_PICTURE_ENABLED) {
+      mode = 1;
+      this.alphabetMode = 1;
+    }
     if (mode === 5 && this.alphabetOrder.length === 0) {
       this.initAlphabetOrder();
     }
-    const labels: Array<{
+    const allLabels: Array<{
       id: AlphabetMode;
       title: string;
       icon: IconName;
@@ -3556,6 +3567,9 @@ export class App {
       { id: 4, title: 'Найди картинку', icon: 'image' },
       { id: 5, title: 'Порядок', icon: 'sort' },
     ];
+    const labels = allLabels.filter(
+      (item) => ALPHABET_FIND_PICTURE_ENABLED || item.id !== 4,
+    );
     const tabs = labels
       .map(
         (item) =>
