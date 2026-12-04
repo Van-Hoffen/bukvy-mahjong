@@ -88,6 +88,23 @@ export function deleteProfile(
   };
 }
 
+export function renameProfile(
+  state: ProfilesState,
+  id: string,
+  name: string,
+): ProfilesState {
+  const trimmed = name.trim().slice(0, 20);
+  if (!trimmed || !state.children.some((child) => child.id === id)) {
+    return state;
+  }
+  return {
+    ...state,
+    children: state.children.map((child) =>
+      child.id === id ? { ...child, name: trimmed } : child,
+    ),
+  };
+}
+
 export function setActiveProfile(
   state: ProfilesState,
   id: string,

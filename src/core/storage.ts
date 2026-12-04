@@ -31,6 +31,8 @@ export const DEFAULT_PROGRESS: Progress = {
     debugMode: false,
     seenIntro: false,
     alphabetHints: true,
+    earnHintsInMahjong: true,
+    redBallEnabled: true,
   },
 };
 
@@ -144,6 +146,8 @@ export function normalizeProgress(value: unknown): Progress {
       debugMode: parsed.settings?.debugMode === true,
       seenIntro: parsed.settings?.seenIntro === true,
       alphabetHints: parsed.settings?.alphabetHints !== false,
+      earnHintsInMahjong: parsed.settings?.earnHintsInMahjong !== false,
+      redBallEnabled: parsed.settings?.redBallEnabled !== false,
     },
   };
 }

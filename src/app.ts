@@ -32,6 +32,7 @@ import {
   loadProfiles,
   MAX_PROFILES,
   PROFILE_AVATARS,
+  renameProfile,
   saveProfiles,
   setActiveProfile,
   type ChildProfile,
@@ -87,7 +88,7 @@ type SoundName =
 type SpeechKind = 'letter' | 'syllable' | 'word';
 type AlphabetMode = 1 | 2 | 3 | 4 | 5;
 
-const APP_VERSION = '0.15.1';
+const APP_VERSION = '0.15.2';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -148,6 +149,8 @@ export class App {
   private progress: Progress;
   private newChildName = '';
   private newChildAvatar = PROFILE_AVATARS[0];
+  private renameChildId: string | null = null;
+  private renameChildName = '';
   private deleteChildId: string | null = null;
   private deleteChildTimer = 0;
   private readonly sfx: Sfx;
@@ -277,6 +280,8 @@ export class App {
   }
 
   private switchProfile(id: string): void {
+    this.renameChildId = null;
+    this.renameChildName = '';
     const child = this.profiles.children.find((item) => item.id === id);
     if (!child) return;
     this.activeChild = child;
@@ -311,6 +316,46 @@ export class App {
     this.showToast(`Добавлен профиль: ${this.activeChild.name}`);
   }
 
+  private startRenameChild(id: string): void {
+    const child = this.profiles.children.find((item) => item.id === id);
+    if (!child) return;
+    this.renameChildId = id;
+    this.renameChildName = child.name;
+    this.render();
+    window.setTimeout(() => {
+      const input = this.root.querySelector<HTMLInputElement>(
+        '[data-setting="renameChildName"]',
+      );
+      input?.focus();
+      input?.select();
+    }, 40);
+  }
+
+  private cancelRenameChild(): void {
+    this.renameChildId = null;
+    this.renameChildName = '';
+    this.render();
+  }
+
+  private saveChildName(): void {
+    if (!this.renameChildId) return;
+    const name = this.renameChildName.trim();
+    if (!name) {
+      this.showToast('Введи имя ребёнка');
+      return;
+    }
+    const id = this.renameChildId;
+    this.profiles = renameProfile(this.profiles, id, name);
+    this.activeChild = activeProfile(this.profiles);
+    if (this.activeChild.id === id) this.progress = this.activeChild.progress;
+    this.renameChildId = null;
+    this.renameChildName = '';
+    saveProfiles(this.profiles);
+    this.sfx.select();
+    this.render();
+    this.showToast('Имя сохранено');
+  }
+
   private deleteChild(id: string): void {
     if (this.profiles.children.length <= 1) {
       this.showToast('Должен остаться хотя бы один профиль');
@@ -329,6 +374,10 @@ export class App {
     }
     this.deleteChildId = null;
     window.clearTimeout(this.deleteChildTimer);
+    if (this.renameChildId === id) {
+      this.renameChildId = null;
+      this.renameChildName = '';
+    }
     this.profiles = deleteProfile(this.profiles, id);
     this.activeChild = activeProfile(this.profiles);
     this.progress = this.activeChild.progress;
@@ -1077,6 +1126,17 @@ export class App {
       case 'add-child':
         this.addChild();
         break;
+      case 'rename-child': {
+        const id = target.dataset.id;
+        if (id) this.startRenameChild(id);
+        break;
+      }
+      case 'save-child-name':
+        this.saveChildName();
+        break;
+      case 'cancel-child-name':
+        this.cancelRenameChild();
+        break;
       case 'delete-child': {
         const id = target.dataset.id;
         if (id) this.deleteChild(id);
@@ -1263,6 +1323,20 @@ export class App {
       return;
     }
 
+    if (input.dataset.setting === 'earnHintsInMahjong') {
+      this.progress.settings.earnHintsInMahjong = input.checked;
+      this.persistProgress();
+      this.sfx.click();
+      return;
+    }
+
+    if (input.dataset.setting === 'redBallEnabled') {
+      this.progress.settings.redBallEnabled = input.checked;
+      this.persistProgress();
+      this.sfx.click();
+      return;
+    }
+
     if (input.dataset.setting === 'debugMode') {
       this.progress.settings.debugMode = input.checked;
       this.persistProgress();
@@ -1293,6 +1367,11 @@ export class App {
 
     if (input.dataset.setting === 'newChildName') {
       this.newChildName = input.value.slice(0, 20);
+      return;
+    }
+
+    if (input.dataset.setting === 'renameChildName') {
+      this.renameChildName = input.value.slice(0, 20);
       return;
     }
 
@@ -1359,6 +1438,10 @@ export class App {
   }
 
   private show(screen: Screen): void {
+    if (screen !== 'settings') {
+      this.renameChildId = null;
+      this.renameChildName = '';
+    }
     this.screen = screen;
     window.scrollTo(0, 0);
     this.render();
@@ -1455,6 +1538,11 @@ export class App {
   }
 
   private openRedBallLevels(): void {
+    if (!this.progress.settings.redBallEnabled) {
+      this.sfx.blocked();
+      this.showToast('Игра-награда выключена в «Родителям»');
+      return;
+    }
     this.clearRun();
     this.sfx.select();
     this.show('redball-levels');
@@ -1479,6 +1567,11 @@ export class App {
   }
 
   private startRedBallLevel(index: number): void {
+    if (!this.progress.settings.redBallEnabled) {
+      this.sfx.blocked();
+      this.showToast('Игра-награда выключена в «Родителям»');
+      return;
+    }
     const level = RED_BALL_LEVELS[index];
     if (!level) return;
     if (!redBallUnlocked(index, RED_BALL_LEVELS, this.progress)) {
@@ -1771,6 +1864,11 @@ export class App {
   }
 
   private renderRedBall(): void {
+    if (!this.progress.settings.redBallEnabled) {
+      this.screen = 'home';
+      this.render();
+      return;
+    }
     const level = RED_BALL_LEVELS[this.redBallLevelIndex];
     if (!level) {
       this.screen = 'redball-levels';
@@ -2006,7 +2104,9 @@ export class App {
     const stars = this.game.stars(this.progress.settings.strictMode);
     const level = this.game.level;
     const previous = this.progress.completed[level.id] ?? 0;
-    const reward = hintReward(previous, stars);
+    const reward = this.progress.settings.earnHintsInMahjong
+      ? hintReward(previous, stars)
+      : 0;
     const points = this.readingPointReward(level, previous, stars);
     this.progress.alphabet.points += points;
     this.progress = recordWin(this.progress, level.id, stars);
@@ -2047,26 +2147,28 @@ export class App {
       DIFFICULTIES[this.run.difficulty].scoreMultiplier,
     );
     this.run.score += score;
-    this.run.hints = Math.min(MAX_HINTS, this.run.hints + stars);
     let bonus: string | undefined;
-    if (stars === 3) {
-      const types = ['hint', 'returnTile', 'shuffle'] as const;
-      const type = types[Math.floor(Math.random() * types.length)];
-      if (type === 'hint') {
-        this.run.hints = Math.min(MAX_HINTS, this.run.hints + 1);
-        bonus = 'Подсказка';
-      } else if (type === 'returnTile') {
-        this.run.bonuses.returnTile = Math.min(
-          3,
-          this.run.bonuses.returnTile + 1,
-        );
-        bonus = 'Вернуть из домика';
-      } else {
-        this.run.bonuses.shuffle = Math.min(
-          3,
-          this.run.bonuses.shuffle + 1,
-        );
-        bonus = 'Перемешать';
+    if (this.progress.settings.earnHintsInMahjong) {
+      this.run.hints = Math.min(MAX_HINTS, this.run.hints + stars);
+      if (stars === 3) {
+        const types = ['hint', 'returnTile', 'shuffle'] as const;
+        const type = types[Math.floor(Math.random() * types.length)];
+        if (type === 'hint') {
+          this.run.hints = Math.min(MAX_HINTS, this.run.hints + 1);
+          bonus = 'Подсказка';
+        } else if (type === 'returnTile') {
+          this.run.bonuses.returnTile = Math.min(
+            3,
+            this.run.bonuses.returnTile + 1,
+          );
+          bonus = 'Вернуть из домика';
+        } else {
+          this.run.bonuses.shuffle = Math.min(
+            3,
+            this.run.bonuses.shuffle + 1,
+          );
+          bonus = 'Перемешать';
+        }
       }
     }
     this.runLast = { score, stars, bonus };
@@ -3263,20 +3365,24 @@ export class App {
             <span class="play-circle">${icon('play')}</span>
             <span class="play-label">Играть</span>
           </button>
-          <button type="button" class="reward-card" data-action="redball" aria-label="Красный шарик, ${RED_BALL_LEVEL_COUNT} уровней, вход ${RED_BALL_COST} звёздочек">
-            <span class="reward-ball" aria-hidden="true"></span>
-            <span class="reward-copy">
-              <strong>Красный шарик</strong>
-              <small>игра-награда · ${RED_BALL_LEVEL_COUNT} уровней</small>
-            </span>
-            <span class="reward-price">${
-              this.progress.settings.debugMode ? 0 : RED_BALL_COST
-            } ${icon('star')}<em>${
-              this.progress.settings.debugMode
-                ? 'отладка'
-                : `${redBallDone}/${RED_BALL_LEVEL_COUNT}`
-            }</em></span>
-          </button>
+          ${
+            this.progress.settings.redBallEnabled
+              ? `<button type="button" class="reward-card" data-action="redball" aria-label="Красный шарик, ${RED_BALL_LEVEL_COUNT} уровней, вход ${RED_BALL_COST} звёздочек">
+                   <span class="reward-ball" aria-hidden="true"></span>
+                   <span class="reward-copy">
+                     <strong>Красный шарик</strong>
+                     <small>игра-награда · ${RED_BALL_LEVEL_COUNT} уровней</small>
+                   </span>
+                   <span class="reward-price">${
+                     this.progress.settings.debugMode ? 0 : RED_BALL_COST
+                   } ${icon('star')}<em>${
+                     this.progress.settings.debugMode
+                       ? 'отладка'
+                       : `${redBallDone}/${RED_BALL_LEVEL_COUNT}`
+                   }</em></span>
+                 </button>`
+              : ''
+          }
           <div class="home-actions">
             <button type="button" class="pill-btn" data-action="levels">
               <span class="pill-icon">${icon('grid')}</span>Уровни
@@ -3722,14 +3828,25 @@ export class App {
               ${this.profiles.children
                 .map((child) => {
                   const active = child.id === this.activeChild.id;
+                  const renaming = this.renameChildId === child.id;
                   return `
                     <div class="profile-admin-row ${active ? 'is-active' : ''}">
                       <span class="profile-admin-avatar" aria-hidden="true">${child.avatar}</span>
                       <span class="profile-admin-name">${this.escapeHtml(child.name)}</span>
                       <span class="profile-admin-points">${icon('star')} ${child.progress.alphabet.points}</span>
+                      <button type="button" class="mini-btn" data-action="rename-child" data-id="${child.id}" aria-label="Переименовать ${this.escapeHtml(child.name)}" title="Переименовать">✎</button>
                       <button type="button" class="mini-btn" data-action="select-profile" data-id="${child.id}">${active ? 'Сейчас' : 'Играть'}</button>
                       <button type="button" class="mini-btn mini-btn-danger" data-action="delete-child" data-id="${child.id}" ${this.profiles.children.length <= 1 ? 'disabled' : ''}>${this.deleteChildId === child.id ? 'Точно?' : 'Удалить'}</button>
                     </div>
+                    ${
+                      renaming
+                        ? `<div class="profile-rename-row">
+                             <input type="text" data-setting="renameChildName" maxlength="20" value="${this.escapeHtml(this.renameChildName)}" placeholder="Новое имя" aria-label="Новое имя ребёнка">
+                             <button type="button" class="mini-btn" data-action="save-child-name">Сохранить</button>
+                             <button type="button" class="mini-btn" data-action="cancel-child-name">Отмена</button>
+                           </div>`
+                        : ''
+                    }
                   `;
                 })
                 .join('')}
@@ -3787,6 +3904,28 @@ export class App {
             </span>
             <span class="switch-wrap">
               <input type="checkbox" data-setting="strictMode" ${this.progress.settings.strictMode ? 'checked' : ''}>
+              <span class="switch" aria-hidden="true"></span>
+            </span>
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-copy">
+              <strong>Награды за звёзды в маджонге</strong>
+              <small>Подсказки и бонусы за уровни и поля. Выключите, если ребёнок зарабатывает их в азбуке, чтобы не было двойного источника.</small>
+            </span>
+            <span class="switch-wrap">
+              <input type="checkbox" data-setting="earnHintsInMahjong" ${this.progress.settings.earnHintsInMahjong ? 'checked' : ''}>
+              <span class="switch" aria-hidden="true"></span>
+            </span>
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-copy">
+              <strong>Игра-награда «Красный шарик»</strong>
+              <small>Показывать игру за очки азбуки на главном экране.</small>
+            </span>
+            <span class="switch-wrap">
+              <input type="checkbox" data-setting="redBallEnabled" ${this.progress.settings.redBallEnabled ? 'checked' : ''}>
               <span class="switch" aria-hidden="true"></span>
             </span>
           </label>

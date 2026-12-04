@@ -5,6 +5,7 @@ import {
   addProfile,
   createProfile,
   deleteProfile,
+  renameProfile,
   setActiveProfile,
   spendPoints,
   type ProfilesState,
@@ -48,6 +49,17 @@ describe('профили детей', () => {
     expect(paid).not.toBeNull();
     expect(paid?.children[0].progress.alphabet.points).toBe(2);
     expect(state.children[0].progress.alphabet.points).toBe(7);
+  });
+
+  it('переименовывает профиль, сохраняя прогресс', () => {
+    const state = stateWith(2);
+    const child = state.children[0];
+    child.progress.alphabet.points = 9;
+
+    const renamed = renameProfile(state, child.id, '  Маша  ');
+    expect(renamed.children[0].name).toBe('Маша');
+    expect(renamed.children[0].progress.alphabet.points).toBe(9);
+    expect(renameProfile(state, child.id, '   ')).toBe(state);
   });
 
   it('переключает активный профиль и не даёт удалить последний', () => {

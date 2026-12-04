@@ -120,5 +120,9 @@ export interface Progress {
     seenIntro: boolean;
     /** Подсказки в азбуке: слово через 3 с и мигание через 6 с. */
     alphabetHints: boolean;
+    /** Начислять подсказки и бонусы за звёзды в маджонге. */
+    earnHintsInMahjong: boolean;
+    /** Показывать игру-награду «Красный шарик». */
+    redBallEnabled: boolean;
   };
 }
