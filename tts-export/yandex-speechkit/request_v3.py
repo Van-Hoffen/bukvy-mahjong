@@ -19,8 +19,8 @@ ENDPOINT = "https://tts.api.cloud.yandex.net/tts/v3/utteranceSynthesis"
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--api-key", default=os.environ.get("YANDEX_API_KEY", ""))
-    parser.add_argument("--voice", default="dasha")
-    parser.add_argument("--role", default="friendly")
+    parser.add_argument("--voice", default="alena")
+    parser.add_argument("--role", default="good")
     parser.add_argument("--speed", type=float, default=0.9)
     parser.add_argument("--out", default=str(BASE / "output-v3" / "ogg"))
     parser.add_argument("--limit", type=int, default=0)

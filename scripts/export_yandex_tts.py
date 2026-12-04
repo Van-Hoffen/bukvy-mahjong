@@ -282,13 +282,12 @@ def main() -> None:
             "lines": len(lines),
             "optional_phrases": len(optional),
         },
-        "yandex": {
-            "endpoint": "https://tts.api.cloud.yandex.net/speech/v1/tts:synthesize",
-            "lang": "ru-RU",
-            "voice": "jane",
-            "emotion": "good",
+        "yandex_v3": {
+            "endpoint": "https://tts.api.cloud.yandex.net/tts/v3/utteranceSynthesis",
+            "voice": "alena",
+            "role": "good",
             "speed": 0.9,
-            "format": "oggopus",
+            "format": "OGG_OPUS",
             "sampleRateHertz": 48000,
         },
         "manifest": manifest,

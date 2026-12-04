@@ -2,7 +2,7 @@
 
 ## Текущая версия — API v3
 
-Рабочий вариант: голос `dasha`, амплуа `friendly`, скорость `0.9`, OGG/Opus.
+Рабочий вариант: голос `alena`, амплуа `good`, скорость `0.9`, OGG/Opus.
 Для сервисного аккаунта — `Authorization: Api-Key ...`, `x-folder-id` не нужен.
 
 ```bash
@@ -12,8 +12,8 @@ curl -X POST \
   --data '{
     "text": "А!",
     "hints": [
-      {"voice": "dasha"},
-      {"role": "friendly"},
+      {"voice": "alena"},
+      {"role": "good"},
       {"speed": "0.9"}
     ],
     "outputAudioSpec": {

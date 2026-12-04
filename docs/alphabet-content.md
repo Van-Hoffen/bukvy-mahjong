@@ -42,7 +42,7 @@
 
 ## Что нужно добавить
 
-- Все слова уже имеют OGG/MP3 (Yandex SpeechKit v3, `dasha`/`friendly`).
+- Все слова уже имеют OGG/MP3 (Yandex SpeechKit v3, `alena`/`good`).
   Для перегенерации — `tts-export/yandex-speechkit/README.md`.
 - `ЗАМОК` — проверить ударение **за́мок** (дворец).
 - `ЦАПЛЯ` — emoji фламинго; заменить или оставить как «птица».

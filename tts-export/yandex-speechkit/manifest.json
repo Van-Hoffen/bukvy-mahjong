@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-03",
+  "generated": "2026-12-04",
   "source": "docs/voice-lines.csv + src/core/*",
   "counts": {
     "letters": 33,
@@ -9,13 +9,12 @@
     "lines": 240,
     "optional_phrases": 4
   },
-  "yandex": {
-    "endpoint": "https://tts.api.cloud.yandex.net/speech/v1/tts:synthesize",
-    "lang": "ru-RU",
-    "voice": "jane",
-    "emotion": "good",
+  "yandex_v3": {
+    "endpoint": "https://tts.api.cloud.yandex.net/tts/v3/utteranceSynthesis",
+    "voice": "alena",
+    "role": "good",
     "speed": 0.9,
-    "format": "oggopus",
+    "format": "OGG_OPUS",
     "sampleRateHertz": 48000
   },
   "manifest": {

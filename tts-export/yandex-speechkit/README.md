@@ -33,8 +33,8 @@
 
 ## Текущая версия: API v3
 
-Рабочая версия — **Yandex SpeechKit API v3**, голос `dasha`, амплуа
-`friendly`, скорость `0.9`. Буквы читаются как «А!», «Б!», «В!» …; в конце
+Рабочая версия — **Yandex SpeechKit API v3**, голос `alena`, амплуа
+`good`, скорость `0.9`. Буквы читаются как «А!», «Б!», «В!» …; в конце
 каждого клипа 300 мс паузы.
 
 ```bash
@@ -45,7 +45,7 @@ python3 request_v3.py --only letters/a --only letters/b \
   --only words/zamok --only words/apelsin --only phrases/well-done
 
 # 2. Всё
-python3 request_v3.py --voice dasha --role friendly --speed 0.9
+python3 request_v3.py --voice alena --role good --speed 0.9
 
 # 3. Пауза + OGG/MP3
 python3 pad_and_encode.py
@@ -100,22 +100,23 @@ python3 request.py --dry-run --limit 10
 
 | Параметр | Значение |
 |---|---|
-| язык | `ru-RU` |
-| голос | `jane` |
-| эмоция | `good` |
+| API | v3 |
+| голос | `alena` |
+| амплуа | `good` |
 | скорость | `0.9` |
-| формат | `oggopus` |
+| формат | `OGG_OPUS` |
 | частота | `48000` Гц |
 
-`jane` — женский голос, поддерживает `neutral` и `good`. Если в аккаунте
-доступны `alena` или `marina`, их можно сравнить на 5–10 строках. Главное —
-один и тот же голос на всей игре.
+`alena` — женский голос, амплуа `good` (радостная). Это текущий голос игры.
+Альтернативы для сравнения: `dasha`, `masha`, `lera`, `marina`, `jane` —
+сэмплы в `output-v3/voice-samples.html`.
 
 ## Версия v3
 
 - `lines-v3.txt` — готовые тексты для API v3.
 - `request_v3.py` — читает `v3_text`, делает OGG/Opus.
-- `pad_and_encode.py` — добавляет 300 мс и собирает `output-v3/padded`.
+- `pad_and_encode.py` — добавляет 300 мс и собирает `output-v3/padded`
+  (для текущей версии — `--input output-v3-alena/ogg --out output-v3-alena/padded`).
 - `letters-phonemes.csv` — история калибровки фонем; в финале не используется.
 - `playground-test.md` — история тестов; рабочий вариант — буквы с `!`.
 
