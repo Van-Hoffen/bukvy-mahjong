@@ -120,6 +120,8 @@ export interface Progress {
     seenIntro: boolean;
     /** Подсказки в азбуке: слово через 3 с и мигание через 6 с. */
     alphabetHints: boolean;
+    /** Показывать порядковые номера букв в режиме «Порядок». */
+    alphabetOrderNumbers: boolean;
     /** Начислять подсказки и бонусы за звёзды в маджонге. */
     earnHintsInMahjong: boolean;
     /** Показывать игру-награду «Красный шарик». */

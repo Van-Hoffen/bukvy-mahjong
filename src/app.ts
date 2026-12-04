@@ -91,7 +91,11 @@ type AlphabetMode = 1 | 2 | 3 | 4 | 5;
 /** Режим «Найди картинку» временно скрыт: слишком простой заработок очков. */
 const ALPHABET_FIND_PICTURE_ENABLED = false;
 
-const APP_VERSION = '0.15.3';
+const ALPHABET_ORDINALS = new Map(
+  ALPHABET_DATA.map((item, index) => [item.letter, index + 1]),
+);
+
+const APP_VERSION = '0.15.4';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -514,16 +518,22 @@ export class App {
         const word = this.alphabetPictures.get(letter);
         const placed = letter === target[index];
         const picked = this.alphabetOrderSelected === index;
+        const ordinal = ALPHABET_ORDINALS.get(letter);
         return `
           <button type="button" class="alphabet-card alphabet-order-card ${
             placed ? 'is-placed' : ''
-          } ${picked ? 'is-picked' : ''}" data-action="alphabet-order-letter" data-index="${index}" style="--accent:${letterAccent(
+          } ${picked ? 'is-picked' : ''}" data-action="alphabet-order-letter" data-index="${index}" data-letter="${letter}" style="--accent:${letterAccent(
             letter,
           )}" aria-label="Буква ${letter}${placed ? ', на месте' : ''}">
             <span class="alphabet-card-letter">${letter}</span>
             <span class="alphabet-card-picture" aria-hidden="true">${
               word?.emoji ?? '•'
             }</span>
+            ${
+              this.progress.settings.alphabetOrderNumbers && ordinal
+                ? `<span class="alphabet-card-index" aria-hidden="true">${ordinal}</span>`
+                : ''
+            }
             ${
               placed
                 ? `<span class="alphabet-card-placed" aria-hidden="true">${icon('check')}</span>`
@@ -1353,6 +1363,13 @@ export class App {
 
     if (input.dataset.setting === 'alphabetHints') {
       this.progress.settings.alphabetHints = input.checked;
+      this.persistProgress();
+      this.sfx.click();
+      return;
+    }
+
+    if (input.dataset.setting === 'alphabetOrderNumbers') {
+      this.progress.settings.alphabetOrderNumbers = input.checked;
       this.persistProgress();
       this.sfx.click();
     }
@@ -3962,6 +3979,17 @@ export class App {
             </span>
             <span class="switch-wrap">
               <input type="checkbox" data-setting="alphabetHints" ${this.progress.settings.alphabetHints ? 'checked' : ''}>
+              <span class="switch" aria-hidden="true"></span>
+            </span>
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-copy">
+              <strong>Номера букв в «Порядке»</strong>
+              <small>Показывать 1, 2, 3… на карточках. Выключите, чтобы собирать алфавит было сложнее.</small>
+            </span>
+            <span class="switch-wrap">
+              <input type="checkbox" data-setting="alphabetOrderNumbers" ${this.progress.settings.alphabetOrderNumbers ? 'checked' : ''}>
               <span class="switch" aria-hidden="true"></span>
             </span>
           </label>
