@@ -97,7 +97,7 @@ const ALPHABET_ORDINALS = new Map(
 
 const MAX_ALPHABET_ORDER_MISTAKES = 5;
 
-const APP_VERSION = '0.15.5';
+const APP_VERSION = '0.15.6';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -530,7 +530,9 @@ export class App {
             placed ? 'is-placed' : ''
           } ${picked ? 'is-picked' : ''}" data-action="alphabet-order-letter" data-index="${index}" data-letter="${letter}" style="--accent:${letterAccent(
             letter,
-          )}" aria-label="Буква ${letter}${placed ? ', на месте' : ''}">
+          )}" aria-label="Буква ${letter}${
+            placed ? ', на месте, заблокирована' : ''
+          }">
             <span class="alphabet-card-letter">${letter}</span>
             <span class="alphabet-card-picture" aria-hidden="true">${
               word?.emoji ?? '•'
@@ -597,10 +599,10 @@ export class App {
       burst.style.left = `${rect.left + rect.width / 2}px`;
       burst.style.top = `${rect.top + rect.height / 2}px`;
       burst.style.setProperty('--half', `${rect.height / 2}px`);
-      for (let spark = 0; spark < 16; spark += 1) {
+      for (let spark = 0; spark < 20; spark += 1) {
         const node = document.createElement('span');
-        const angle = (Math.PI * 2 * spark) / 16 + Math.random() * 0.25;
-        const distance = 34 + Math.random() * 30;
+        const angle = (Math.PI * 2 * spark) / 20 + Math.random() * 0.25;
+        const distance = 52 + Math.random() * 42;
         node.style.setProperty('--dx', `${Math.cos(angle) * distance}px`);
         node.style.setProperty('--dy', `${Math.sin(angle) * distance}px`);
         node.style.setProperty('--c', colors[spark % colors.length]!);
@@ -667,6 +669,7 @@ export class App {
       const newlyPlaced = [first, index].filter(
         (position) => this.alphabetOrder[position] === target[position],
       );
+      this.sfx.knock();
       this.sfx.match();
       this.renderAlphabetOrderGrid();
       this.celebrateAlphabetOrder(newlyPlaced);

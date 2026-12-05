@@ -3130,20 +3130,32 @@ label {
 }
 
 .alphabet-order-card.is-placed {
-  border-color: #c3f7d5;
+  border-color: #d8ffe5;
   background:
-    radial-gradient(circle at 50% 52%, rgba(127, 214, 168, 0.34), transparent 68%),
-    linear-gradient(155deg, #fffdf4 0%, #f2f9e7 55%, #d5efd9 100%);
+    radial-gradient(circle at 50% 52%, rgba(127, 214, 168, 0.48), transparent 68%),
+    linear-gradient(155deg, #fffdf4 0%, #ecf9e2 55%, #c9edcf 100%);
   box-shadow:
-    0 0 0 3px rgba(127, 214, 168, 0.45),
-    0 0 20px rgba(127, 214, 168, 0.35),
-    inset 0 0 0 2px rgba(47, 143, 107, 0.18),
+    0 0 0 4px rgba(127, 214, 168, 0.52),
+    0 0 26px rgba(127, 214, 168, 0.45),
+    inset 0 0 0 3px rgba(47, 143, 107, 0.24),
     0 4px 0 #2f6f52;
   cursor: default;
 }
 
 .alphabet-order-card.is-placed .alphabet-card-picture {
-  opacity: 0.92;
+  opacity: 0.76;
+  filter: saturate(0.82);
+}
+
+.alphabet-order-card.is-placed.is-celebrating {
+  animation: order-lock 0.55s cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+.alphabet-order-card.is-celebrating {
+  box-shadow:
+    0 0 0 4px rgba(255, 227, 110, 0.62),
+    0 0 38px rgba(255, 213, 79, 0.7),
+    0 4px 0 #2f6f52;
 }
 
 .alphabet-card-placed {
@@ -3209,6 +3221,46 @@ label {
   pointer-events: none;
 }
 
+.order-burst::before {
+  content: '';
+  position: absolute;
+  left: -95px;
+  top: -95px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 227, 110, 0.62) 22%,
+    rgba(255, 179, 0, 0.28) 42%,
+    transparent 70%
+  );
+  animation: order-flash 0.6s ease-out forwards;
+}
+
+.order-burst::after {
+  content: '';
+  position: absolute;
+  left: -82px;
+  top: -82px;
+  width: 164px;
+  height: 164px;
+  border-radius: 50%;
+  background: conic-gradient(
+    #ff5252,
+    #ffb300,
+    #ffee58,
+    #66bb6a,
+    #42a5f5,
+    #ab47bc,
+    #ff5252
+  );
+  -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%, #000 72%, transparent 74%);
+  mask: radial-gradient(circle, transparent 58%, #000 60%, #000 72%, transparent 74%);
+  animation: order-ring 0.65s ease-out forwards;
+}
+
 .order-burst span:not(.order-yay) {
   position: absolute;
   left: 0;
@@ -3236,6 +3288,46 @@ label {
     0 2px 0 #7a3d12,
     0 0 14px rgba(255, 213, 79, 0.9);
   animation: order-yay 0.8s ease-out forwards;
+}
+
+@keyframes order-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+@keyframes order-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45) rotate(45deg);
+  }
+}
+
+@keyframes order-lock {
+  0% {
+    transform: scale(1.1);
+  }
+  45% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 @keyframes order-pop {
