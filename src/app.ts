@@ -95,7 +95,9 @@ const ALPHABET_ORDINALS = new Map(
   ALPHABET_DATA.map((item, index) => [item.letter, index + 1]),
 );
 
-const APP_VERSION = '0.15.4';
+const MAX_ALPHABET_ORDER_MISTAKES = 5;
+
+const APP_VERSION = '0.15.5';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -197,7 +199,9 @@ export class App {
   private alphabetOrder: string[] = [];
   private alphabetOrderSelected: number | null = null;
   private alphabetOrderMoves = 0;
+  private alphabetOrderMistakes = 0;
   private alphabetOrderDone = false;
+  private alphabetOrderFailed = false;
   private alphabetOrderHintTimer = 0;
 
   private sayResolve: (() => void) | null = null;
@@ -498,7 +502,9 @@ export class App {
     this.alphabetOrder = shuffleAlphabetOrder(this.alphabetOrderTarget());
     this.alphabetOrderSelected = null;
     this.alphabetOrderMoves = 0;
+    this.alphabetOrderMistakes = 0;
     this.alphabetOrderDone = false;
+    this.alphabetOrderFailed = false;
     window.clearTimeout(this.alphabetOrderHintTimer);
     this.alphabetOrderHintTimer = 0;
   }
@@ -564,10 +570,71 @@ export class App {
     if (next) {
       next.textContent = nextIndex >= 0 ? target[nextIndex] : 'Готово';
     }
+    const mistakes =
+      this.root.querySelector<HTMLElement>('#alphabet-order-mistakes');
+    if (mistakes) {
+      mistakes.textContent = `Ошибки: ${this.alphabetOrderMistakes} / ${MAX_ALPHABET_ORDER_MISTAKES}`;
+    }
+  }
+
+  private celebrateAlphabetOrder(indices: number[]): void {
+    if (!indices.length) return;
+    const screen = this.root.querySelector<HTMLElement>('.alphabet-screen');
+    if (!screen) return;
+    const colors = ['#ff5252', '#ffb300', '#ffee58', '#66bb6a', '#42a5f5', '#ab47bc'];
+    indices.forEach((index, position) => {
+      const card = this.root.querySelector<HTMLElement>(
+        `.alphabet-order-card[data-index="${index}"]`,
+      );
+      if (!card) return;
+      card.classList.add('is-celebrating');
+      window.setTimeout(() => card.classList.remove('is-celebrating'), 700);
+
+      const rect = card.getBoundingClientRect();
+      const burst = document.createElement('div');
+      burst.className = 'order-burst';
+      burst.setAttribute('aria-hidden', 'true');
+      burst.style.left = `${rect.left + rect.width / 2}px`;
+      burst.style.top = `${rect.top + rect.height / 2}px`;
+      burst.style.setProperty('--half', `${rect.height / 2}px`);
+      for (let spark = 0; spark < 16; spark += 1) {
+        const node = document.createElement('span');
+        const angle = (Math.PI * 2 * spark) / 16 + Math.random() * 0.25;
+        const distance = 34 + Math.random() * 30;
+        node.style.setProperty('--dx', `${Math.cos(angle) * distance}px`);
+        node.style.setProperty('--dy', `${Math.sin(angle) * distance}px`);
+        node.style.setProperty('--c', colors[spark % colors.length]!);
+        node.style.animationDelay = `${Math.random() * 0.05}s`;
+        burst.append(node);
+      }
+      if (position === 0) {
+        const label = document.createElement('span');
+        label.className = 'order-yay';
+        label.textContent = 'Йуху!';
+        burst.append(label);
+      }
+      document.body.append(burst);
+      window.setTimeout(() => burst.remove(), 850);
+    });
+  }
+
+  private failAlphabetOrder(): void {
+    if (this.alphabetOrderFailed) return;
+    this.alphabetOrderFailed = true;
+    this.alphabetOrderSelected = null;
+    window.clearTimeout(this.alphabetOrderHintTimer);
+    this.alphabetOrderHintTimer = 0;
+    this.sfx.blocked();
+    this.render();
+    window.setTimeout(() => {
+      this.root
+        .querySelector<HTMLButtonElement>('[data-alphabet-order-fail] button')
+        ?.focus();
+    }, 120);
   }
 
   private pickAlphabetOrderCard(index: number): void {
-    if (this.alphabetOrderDone) return;
+    if (this.alphabetOrderDone || this.alphabetOrderFailed) return;
     const target = this.alphabetOrderTarget();
     const letter = this.alphabetOrder[index];
     if (!letter) return;
@@ -596,15 +663,30 @@ export class App {
     this.alphabetOrderSelected = null;
     this.alphabetOrderMoves += 1;
     const after = this.alphabetOrderPlacedCount();
-    if (after > before) this.sfx.match();
-    else this.sfx.click();
-    this.renderAlphabetOrderGrid();
+    if (after > before) {
+      const newlyPlaced = [first, index].filter(
+        (position) => this.alphabetOrder[position] === target[position],
+      );
+      this.sfx.match();
+      this.renderAlphabetOrderGrid();
+      this.celebrateAlphabetOrder(newlyPlaced);
+      if (after === target.length) this.finishAlphabetOrder();
+      return;
+    }
 
-    if (after === target.length) this.finishAlphabetOrder();
+    this.alphabetOrderMistakes += 1;
+    if (this.alphabetOrderMistakes >= MAX_ALPHABET_ORDER_MISTAKES) {
+      this.alphabetOrderMistakes = MAX_ALPHABET_ORDER_MISTAKES;
+      this.renderAlphabetOrderGrid();
+      this.failAlphabetOrder();
+      return;
+    }
+    this.sfx.click();
+    this.renderAlphabetOrderGrid();
   }
 
   private hintAlphabetOrder(): void {
-    if (this.alphabetOrderDone) return;
+    if (this.alphabetOrderDone || this.alphabetOrderFailed) return;
     const target = this.alphabetOrderTarget();
     const nextIndex = this.alphabetOrderNextIndex();
     if (nextIndex < 0) {
@@ -664,6 +746,27 @@ export class App {
     `;
   }
 
+  private alphabetOrderFailTemplate(): string {
+    const broken = Array.from(
+      { length: 3 },
+      () => `<span class="fail-heart">${icon('heart')}</span>`,
+    ).join('');
+    return `
+      <div class="overlay" data-alphabet-order-fail role="dialog" aria-modal="true" aria-label="Попробуем ещё раз">
+        <div class="win-card fail-card">
+          <div class="fail-hearts" aria-hidden="true">${broken}</div>
+          <h2>Почти!</h2>
+          <p>Пять неудачных перестановок. Не беда — попробуем ещё раз?</p>
+          <p class="fail-note">Алфавит можно начать заново.</p>
+          <div class="win-actions">
+            <button type="button" class="round-btn primary" data-action="alphabet-order-again" aria-label="Ещё раз" title="Ещё раз">${icon('replay')}</button>
+            <button type="button" class="round-btn" data-action="alphabet-order-home" aria-label="В азбуку" title="В азбуку">${icon('home')}</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   private setAlphabetMode(mode: AlphabetMode): void {
     if (mode === 4 && !ALPHABET_FIND_PICTURE_ENABLED) {
       this.showToast('Режим «Найди картинку» пока недоступен');
@@ -673,7 +776,11 @@ export class App {
     this.resetAlphabetRound();
     this.closeAlphabetCard();
     if (mode === 5) {
-      if (this.alphabetOrder.length === 0 || this.alphabetOrderDone) {
+      if (
+        this.alphabetOrder.length === 0 ||
+        this.alphabetOrderDone ||
+        this.alphabetOrderFailed
+      ) {
         this.initAlphabetOrder();
       }
       this.render();
@@ -3633,6 +3740,7 @@ export class App {
              <span class="alphabet-q-kicker">Поставь по порядку</span>
              <span class="alphabet-order-next">Следующая: <b id="alphabet-order-next">${orderNextLetter}</b></span>
              <span class="alphabet-order-progress" id="alphabet-order-progress">На месте: ${this.alphabetOrderPlacedCount()} / ${orderTarget.length}</span>
+             <span class="alphabet-order-mistakes" id="alphabet-order-mistakes">Ошибки: ${this.alphabetOrderMistakes} / ${MAX_ALPHABET_ORDER_MISTAKES}</span>
              <button type="button" class="mini-btn" data-action="alphabet-order-hint">Подсказка</button>
            </div>`
         : mode === 1
@@ -3696,6 +3804,11 @@ export class App {
         ${
           mode === 5 && this.alphabetOrderDone
             ? this.alphabetOrderResultTemplate()
+            : ''
+        }
+        ${
+          mode === 5 && this.alphabetOrderFailed
+            ? this.alphabetOrderFailTemplate()
             : ''
         }
       </section>

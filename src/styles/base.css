@@ -3097,6 +3097,22 @@ label {
   font-weight: 800;
 }
 
+.alphabet-order-mistakes {
+  color: #ffb3a7;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+[data-alphabet-order-fail] .fail-hearts {
+  margin-bottom: 10px;
+}
+
+[data-alphabet-order-fail] .fail-heart .icon {
+  color: rgba(217, 95, 75, 0.42);
+  stroke: #d95f4b;
+  fill: rgba(217, 95, 75, 0.16);
+}
+
 .alphabet-order-question .mini-btn {
   min-height: 34px;
   padding: 6px 12px;
@@ -3114,16 +3130,20 @@ label {
 }
 
 .alphabet-order-card.is-placed {
-  border-color: #7fd6a8;
+  border-color: #c3f7d5;
+  background:
+    radial-gradient(circle at 50% 52%, rgba(127, 214, 168, 0.34), transparent 68%),
+    linear-gradient(155deg, #fffdf4 0%, #f2f9e7 55%, #d5efd9 100%);
   box-shadow:
-    inset 0 0 0 3px rgba(127, 214, 168, 0.28),
-    0 3px 0 #2f6f52,
-    0 6px 10px rgba(0, 0, 0, 0.18);
+    0 0 0 3px rgba(127, 214, 168, 0.45),
+    0 0 20px rgba(127, 214, 168, 0.35),
+    inset 0 0 0 2px rgba(47, 143, 107, 0.18),
+    0 4px 0 #2f6f52;
   cursor: default;
 }
 
 .alphabet-order-card.is-placed .alphabet-card-picture {
-  opacity: 0.86;
+  opacity: 0.92;
 }
 
 .alphabet-card-placed {
@@ -3133,18 +3153,19 @@ label {
   z-index: 3;
   display: grid;
   place-items: center;
-  width: 19px;
-  height: 19px;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #fffdf4;
   border-radius: 50%;
-  background: rgba(255, 253, 244, 0.9);
-  color: #2f8f6b;
-  box-shadow: 0 0 0 1px rgba(47, 143, 107, 0.28);
+  background: #2f8f6b;
+  color: #fffdf4;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
 }
 
 .alphabet-card-placed .icon {
-  width: 13px;
-  height: 13px;
-  stroke-width: 3;
+  width: 15px;
+  height: 15px;
+  stroke-width: 3.2;
 }
 
 .alphabet-order-card.is-hint {
@@ -3154,6 +3175,119 @@ label {
 .alphabet-order-card.is-target-slot {
   outline: 3px dashed rgba(240, 182, 74, 0.9);
   outline-offset: -5px;
+}
+
+.alphabet-order-card.is-celebrating {
+  animation: order-pop 0.45s ease;
+}
+
+.alphabet-order-card.is-celebrating::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 82, 82, 0.55),
+    rgba(255, 179, 0, 0.55),
+    rgba(255, 238, 88, 0.55),
+    rgba(102, 187, 106, 0.55),
+    rgba(66, 165, 245, 0.55),
+    rgba(171, 71, 188, 0.55)
+  );
+  background-size: 300% 300%;
+  mix-blend-mode: screen;
+  animation: order-rainbow 0.65s ease-out forwards;
+}
+
+.order-burst {
+  position: fixed;
+  z-index: 1200;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.order-burst span:not(.order-yay) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 10px var(--c);
+  animation: order-spark 0.7s ease-out forwards;
+}
+
+.order-yay {
+  position: absolute;
+  left: 0;
+  top: calc(-1 * var(--half, 0px) - 8px);
+  z-index: 1;
+  color: #ffe36e;
+  font-family: var(--font);
+  font-size: clamp(16px, 3vw, 22px);
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow:
+    0 2px 0 #7a3d12,
+    0 0 14px rgba(255, 213, 79, 0.9);
+  animation: order-yay 0.8s ease-out forwards;
+}
+
+@keyframes order-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.08) rotate(-1deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes order-rainbow {
+  0% {
+    opacity: 0;
+    background-position: 0 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    background-position: 100% 100%;
+  }
+}
+
+@keyframes order-spark {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.1);
+    opacity: 0;
+  }
+}
+
+@keyframes order-yay {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.7);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -65%) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -135%) scale(1);
+  }
 }
 
 @keyframes alphabet-order-hint {
