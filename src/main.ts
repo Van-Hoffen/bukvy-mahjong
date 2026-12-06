@@ -8,6 +8,7 @@ import '@fontsource/nunito/latin-900.css';
 import './styles/base.css';
 import './styles/game.css';
 import './styles/redball.css';
+import './styles/hub.css';
 
 import { App } from './app';
 

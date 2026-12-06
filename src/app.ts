@@ -1,5 +1,6 @@
 import { Sfx } from './core/audio';
 import {
+  ALPHABET_BY_LETTER,
   ALPHABET_DATA,
   alphabetHint,
   pickAlphabetWord,
@@ -43,16 +44,25 @@ import { readingPointReward as readingReward } from './core/rewards';
 import {
   orderNextIndex,
   orderPlacedCount,
-  shuffleAlphabetOrder,
   swapOrderAt,
 } from './core/alphabet-order';
+import {
+  ORDER_LEVELS,
+  ORDER_LEVEL_COUNT,
+  createOrderBoard,
+  isOrderResumeValid,
+  orderStarsForMistakes,
+  type OrderLevelConfig,
+} from './core/order';
 import {
   addHints,
   firstUnfinishedIndex,
   hintReward,
   isLevelUnlocked,
   MAX_HINTS,
+  recordOrderWin,
   recordRedBallWin,
+  saveOrderResume,
   recordWin,
   redBallUnlocked,
   resetProgress,
@@ -73,6 +83,9 @@ type Screen =
   | 'rules'
   | 'run'
   | 'alphabet'
+  | 'mahjong'
+  | 'order'
+  | 'order-game'
   | 'profiles'
   | 'redball'
   | 'redball-levels';
@@ -86,7 +99,7 @@ type SoundName =
   | 'shatter'
   | 'win';
 type SpeechKind = 'letter' | 'syllable' | 'word';
-type AlphabetMode = 1 | 2 | 3 | 4 | 5;
+type AlphabetMode = 1 | 2 | 3 | 4;
 
 /** Режим «Найди картинку» временно скрыт: слишком простой заработок очков. */
 const ALPHABET_FIND_PICTURE_ENABLED = false;
@@ -95,9 +108,7 @@ const ALPHABET_ORDINALS = new Map(
   ALPHABET_DATA.map((item, index) => [item.letter, index + 1]),
 );
 
-const MAX_ALPHABET_ORDER_MISTAKES = 5;
-
-const APP_VERSION = '0.15.8';
+const APP_VERSION = '0.16.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -143,15 +154,6 @@ function seededShuffle<T>(items: T[], seed: number): T[] {
 
 
 
-const DECOR_TILES = [
-  { letter: 'А', style: 'left:7%;top:16%;--rot:-11deg;--delay:0s' },
-  { letter: 'М', style: 'left:14%;top:70%;--rot:8deg;--delay:1.1s' },
-  { letter: 'О', style: 'right:9%;top:20%;--rot:12deg;--delay:.6s' },
-  { letter: 'У', style: 'right:14%;top:72%;--rot:-7deg;--delay:1.7s' },
-  { letter: 'Б', style: 'left:4%;top:44%;--rot:6deg;--delay:2.1s' },
-  { letter: 'В', style: 'right:5%;top:47%;--rot:-9deg;--delay:.3s' },
-];
-
 export class App {
   private profiles: ProfilesState;
   private activeChild: ChildProfile;
@@ -196,6 +198,12 @@ export class App {
   private alphabetLocked = false;
   private alphabetTimer1 = 0;
   private alphabetTimer2 = 0;
+  private orderLevelIndex = 0;
+  private orderLevel: OrderLevelConfig = ORDER_LEVELS[0]!;
+  private orderTarget: string[] = [];
+  private orderAnchorIndex = 0;
+  private orderResult: { stars: number; added: number; moves: number } | null =
+    null;
   private alphabetOrder: string[] = [];
   private alphabetOrderSelected: number | null = null;
   private alphabetOrderMoves = 0;
@@ -495,18 +503,61 @@ export class App {
   }
 
   private alphabetOrderTarget(): string[] {
-    return ALPHABET_DATA.map((item) => item.letter);
+    return this.orderTarget;
   }
 
-  private initAlphabetOrder(): void {
-    this.alphabetOrder = shuffleAlphabetOrder(this.alphabetOrderTarget());
+  private initOrderLevel(index: number, resume = true): boolean {
+    const level = ORDER_LEVELS[index];
+    if (!level) return false;
+    this.orderLevelIndex = index;
+    this.orderLevel = level;
+    const board = createOrderBoard(level);
+    const saved = this.progress.order.current;
+    const canResume =
+      resume &&
+      saved &&
+      saved.levelId === level.id &&
+      isOrderResumeValid(saved, saved.target);
+    if (canResume && saved) {
+      this.orderTarget = saved.target.slice();
+      this.orderAnchorIndex = saved.anchorIndex;
+      this.alphabetOrder = saved.order.slice();
+      this.alphabetOrderMistakes = saved.mistakes;
+      this.alphabetOrderMoves = saved.moves;
+    } else {
+      this.orderTarget = board.target;
+      this.orderAnchorIndex = board.anchorIndex;
+      this.alphabetOrder = board.order;
+      this.alphabetOrderMistakes = 0;
+      this.alphabetOrderMoves = 0;
+    }
     this.alphabetOrderSelected = null;
-    this.alphabetOrderMoves = 0;
-    this.alphabetOrderMistakes = 0;
     this.alphabetOrderDone = false;
     this.alphabetOrderFailed = false;
+    this.orderResult = null;
     window.clearTimeout(this.alphabetOrderHintTimer);
     this.alphabetOrderHintTimer = 0;
+    this.progress.lastGame = 'order';
+    this.saveOrderResumeState();
+    return true;
+  }
+
+  private saveOrderResumeState(): void {
+    saveOrderResume(this.progress, {
+      levelId: this.orderLevel.id,
+      target: [...this.orderTarget],
+      anchorIndex: this.orderAnchorIndex,
+      order: [...this.alphabetOrder],
+      mistakes: this.alphabetOrderMistakes,
+      moves: this.alphabetOrderMoves,
+    });
+    this.persistProgress();
+  }
+
+  private clearOrderResume(): void {
+    this.progress.order.current = null;
+    this.progress.lastGame = 'order';
+    this.persistProgress();
   }
 
   private alphabetOrderPlacedCount(): number {
@@ -519,26 +570,35 @@ export class App {
 
   private alphabetOrderCards(): string {
     const target = this.alphabetOrderTarget();
+    const showPictures = this.orderLevel.pictures;
+    const showNumbers =
+      this.orderLevel.numbers && this.progress.settings.alphabetOrderNumbers;
     return this.alphabetOrder
       .map((letter, index) => {
-        const word = this.alphabetPictures.get(letter);
+        const word =
+          this.alphabetPictures.get(letter) ??
+          ALPHABET_BY_LETTER.get(letter)?.words[0];
         const placed = letter === target[index];
         const picked = this.alphabetOrderSelected === index;
         const ordinal = ALPHABET_ORDINALS.get(letter);
         return `
           <button type="button" class="alphabet-card alphabet-order-card ${
             placed ? 'is-placed' : ''
-          } ${picked ? 'is-picked' : ''}" data-action="alphabet-order-letter" data-index="${index}" data-letter="${letter}" style="--accent:${letterAccent(
+          } ${picked ? 'is-picked' : ''}" data-action="order-letter" data-index="${index}" data-letter="${letter}" style="--accent:${letterAccent(
             letter,
           )}" aria-label="Буква ${letter}${
             placed ? ', на месте, заблокирована' : ''
           }">
             <span class="alphabet-card-letter">${letter}</span>
-            <span class="alphabet-card-picture" aria-hidden="true">${
-              word?.emoji ?? '•'
-            }</span>
             ${
-              this.progress.settings.alphabetOrderNumbers && ordinal
+              showPictures
+                ? `<span class="alphabet-card-picture" aria-hidden="true">${
+                    word?.emoji ?? '•'
+                  }</span>`
+                : ''
+            }
+            ${
+              showNumbers && ordinal
                 ? `<span class="alphabet-card-index" aria-hidden="true">${ordinal}</span>`
                 : ''
             }
@@ -554,34 +614,30 @@ export class App {
   }
 
   private renderAlphabetOrderGrid(): void {
-    const grid =
-      this.root.querySelector<HTMLElement>('#alphabet-order-grid');
+    const grid = this.root.querySelector<HTMLElement>('#order-grid');
     if (!grid) return;
     grid.innerHTML = this.alphabetOrderCards();
     const target = this.alphabetOrderTarget();
     const nextIndex = this.alphabetOrderNextIndex();
-    const progress =
-      this.root.querySelector<HTMLElement>('#alphabet-order-progress');
+    const progress = this.root.querySelector<HTMLElement>('#order-progress');
     if (progress) {
       progress.textContent = `На месте: ${this.alphabetOrderPlacedCount()} / ${
         target.length
       }`;
     }
-    const next =
-      this.root.querySelector<HTMLElement>('#alphabet-order-next');
+    const next = this.root.querySelector<HTMLElement>('#order-next');
     if (next) {
       next.textContent = nextIndex >= 0 ? target[nextIndex] : 'Готово';
     }
-    const mistakes =
-      this.root.querySelector<HTMLElement>('#alphabet-order-mistakes');
+    const mistakes = this.root.querySelector<HTMLElement>('#order-mistakes');
     if (mistakes) {
-      mistakes.textContent = `Ошибки: ${this.alphabetOrderMistakes} / ${MAX_ALPHABET_ORDER_MISTAKES}`;
+      mistakes.textContent = `Ошибки: ${this.alphabetOrderMistakes} / ${this.orderLevel.maxMistakes}`;
     }
   }
 
   private celebrateAlphabetOrder(indices: number[]): void {
     if (!indices.length) return;
-    const screen = this.root.querySelector<HTMLElement>('.alphabet-screen');
+    const screen = this.root.querySelector<HTMLElement>('.order-screen');
     if (!screen) return;
     const colors = ['#ff5252', '#ffb300', '#ffee58', '#66bb6a', '#42a5f5', '#ab47bc'];
     indices.forEach((index, position) => {
@@ -626,11 +682,12 @@ export class App {
     this.alphabetOrderSelected = null;
     window.clearTimeout(this.alphabetOrderHintTimer);
     this.alphabetOrderHintTimer = 0;
+    this.clearOrderResume();
     this.sfx.blocked();
     this.render();
     window.setTimeout(() => {
       this.root
-        .querySelector<HTMLButtonElement>('[data-alphabet-order-fail] button')
+        .querySelector<HTMLButtonElement>('[data-order-fail] button')
         ?.focus();
     }, 120);
   }
@@ -673,19 +730,21 @@ export class App {
       this.sfx.match();
       this.renderAlphabetOrderGrid();
       this.celebrateAlphabetOrder(newlyPlaced);
+      this.saveOrderResumeState();
       if (after === target.length) this.finishAlphabetOrder();
       return;
     }
 
     this.alphabetOrderMistakes += 1;
-    if (this.alphabetOrderMistakes >= MAX_ALPHABET_ORDER_MISTAKES) {
-      this.alphabetOrderMistakes = MAX_ALPHABET_ORDER_MISTAKES;
+    if (this.alphabetOrderMistakes >= this.orderLevel.maxMistakes) {
+      this.alphabetOrderMistakes = this.orderLevel.maxMistakes;
       this.renderAlphabetOrderGrid();
       this.failAlphabetOrder();
       return;
     }
     this.sfx.click();
     this.renderAlphabetOrderGrid();
+    this.saveOrderResumeState();
   }
 
   private hintAlphabetOrder(): void {
@@ -720,8 +779,16 @@ export class App {
   }
 
   private finishAlphabetOrder(): void {
+    const stars = orderStarsForMistakes(this.alphabetOrderMistakes);
+    const added = recordOrderWin(this.progress, this.orderLevel.id, stars);
+    this.progress.alphabet.points += added;
+    this.progress.order.current = null;
+    this.progress.lastGame = 'order';
+    this.persistProgress();
     this.alphabetOrderDone = true;
+    this.alphabetOrderFailed = false;
     this.alphabetOrderSelected = null;
+    this.orderResult = { stars, added, moves: this.alphabetOrderMoves };
     window.clearTimeout(this.alphabetOrderHintTimer);
     this.alphabetOrderHintTimer = 0;
     this.sfx.win();
@@ -732,17 +799,30 @@ export class App {
     this.render();
   }
 
-  private alphabetOrderResultTemplate(): string {
+  private orderSuccessTemplate(): string {
+    const result = this.orderResult;
+    if (!result) return '';
+    const next = this.orderLevelIndex + 1 < ORDER_LEVEL_COUNT;
     return `
-      <div class="alphabet-modal" data-alphabet-order-result role="dialog" aria-modal="true" aria-label="Алфавит собран">
-        <div class="alphabet-detail alphabet-reward">
-          <div class="alphabet-reward-icon">${icon('check')}</div>
-          <span class="alphabet-kicker">готово</span>
-          <h2>Алфавит собран!</h2>
-          <p>Все буквы на своих местах. Ходов: ${this.alphabetOrderMoves}.</p>
-          <div class="alphabet-detail-actions">
-            <button type="button" class="primary-btn" data-action="alphabet-order-again">Ещё раз</button>
-            <button type="button" class="mini-btn" data-action="alphabet-order-home">В азбуку</button>
+      <div class="overlay" data-order-success role="dialog" aria-modal="true" aria-label="Уровень пройден">
+        <div class="win-card">
+          <div class="win-badge">${icon('sparkle')}</div>
+          <div class="win-stars">${this.starsMarkup(result.stars)}</div>
+          <h2>Молодец!</h2>
+          <p>«${this.orderLevel.title}» собран. Ходов: ${result.moves}.</p>
+          ${
+            result.added > 0
+              ? `<p class="win-reward">${icon('star')} Звёздочки +${result.added}</p>`
+              : ''
+          }
+          <div class="win-actions">
+            <button type="button" class="round-btn" data-action="order-again" aria-label="Ещё раз" title="Ещё раз">${icon('replay')}</button>
+            ${
+              next
+                ? `<button type="button" class="round-btn primary" data-action="order-next" aria-label="Следующий уровень" title="Дальше">${icon('next')}</button>`
+                : ''
+            }
+            <button type="button" class="round-btn" data-action="order-levels" aria-label="К уровням" title="К уровням">${icon('grid')}</button>
           </div>
         </div>
       </div>
@@ -755,19 +835,81 @@ export class App {
       () => `<span class="fail-heart">${icon('heart')}</span>`,
     ).join('');
     return `
-      <div class="overlay" data-alphabet-order-fail role="dialog" aria-modal="true" aria-label="Попробуем ещё раз">
+      <div class="overlay" data-order-fail role="dialog" aria-modal="true" aria-label="Попробуем ещё раз">
         <div class="win-card fail-card">
           <div class="fail-hearts" aria-hidden="true">${broken}</div>
           <h2>Почти!</h2>
           <p>Пять неудачных перестановок. Не беда — попробуем ещё раз?</p>
-          <p class="fail-note">Алфавит можно начать заново.</p>
+          <p class="fail-note">Уровень можно начать заново.</p>
           <div class="win-actions">
-            <button type="button" class="round-btn primary" data-action="alphabet-order-again" aria-label="Ещё раз" title="Ещё раз">${icon('replay')}</button>
-            <button type="button" class="round-btn" data-action="alphabet-order-home" aria-label="В азбуку" title="В азбуку">${icon('home')}</button>
+            <button type="button" class="round-btn primary" data-action="order-again" aria-label="Ещё раз" title="Ещё раз">${icon('replay')}</button>
+            <button type="button" class="round-btn" data-action="order-levels" aria-label="К уровням" title="К уровням">${icon('grid')}</button>
           </div>
         </div>
       </div>
     `;
+  }
+
+  private startOrderLevel(index: number, resume = true): void {
+    if (!this.initOrderLevel(index, resume)) return;
+    this.clearRun();
+    this.screen = 'order-game';
+    window.scrollTo(0, 0);
+    this.render();
+  }
+
+  private restartOrderLevel(): void {
+    this.initOrderLevel(this.orderLevelIndex, false);
+    this.screen = 'order-game';
+    this.render();
+  }
+
+  private setLastGame(game: Progress['lastGame']): void {
+    this.progress.lastGame = game;
+    this.persistProgress();
+  }
+
+  private continueLastGame(): void {
+    if (this.progress.lastGame === 'order') {
+      const current = this.progress.order.current;
+      const index = current
+        ? ORDER_LEVELS.findIndex((level) => level.id === current.levelId)
+        : -1;
+      if (index >= 0) {
+        this.startOrderLevel(index);
+      } else {
+        this.openOrderLevels();
+      }
+      return;
+    }
+    if (this.progress.lastGame === 'mahjong') {
+      this.openMahjong();
+      return;
+    }
+    if (this.progress.lastGame === 'redball') {
+      if (this.progress.settings.redBallEnabled) {
+        this.openRedBallLevels();
+      } else {
+        this.prepareAlphabet();
+        this.show('alphabet');
+      }
+      return;
+    }
+    this.prepareAlphabet();
+    this.show('alphabet');
+  }
+
+  private openMahjong(): void {
+    this.clearRun();
+    this.setLastGame('mahjong');
+    this.show('mahjong');
+  }
+
+  private openOrderLevels(): void {
+    this.clearRun();
+    this.progress.lastGame = 'order';
+    this.persistProgress();
+    this.show('order');
   }
 
   private setAlphabetMode(mode: AlphabetMode): void {
@@ -778,17 +920,6 @@ export class App {
     this.alphabetMode = mode;
     this.resetAlphabetRound();
     this.closeAlphabetCard();
-    if (mode === 5) {
-      if (
-        this.alphabetOrder.length === 0 ||
-        this.alphabetOrderDone ||
-        this.alphabetOrderFailed
-      ) {
-        this.initAlphabetOrder();
-      }
-      this.render();
-      return;
-    }
     if (mode > 1) this.pickAlphabetTarget();
     this.render();
     if (mode > 1) this.startAlphabetPrompt();
@@ -820,7 +951,7 @@ export class App {
   }
 
   private startAlphabetPrompt(): void {
-    if (!this.alphabetTarget || this.alphabetMode === 1 || this.alphabetMode === 5) return;
+    if (!this.alphabetTarget || this.alphabetMode === 1) return;
     const { letter, word } = this.alphabetTarget;
     if (this.alphabetMode === 2) {
       void this.voice.speakToken(letter, 'letter');
@@ -1055,7 +1186,7 @@ export class App {
   }
 
   private nextAlphabetQuestion(): void {
-    if (this.alphabetMode === 1 || this.alphabetMode === 5) return;
+    if (this.alphabetMode === 1) return;
     this.closeAlphabetReward();
     this.resetAlphabetRound();
     this.pickAlphabetTarget();
@@ -1114,6 +1245,20 @@ export class App {
 
     const action = target.dataset.action;
     switch (action) {
+      case 'continue':
+        this.continueLastGame();
+        break;
+      case 'mahjong':
+        this.openMahjong();
+        break;
+      case 'order':
+        this.openOrderLevels();
+        break;
+      case 'order-level': {
+        const index = Number(target.dataset.index);
+        if (Number.isInteger(index)) this.startOrderLevel(index);
+        break;
+      }
       case 'play':
         this.clearRun();
         this.mode = 'letters';
@@ -1121,6 +1266,7 @@ export class App {
         break;
       case 'levels':
         this.clearRun();
+        this.setLastGame('mahjong');
         this.show('levels');
         break;
       case 'rules':
@@ -1134,6 +1280,7 @@ export class App {
           return;
         }
         this.clearRun();
+        this.setLastGame('mahjong');
         this.show('run');
         break;
       case 'start-run': {
@@ -1156,12 +1303,13 @@ export class App {
         break;
       case 'alphabet':
         this.clearRun();
+        this.setLastGame('alphabet');
         this.prepareAlphabet();
         this.show('alphabet');
         break;
       case 'alphabet-mode': {
         const mode = Number(target.dataset.mode);
-        if (mode === 1 || mode === 2 || mode === 3 || mode === 4 || mode === 5) {
+        if (mode === 1 || mode === 2 || mode === 3 || mode === 4) {
           this.setAlphabetMode(mode);
         }
         break;
@@ -1188,26 +1336,31 @@ export class App {
         this.closeAlphabetReward();
         this.nextAlphabetQuestion();
         break;
-      case 'alphabet-order-letter': {
+      case 'order-letter': {
         const index = Number(target.dataset.index);
         if (Number.isInteger(index)) this.pickAlphabetOrderCard(index);
         break;
       }
-      case 'alphabet-order-hint':
+      case 'order-hint':
         this.hintAlphabetOrder();
         break;
-      case 'alphabet-order-again':
-        this.initAlphabetOrder();
-        this.render();
+      case 'order-again':
+        this.restartOrderLevel();
         break;
-      case 'alphabet-order-home':
-        this.setAlphabetMode(1);
+      case 'order-next': {
+        const next = this.orderLevelIndex + 1;
+        if (next < ORDER_LEVEL_COUNT) this.startOrderLevel(next);
+        break;
+      }
+      case 'order-levels':
+        this.openOrderLevels();
         break;
       case 'profiles':
         this.clearRun();
         this.show('profiles');
         break;
       case 'redball':
+        this.setLastGame('redball');
         this.openRedBallLevels();
         break;
       case 'redball-level': {
@@ -1638,6 +1791,15 @@ export class App {
       case 'alphabet':
         if (this.alphabetPictures.size === 0) this.prepareAlphabet();
         this.root.innerHTML = this.alphabetTemplate();
+        break;
+      case 'mahjong':
+        this.root.innerHTML = this.mahjongTemplate();
+        break;
+      case 'order':
+        this.root.innerHTML = this.orderLevelsTemplate();
+        break;
+      case 'order-game':
+        this.renderOrderGame();
         break;
       case 'profiles':
         this.root.innerHTML = this.profilesTemplate();
@@ -3467,70 +3629,131 @@ export class App {
   }
 
   private homeTemplate(): string {
+    const points = this.progress.alphabet.points;
+    const totalLevels = (['letters', 'syllables', 'reading'] as Mode[]).reduce(
+      (count, mode) => count + levelsFor(mode).length,
+      0,
+    );
+    const mahjongDone = Object.keys(this.progress.completed).length;
+    const mahjongStars = (['letters', 'syllables', 'reading'] as Mode[]).reduce(
+      (sum, mode) => sum + totalStars(levelsFor(mode), this.progress),
+      0,
+    );
+    const learnedLetters = Object.values(this.progress.alphabet.stats).filter(
+      (stats) => stats.correct > 0,
+    ).length;
+    const orderStars = ORDER_LEVELS.reduce(
+      (sum, level) => sum + (this.progress.order.bestStars[level.id] ?? 0),
+      0,
+    );
+    const orderDone = Object.keys(this.progress.order.bestStars).length;
     const redBallDone = RED_BALL_LEVELS.filter(
       (level) => (this.progress.redball[level.id] ?? 0) > 0,
     ).length;
-    const decor = DECOR_TILES.map(
-      (tile) =>
-        `<span class="deco-tile" aria-hidden="true" style="--accent:${letterAccent(
-          tile.letter,
-        )};${tile.style}">${tile.letter}</span>`,
-    ).join('');
+
+    const lastGame = this.progress.lastGame;
+    const lastOrder = this.progress.order.current;
+    const lastOrderLevel = lastOrder
+      ? ORDER_LEVELS.find((level) => level.id === lastOrder.levelId)
+      : null;
+    let continueTitle = 'Азбука';
+    let continueText = `${learnedLetters} из 33 букв`;
+    if (lastGame === 'mahjong') {
+      continueTitle = 'Маджонг';
+      continueText = `${mahjongDone} из ${totalLevels} уровней`;
+    } else if (lastGame === 'order') {
+      continueTitle = 'Порядок';
+      continueText = lastOrderLevel
+        ? `${lastOrderLevel.title} · можно продолжить`
+        : `${orderDone} из ${ORDER_LEVEL_COUNT} уровней`;
+    } else if (lastGame === 'redball') {
+      continueTitle = 'Красный шарик';
+      continueText = `${redBallDone} из ${RED_BALL_LEVEL_COUNT} уровней`;
+    }
 
     return `
-      <section class="screen home-screen">
-        <div class="home-decor" aria-hidden="true">${decor}</div>
-        <button type="button" class="icon-btn home-fullscreen" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
-        <button type="button" class="home-profile" data-action="profiles" aria-label="Профиль: ${this.escapeHtml(this.activeChild.name)}">
-          <span aria-hidden="true">${this.activeChild.avatar}</span>
-          <span>${this.escapeHtml(this.activeChild.name)}</span>
-        </button>
-        <div class="home-content">
-          <div class="brand">
-            <div class="brand-stack" aria-hidden="true">
-              <span class="brand-tile bt1">Б</span>
-              <span class="brand-tile bt2">А</span>
-              <span class="brand-tile bt3">В</span>
-            </div>
-            <h1>Буквы</h1>
-            <p class="brand-sub">маджонг-азбука</p>
-          </div>
-          <button type="button" class="play-button" data-action="play" aria-label="Играть">
-            <span class="play-circle">${icon('play')}</span>
-            <span class="play-label">Играть</span>
+      <section class="screen home-screen home-hub">
+        <header class="hub-topbar">
+          <button type="button" class="home-profile" data-action="profiles" aria-label="Профиль: ${this.escapeHtml(
+            this.activeChild.name,
+          )}">
+            <span aria-hidden="true">${this.activeChild.avatar}</span>
+            <span>${this.escapeHtml(this.activeChild.name)}</span>
           </button>
+          <div class="hub-brand">
+            <h1>Буквы</h1>
+            <span>игры с буквами</span>
+          </div>
+          <div class="hub-actions">
+            <span class="star-pill" aria-label="Звёздочки: ${points}">${icon(
+              'star',
+            )}<span>${points}</span></span>
+            <button type="button" class="icon-btn" data-action="settings" aria-label="Родителям" title="Родителям">${icon(
+              'gear',
+            )}</button>
+            <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon(
+              'expand',
+            )}</button>
+          </div>
+        </header>
+
+        <main class="hub-main">
+          <button type="button" class="continue-card" data-action="continue">
+            <span class="continue-icon" aria-hidden="true">${icon('play')}</span>
+            <span class="continue-copy">
+              <small>Продолжить</small>
+              <strong>${continueTitle}</strong>
+              <span>${continueText}</span>
+            </span>
+            <span class="continue-arrow" aria-hidden="true">${icon('next')}</span>
+          </button>
+
+          <h2 class="hub-section-title">Учимся</h2>
+          <div class="hub-game-grid">
+            <button type="button" class="home-game-card" data-action="alphabet">
+              <span class="home-game-art home-game-art-alpha" aria-hidden="true"><i>А</i><i>Б</i></span>
+              <span class="home-game-copy">
+                <strong>Азбука</strong>
+                <small>33 буквы · ${learnedLetters} изучено</small>
+              </span>
+            </button>
+            <button type="button" class="home-game-card" data-action="mahjong">
+              <span class="home-game-art home-game-art-mahjong" aria-hidden="true"><i>Б</i><i>А</i><i>М</i></span>
+              <span class="home-game-copy">
+                <strong>Маджонг</strong>
+                <small>${mahjongDone} из ${totalLevels} · ${mahjongStars} звёзд</small>
+              </span>
+            </button>
+            <button type="button" class="home-game-card" data-action="order">
+              <span class="home-game-art home-game-art-order" aria-hidden="true"><i>1</i><i>2</i><i>3</i></span>
+              <span class="home-game-copy">
+                <strong>Порядок</strong>
+                <small>${orderDone} из ${ORDER_LEVEL_COUNT} · ${orderStars} звёзд</small>
+              </span>
+            </button>
+          </div>
+
           ${
             this.progress.settings.redBallEnabled
-              ? `<button type="button" class="reward-card" data-action="redball" aria-label="Красный шарик, ${RED_BALL_LEVEL_COUNT} уровней, вход ${RED_BALL_COST} звёздочек">
+              ? `<h2 class="hub-section-title">Награда</h2>
+                 <button type="button" class="reward-card" data-action="redball" aria-label="Красный шарик, ${RED_BALL_LEVEL_COUNT} уровней, вход ${RED_BALL_COST} звёздочек">
                    <span class="reward-ball" aria-hidden="true"></span>
                    <span class="reward-copy">
                      <strong>Красный шарик</strong>
-                     <small>игра-награда · ${RED_BALL_LEVEL_COUNT} уровней</small>
+                     <small>игра-награда · ${redBallDone}/${RED_BALL_LEVEL_COUNT}</small>
                    </span>
                    <span class="reward-price">${
                      this.progress.settings.debugMode ? 0 : RED_BALL_COST
                    } ${icon('star')}<em>${
                      this.progress.settings.debugMode
                        ? 'отладка'
-                       : `${redBallDone}/${RED_BALL_LEVEL_COUNT}`
+                       : `вход · у тебя ${points}`
                    }</em></span>
                  </button>`
               : ''
           }
-          <div class="home-actions">
-            <button type="button" class="pill-btn" data-action="levels">
-              <span class="pill-icon">${icon('grid')}</span>Уровни
-            </button>
-            <button type="button" class="pill-btn" data-action="alphabet">
-              <span class="pill-icon">${icon('chat')}</span>Азбука
-            </button>
-            ${
-              this.isRunUnlocked()
-                ? `<button type="button" class="pill-btn" data-action="run">
-                     <span class="pill-icon">${icon('flag')}</span>Забег
-                   </button>`
-                : ''
-            }
+
+          <div class="hub-footer">
             <button type="button" class="pill-btn" data-action="rules">
               <span class="pill-icon">${icon('book')}</span>Правила
             </button>
@@ -3538,7 +3761,7 @@ export class App {
               <span class="pill-icon">${icon('gear')}</span>Родителям
             </button>
           </div>
-        </div>
+        </main>
         <p class="home-note">${icon('sparkle')} Для детей 5–7 лет · играет без интернета</p>
       </section>
     `;
@@ -3620,7 +3843,7 @@ export class App {
     return `
       <section class="screen levels-screen">
         <header class="topbar">
-          <button type="button" class="icon-btn" data-action="home" aria-label="Назад">${icon('back')}</button>
+          <button type="button" class="icon-btn" data-action="mahjong" aria-label="К маджонгу">${icon('back')}</button>
           <div class="topbar-title">
             <h2>${info.title}</h2>
             <span>${completed} из ${levels.length} собрано</span>
@@ -3673,15 +3896,154 @@ export class App {
     `;
   }
 
+  private mahjongTemplate(): string {
+    const total = (['letters', 'syllables', 'reading'] as Mode[]).reduce(
+      (count, mode) => count + levelsFor(mode).length,
+      0,
+    );
+    const done = Object.keys(this.progress.completed).length;
+    const stars = (['letters', 'syllables', 'reading'] as Mode[]).reduce(
+      (sum, mode) => sum + totalStars(levelsFor(mode), this.progress),
+      0,
+    );
+    const runUnlocked = this.isRunUnlocked();
+
+    return `
+      <section class="screen hub-screen mahjong-hub-screen">
+        <header class="topbar">
+          <button type="button" class="icon-btn" data-action="home" aria-label="Домой">${icon('back')}</button>
+          <div class="topbar-title">
+            <h2>Маджонг</h2>
+            <span>${done} из ${total} уровней · ${stars} звёзд</span>
+          </div>
+          <div class="alphabet-top-actions">
+            <span class="star-pill" aria-label="Звёздочки">${icon('star')} ${this.progress.alphabet.points}</span>
+            <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран">${icon('expand')}</button>
+          </div>
+        </header>
+        <p class="hub-lead">Собирай пары букв, слогов и слов. Уровни открываются по очереди, а «Забег» — это несколько полей подряд.</p>
+        <div class="hub-game-grid">
+          <button type="button" class="hub-game-card" data-action="levels">
+            <span class="hub-game-art">${icon('grid')}</span>
+            <span class="hub-game-copy">
+              <strong>Уровни</strong>
+              <small>${done} из ${total} пройдено · ${stars} звёзд</small>
+            </span>
+          </button>
+          <button type="button" class="hub-game-card ${runUnlocked ? '' : 'is-locked'}" data-action="run">
+            <span class="hub-game-art">${icon('flag')}</span>
+            <span class="hub-game-copy">
+              <strong>Забег</strong>
+              <small>${runUnlocked ? '3 сложности · 3–5 полей' : 'Откроется после 10 уровней'}</small>
+            </span>
+          </button>
+        </div>
+        <p class="screen-note">Правила маджонга — в разделе «Правила» на главной.</p>
+      </section>
+    `;
+  }
+
+  private orderLevelsTemplate(): string {
+    const totalStars = ORDER_LEVELS.reduce(
+      (sum, level) => sum + (this.progress.order.bestStars[level.id] ?? 0),
+      0,
+    );
+    const currentId = this.progress.order.current?.levelId;
+    const cards = ORDER_LEVELS.map((level, index) => {
+      const stars = this.progress.order.bestStars[level.id] ?? 0;
+      const current = currentId === level.id;
+      return `
+        <button type="button" class="order-level-card ${
+          stars > 0 ? 'is-done' : ''
+        } ${current ? 'is-current' : ''}" data-action="order-level" data-index="${index}" aria-label="Уровень ${index + 1}: ${level.title}${current ? ', продолжить' : ''}">
+          <span class="order-level-number">${index + 1}</span>
+          <span class="order-level-copy">
+            <strong>${level.title}</strong>
+            <small>${level.description}</small>
+          </span>
+          <span class="order-level-stars">${this.starsMarkup(stars)}</span>
+          ${current ? '<span class="order-level-current">продолжить</span>' : ''}
+        </button>
+      `;
+    }).join('');
+
+    return `
+      <section class="screen hub-screen order-levels-screen">
+        <header class="topbar">
+          <button type="button" class="icon-btn" data-action="home" aria-label="Домой">${icon('back')}</button>
+          <div class="topbar-title">
+            <h2>Порядок</h2>
+            <span>${totalStars} из ${ORDER_LEVEL_COUNT * 3} звёзд</span>
+          </div>
+          <div class="alphabet-top-actions">
+            <span class="star-pill" aria-label="Звёздочки">${icon('star')} ${this.progress.alphabet.points}</span>
+            <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран">${icon('expand')}</button>
+          </div>
+        </header>
+        <p class="hub-lead">Собери буквы по алфавиту. Нажми две буквы, чтобы поменять их местами. Правильные буквы золотеют и защёлкиваются.</p>
+        <div class="order-levels-grid">${cards}</div>
+        <p class="screen-note">Все уровни открыты. Ошибок на попытку — не больше пяти.</p>
+      </section>
+    `;
+  }
+
+  private orderTemplate(): string {
+    const level = this.orderLevel;
+    const target = this.alphabetOrderTarget();
+    const nextIndex = this.alphabetOrderNextIndex();
+    const nextLetter = nextIndex >= 0 ? target[nextIndex] : 'Готово';
+    const hint = level.guide
+      ? `<span class="alphabet-order-next">Следующая: <b id="order-next">${nextLetter}</b></span>`
+      : '';
+    return `
+      <section class="screen order-screen">
+        <header class="topbar">
+          <button type="button" class="icon-btn" data-action="order-levels" aria-label="К уровням">${icon('back')}</button>
+          <div class="topbar-title">
+            <h2>Порядок</h2>
+            <span>${level.title} · уровень ${this.orderLevelIndex + 1} из ${ORDER_LEVEL_COUNT}</span>
+          </div>
+          <div class="alphabet-top-actions">
+            <span class="star-pill" aria-label="Звёздочки">${icon('star')} ${this.progress.alphabet.points}</span>
+            <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран">${icon('expand')}</button>
+          </div>
+        </header>
+        <div class="alphabet-question alphabet-order-question">
+          <span class="alphabet-q-kicker">${level.description}</span>
+          ${hint}
+          <span class="alphabet-order-progress" id="order-progress">На месте: ${this.alphabetOrderPlacedCount()} / ${target.length}</span>
+          <span class="alphabet-order-mistakes" id="order-mistakes">Ошибки: ${this.alphabetOrderMistakes} / ${level.maxMistakes}</span>
+          <button type="button" class="mini-btn" data-action="order-hint">Подсказка</button>
+        </div>
+        <div class="alphabet-grid order-grid ${
+          level.windowed ? 'order-grid-window' : ''
+        }" id="order-grid">${this.alphabetOrderCards()}</div>
+        <p class="alphabet-note">Нажми две буквы, чтобы поменять их местами. Буквы на своих местах защёлкиваются.</p>
+        ${
+          this.alphabetOrderDone
+            ? this.orderSuccessTemplate()
+            : this.alphabetOrderFailed
+              ? this.alphabetOrderFailTemplate()
+              : ''
+        }
+      </section>
+    `;
+  }
+
+  private renderOrderGame(): void {
+    if (!this.orderTarget.length) {
+      this.initOrderLevel(this.orderLevelIndex, true);
+    }
+    this.root.innerHTML = this.orderTemplate();
+    this.syncFullscreenButtons();
+  }
+
   private alphabetTemplate(): string {
     if (this.alphabetPictures.size === 0) this.prepareAlphabet();
     let mode = this.alphabetMode;
     if (mode === 4 && !ALPHABET_FIND_PICTURE_ENABLED) {
       mode = 1;
       this.alphabetMode = 1;
-    }
-    if (mode === 5 && this.alphabetOrder.length === 0) {
-      this.initAlphabetOrder();
     }
     const allLabels: Array<{
       id: AlphabetMode;
@@ -3692,7 +4054,6 @@ export class App {
       { id: 2, title: 'Найди букву', icon: 'search' },
       { id: 3, title: 'Буква по картинке', icon: 'chat' },
       { id: 4, title: 'Найди картинку', icon: 'image' },
-      { id: 5, title: 'Порядок', icon: 'sort' },
     ];
     const labels = allLabels.filter(
       (item) => ALPHABET_FIND_PICTURE_ENABLED || item.id !== 4,
@@ -3733,20 +4094,8 @@ export class App {
             .join('')}</div>`
         : '';
 
-    const orderTarget = this.alphabetOrderTarget();
-    const orderNextIndex = this.alphabetOrderNextIndex();
-    const orderNextLetter =
-      orderNextIndex >= 0 ? orderTarget[orderNextIndex] : 'Готово';
     const question =
-      mode === 5
-        ? `<div class="alphabet-question alphabet-order-question">
-             <span class="alphabet-q-kicker">Поставь по порядку</span>
-             <span class="alphabet-order-next">Следующая: <b id="alphabet-order-next">${orderNextLetter}</b></span>
-             <span class="alphabet-order-progress" id="alphabet-order-progress">На месте: ${this.alphabetOrderPlacedCount()} / ${orderTarget.length}</span>
-             <span class="alphabet-order-mistakes" id="alphabet-order-mistakes">Ошибки: ${this.alphabetOrderMistakes} / ${MAX_ALPHABET_ORDER_MISTAKES}</span>
-             <button type="button" class="mini-btn" data-action="alphabet-order-hint">Подсказка</button>
-           </div>`
-        : mode === 1
+      mode === 1
           ? `<div class="alphabet-question is-simple"><span>Нажми на букву — услышишь слово</span></div>`
           : `<div class="alphabet-question">
                <span class="alphabet-q-kicker">${
@@ -3788,32 +4137,14 @@ export class App {
           <span class="alphabet-bonus-progress">Бонус: <b id="alphabet-bonus-progress">${this.progress.alphabet.bonusProgress} / 10</b></span>
         </div>
         ${question}
-        ${
-          mode === 4
-            ? pictureOptions
-            : mode === 5
-              ? `<div class="alphabet-grid alphabet-order-grid" id="alphabet-order-grid">${this.alphabetOrderCards()}</div>`
-              : `<div class="alphabet-grid">${cards}</div>`
-        }
+        ${mode === 4 ? pictureOptions : `<div class="alphabet-grid">${cards}</div>`}
         <p class="alphabet-note">${
-          mode === 5
-            ? 'Нажми две буквы, чтобы поменять их местами. Буквы на своих местах защёлкиваются.'
-            : mode === 1
-              ? 'Картинки меняются при каждом входе. Нажми на букву — услышишь букву и слово.'
-              : this.progress.settings.alphabetHints
-                ? 'Если не получается — через 3 секунды придёт подсказка.'
-                : 'Подсказки выключены в «Родителям».'
+          mode === 1
+            ? 'Картинки меняются при каждом входе. Нажми на букву — услышишь букву и слово.'
+            : this.progress.settings.alphabetHints
+              ? 'Если не получается — через 3 секунды придёт подсказка.'
+              : 'Подсказки выключены в «Родителям».'
         }</p>
-        ${
-          mode === 5 && this.alphabetOrderDone
-            ? this.alphabetOrderResultTemplate()
-            : ''
-        }
-        ${
-          mode === 5 && this.alphabetOrderFailed
-            ? this.alphabetOrderFailTemplate()
-            : ''
-        }
       </section>
     `;
   }
@@ -3842,7 +4173,7 @@ export class App {
     return `
       <section class="screen run-screen">
         <header class="topbar">
-          <button type="button" class="icon-btn" data-action="home" aria-label="Назад">${icon('back')}</button>
+          <button type="button" class="icon-btn" data-action="mahjong" aria-label="К маджонгу">${icon('back')}</button>
           <div class="topbar-title">
             <h2>Забег</h2>
             <span>выбери сложность</span>
@@ -3871,8 +4202,9 @@ export class App {
         <div class="rules-card rules-intro">
           <span class="rules-badge">${icon('sparkle')}</span>
           <div>
-            <h3>Цель игры</h3>
-            <p>Убери все кубики с поля. Кубики убираются только парами: одинаковая буква, слог или слово. Найди пару, нажми на кубики — и она исчезнет.</p>
+            <h3>Игры на главной</h3>
+            <p><strong>Азбука</strong> — 33 буквы, картинки и слова. <strong>Маджонг</strong> — уровни и «Забег» с кубиками. <strong>Порядок</strong> — собери буквы по алфавиту. <strong>Красный шарик</strong> — игра-награда за звёзды.</p>
+            <p>Карточка «Продолжить» возвращает в последнюю игру, а «Порядок» помнит недостроенное поле.</p>
           </div>
         </div>
 
@@ -3924,6 +4256,13 @@ export class App {
           </article>
 
           <article class="rules-card">
+            <h3>${icon('sort')} Порядок</h3>
+            <p>Нажми две буквы — они поменяются местами. Буква, вставшая на своё место, золотеет и защёлкивается.</p>
+            <p>Четыре уровня: с цифрами и картинками, без цифр, только буквы, короткое поле из 11 букв. Ошибок за попытку — не больше пяти.</p>
+            <p>Звёзды: без ошибок — 3, одна-две ошибки — 2, больше — 1. Уровень помнит недостроенное поле, пока ты не вернёшься.</p>
+          </article>
+
+          <article class="rules-card">
             <h3>${icon('flag')} Забег</h3>
             <p>Забег — это 3–5 полей подряд. Сердца и подсказки общие на весь забег.</p>
             <p>Перед стартом выбери сложность: «Спокойный», «Обычный» или «Сложный». Чем сложнее, тем выше множитель очков.</p>
@@ -3932,7 +4271,7 @@ export class App {
           </article>
 
           <article class="rules-card">
-            <h3>${icon('chat')} Три раздела</h3>
+            <h3>${icon('chat')} Три раздела маджонга</h3>
             <ul>
               <li><strong>Буквы</strong> — 50 уровней: от одной площадки до трёх этажей. В конце появляются слоги.</li>
               <li><strong>Слоги</strong> — 50 уровней: гласные, согласные, вперемешку и слова из трёх букв.</li>
@@ -4102,7 +4441,7 @@ export class App {
           <label class="setting-row">
             <span class="setting-copy">
               <strong>Номера букв в «Порядке»</strong>
-              <small>Показывать 1, 2, 3… на карточках. Выключите, чтобы собирать алфавит было сложнее.</small>
+              <small>Показывать 1, 2, 3… на первом уровне. На остальных уровнях цифр нет.</small>
             </span>
             <span class="switch-wrap">
               <input type="checkbox" data-setting="alphabetOrderNumbers" ${this.progress.settings.alphabetOrderNumbers ? 'checked' : ''}>

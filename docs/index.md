@@ -1,6 +1,6 @@
 # Буквы — docs map
 
-**Updated:** 2026-12-02
+**Updated:** 2026-12-06
 
 | Page | Role |
 |------|------|
@@ -14,6 +14,7 @@
 | [[voice-lines.csv]] | batch file for TTS |
 | [[run-mode]] | «Забег»: сложности, поля, домик, бонусы |
 | [[redball]] | «Красный шарик»: игра-награда за очки азбуки |
+| [[order]] | «Порядок»: 4 уровня, звёзды, сохранение партии |
 | [[alphabet]] | интерактивная азбука: режимы, профили, бонусы |
 | [[alphabet-content]] | 33 буквы × 3–5 слов и картинок |
 | [[game-design-audit]] | game/plan audit through design skills |

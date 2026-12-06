@@ -19,6 +19,11 @@ export const DEFAULT_PROGRESS: Progress = {
     stats: {},
   },
   redball: {},
+  order: {
+    bestStars: {},
+    current: null,
+  },
+  lastGame: 'alphabet',
   settings: {
     sound: true,
     voice: true,
@@ -51,6 +56,11 @@ function cloneDefault(): Progress {
       stats: {},
     },
     redball: {},
+    order: {
+      bestStars: {},
+      current: null,
+    },
+    lastGame: 'alphabet',
     settings: { ...DEFAULT_PROGRESS.settings },
   };
 }
@@ -81,6 +91,51 @@ function loadAlphabet(value: unknown): Progress['alphabet'] {
     bonusesEarned: clampInt(raw.bonusesEarned, 0, 999999),
     stats,
   };
+}
+
+function loadOrder(value: unknown): Progress['order'] {
+  const result: Progress['order'] = { bestStars: {}, current: null };
+  if (!value || typeof value !== 'object') return result;
+  const raw = value as Partial<Progress['order']>;
+  for (const [id, stars] of Object.entries(raw.bestStars ?? {})) {
+    if (typeof stars === 'number' && stars >= 1 && stars <= 3) {
+      result.bestStars[id] = Math.round(stars);
+    }
+  }
+  const current = raw.current;
+  const validLetters = (items: unknown): items is string[] =>
+    Array.isArray(items) &&
+    (items.length === 11 || items.length === 33) &&
+    items.every((letter) => typeof letter === 'string') &&
+    new Set(items).size === items.length;
+  if (
+    current &&
+    typeof current === 'object' &&
+    typeof current.levelId === 'string' &&
+    validLetters(current.target) &&
+    validLetters(current.order) &&
+    current.target.length === current.order.length &&
+    typeof current.anchorIndex === 'number' &&
+    current.anchorIndex >= 0 &&
+    current.anchorIndex < current.target.length &&
+    current.order.every((letter) => current.target!.includes(letter))
+  ) {
+    result.current = {
+      levelId: current.levelId.slice(0, 30),
+      target: current.target.slice(),
+      anchorIndex: current.anchorIndex,
+      order: current.order.slice(),
+      mistakes: clampInt(current.mistakes, 0, 5),
+      moves: clampInt(current.moves, 0, 9999),
+    };
+  }
+  return result;
+}
+
+function loadLastGame(value: unknown): Progress['lastGame'] {
+  return value === 'mahjong' || value === 'order' || value === 'redball'
+    ? value
+    : 'alphabet';
 }
 
 function loadRedBall(value: unknown): Record<string, number> {
@@ -135,6 +190,8 @@ export function normalizeProgress(value: unknown): Progress {
     },
     alphabet: loadAlphabet(parsed.alphabet),
     redball: loadRedBall(parsed.redball),
+    order: loadOrder(parsed.order),
+    lastGame: loadLastGame(parsed.lastGame),
     settings: {
       sound: parsed.settings?.sound !== false,
       voice: parsed.settings?.voice !== false,
@@ -184,6 +241,25 @@ export function recordWin(
   const previous = progress.completed[levelId] ?? 0;
   progress.completed[levelId] = Math.max(previous, Math.max(1, Math.min(3, stars)));
   return progress;
+}
+
+export function recordOrderWin(
+  progress: Progress,
+  levelId: string,
+  stars: number,
+): number {
+  const previous = progress.order.bestStars[levelId] ?? 0;
+  const best = Math.max(previous, Math.max(1, Math.min(3, stars)));
+  progress.order.bestStars[levelId] = best;
+  return best - previous;
+}
+
+export function saveOrderResume(
+  progress: Progress,
+  resume: Progress['order']['current'],
+): void {
+  progress.order.current = resume;
+  progress.lastGame = 'order';
 }
 
 export function recordRedBallWin(
