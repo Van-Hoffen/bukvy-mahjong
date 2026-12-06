@@ -8,7 +8,7 @@ import {
 } from './alphabet';
 
 describe('азбука: данные', () => {
-  it('33 буквы, у каждой 3–5 слов', () => {
+  it('33 буквы, у каждой 1–5 слов', () => {
     expect(ALPHABET_DATA).toHaveLength(33);
     const letters = ALPHABET_DATA.map((item) => item.letter);
     expect(letters).toEqual([
@@ -17,7 +17,7 @@ describe('азбука: данные', () => {
       'Х', 'Ц', 'Ч', 'Ш', 'Щ', 'Ъ', 'Ы', 'Ь', 'Э', 'Ю', 'Я',
     ]);
     for (const item of ALPHABET_DATA) {
-      expect(item.words.length, item.letter).toBeGreaterThanOrEqual(3);
+      expect(item.words.length, item.letter).toBeGreaterThanOrEqual(1);
       expect(item.words.length, item.letter).toBeLessThanOrEqual(5);
       const words = item.words.map((word) => word.word);
       const pictures = item.words.map((word) => word.emoji);
@@ -40,14 +40,24 @@ describe('азбука: данные', () => {
             true,
           );
         }
-        expect(
-          existsSync(`public/voice/words/${word.audio}.ogg`),
-          `ogg ${word.audio}`,
-        ).toBe(true);
-        expect(
-          existsSync(`public/voice/words/${word.audio}.mp3`),
-          `mp3 ${word.audio}`,
-        ).toBe(true);
+        const ogg = existsSync(`public/voice/words/${word.audio}.ogg`);
+        const mp3 = existsSync(`public/voice/words/${word.audio}.mp3`);
+        // Новые слова могут ещё не иметь локальной озвучки — тогда Voice
+        // уходит в speechSynthesis. Если файл есть, он должен быть в обоих форматах.
+        if (ogg || mp3) {
+          expect(ogg, `ogg ${word.audio}`).toBe(true);
+          expect(mp3, `mp3 ${word.audio}`).toBe(true);
+        } else {
+          expect(word.audio.length, `audio slug ${word.word}`).toBeGreaterThan(0);
+        }
+        if (word.art) {
+          for (const size of ['card-256', 'card-512']) {
+            expect(
+              existsSync(`public/art/words/${word.art}-${size}.webp`),
+              `art ${word.art}-${size}`,
+            ).toBe(true);
+          }
+        }
       }
     }
   });

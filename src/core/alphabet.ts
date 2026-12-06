@@ -5,6 +5,8 @@ export interface AlphabetWord {
   word: string;
   emoji: string;
   audio: string;
+  /** Слаг картинки в public/art/words; если нет — показываем emoji. */
+  art?: string;
 }
 
 export interface AlphabetLetter {

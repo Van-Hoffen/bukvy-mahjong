@@ -4,24 +4,28 @@
       "letter": "А",
       "words": [
         {
-          "word": "АРБУЗ",
-          "emoji": "🍉",
-          "audio": "arbuz"
-        },
-        {
-          "word": "АНАНАС",
-          "emoji": "🍍",
-          "audio": "ananas"
-        },
-        {
           "word": "АПЕЛЬСИН",
           "emoji": "🍊",
-          "audio": "apelsin"
+          "audio": "apelsin",
+          "art": "orange"
         },
         {
           "word": "АВТОБУС",
           "emoji": "🚌",
-          "audio": "avtobus"
+          "audio": "avtobus",
+          "art": "bus"
+        },
+        {
+          "word": "АРБУЗ",
+          "emoji": "🍉",
+          "audio": "arbuz",
+          "art": "watermelon"
+        },
+        {
+          "word": "АНАНАС",
+          "emoji": "🍍",
+          "audio": "ananas",
+          "art": "pineapple"
         }
       ]
     },
@@ -31,22 +35,26 @@
         {
           "word": "БАНАН",
           "emoji": "🍌",
-          "audio": "banan"
-        },
-        {
-          "word": "БАБОЧКА",
-          "emoji": "🦋",
-          "audio": "babochka"
+          "audio": "banan",
+          "art": "banana"
         },
         {
           "word": "БАРАБАН",
           "emoji": "🥁",
-          "audio": "baraban"
+          "audio": "baraban",
+          "art": "drum"
         },
         {
-          "word": "БАРАН",
-          "emoji": "🐏",
-          "audio": "baran"
+          "word": "БЕЛКА",
+          "emoji": "🐿️",
+          "audio": "belka",
+          "art": "squirrel"
+        },
+        {
+          "word": "БАБОЧКА",
+          "emoji": "🦋",
+          "audio": "babochka",
+          "art": "butterfly"
         }
       ]
     },
@@ -56,17 +64,26 @@
         {
           "word": "ВОЛК",
           "emoji": "🐺",
-          "audio": "volk"
+          "audio": "volk",
+          "art": "volk"
+        },
+        {
+          "word": "ВЕРТОЛЁТ",
+          "emoji": "🚁",
+          "audio": "vertolyot",
+          "art": "helicopter"
         },
         {
           "word": "ВИШНЯ",
           "emoji": "🍒",
-          "audio": "vishnya"
+          "audio": "vishnya",
+          "art": "cherry"
         },
         {
           "word": "ВЕДРО",
           "emoji": "🪣",
-          "audio": "vedro"
+          "audio": "vedro",
+          "art": "bucket"
         }
       ]
     },
@@ -74,24 +91,28 @@
       "letter": "Г",
       "words": [
         {
-          "word": "ГУСЬ",
-          "emoji": "🦢",
-          "audio": "gus"
+          "word": "ГРИБ",
+          "emoji": "🍄",
+          "audio": "grib",
+          "art": "mushroom"
+        },
+        {
+          "word": "ГИТАРА",
+          "emoji": "🎸",
+          "audio": "gitara",
+          "art": "guitar"
         },
         {
           "word": "ГРУША",
           "emoji": "🍐",
-          "audio": "grusha"
+          "audio": "grusha",
+          "art": "grusha"
         },
         {
           "word": "ГОРА",
           "emoji": "⛰️",
-          "audio": "gora"
-        },
-        {
-          "word": "ГРИБ",
-          "emoji": "🍄",
-          "audio": "grib"
+          "audio": "gora",
+          "art": "mountain"
         }
       ]
     },
@@ -101,22 +122,32 @@
         {
           "word": "ДОМ",
           "emoji": "🏠",
-          "audio": "dom"
+          "audio": "dom",
+          "art": "house"
+        },
+        {
+          "word": "ДЕЛЬФИН",
+          "emoji": "🐬",
+          "audio": "delfin",
+          "art": "delfin"
+        },
+        {
+          "word": "ДЕРЕВО",
+          "emoji": "🌳",
+          "audio": "derevo",
+          "art": "derevo"
         },
         {
           "word": "ДВЕРЬ",
           "emoji": "🚪",
-          "audio": "dver"
+          "audio": "dver",
+          "art": "dver"
         },
         {
-          "word": "ДЕДА",
-          "emoji": "👴",
-          "audio": "deda"
-        },
-        {
-          "word": "ДАМА",
-          "emoji": "👸",
-          "audio": "dama"
+          "word": "ДРАКОН",
+          "emoji": "🐉",
+          "audio": "drakon",
+          "art": "drakon"
         }
       ]
     },
@@ -126,17 +157,14 @@
         {
           "word": "ЕНОТ",
           "emoji": "🦝",
-          "audio": "enot"
+          "audio": "enot",
+          "art": "enot"
         },
         {
-          "word": "ЕЛЬ",
-          "emoji": "🌲",
-          "audio": "el"
-        },
-        {
-          "word": "ЕДА",
-          "emoji": "🍽️",
-          "audio": "eda"
+          "word": "ЕДИНОРОГ",
+          "emoji": "🦄",
+          "audio": "edinorog",
+          "art": "edinorog"
         }
       ]
     },
@@ -144,19 +172,15 @@
       "letter": "Ё",
       "words": [
         {
-          "word": "ЁЖИК",
+          "word": "ЁЖ",
           "emoji": "🦔",
-          "audio": "yozhik"
+          "audio": "yozh",
+          "art": "yozh"
         },
         {
           "word": "ЁЛКА",
           "emoji": "🎄",
           "audio": "yolka"
-        },
-        {
-          "word": "ЁРШ",
-          "emoji": "🐟",
-          "audio": "ersh"
         }
       ]
     },
@@ -164,19 +188,20 @@
       "letter": "Ж",
       "words": [
         {
+          "word": "ЖУК",
+          "emoji": "🪲",
+          "audio": "zhuk",
+          "art": "zhuk"
+        },
+        {
           "word": "ЖИРАФ",
           "emoji": "🦒",
           "audio": "zhiraf"
         },
         {
-          "word": "ЖАБА",
-          "emoji": "🐸",
-          "audio": "zhaba"
-        },
-        {
-          "word": "ЖУК",
-          "emoji": "🐞",
-          "audio": "zhuk"
+          "word": "ЖЁЛУДЬ",
+          "emoji": "🌰",
+          "audio": "zhyolud"
         }
       ]
     },
@@ -184,24 +209,19 @@
       "letter": "З",
       "words": [
         {
-          "word": "ЗАЯЦ",
-          "emoji": "🐰",
-          "audio": "zayats"
-        },
-        {
           "word": "ЗЕБРА",
           "emoji": "🦓",
           "audio": "zebra"
         },
         {
-          "word": "ЗИМА",
-          "emoji": "⛄",
-          "audio": "zima"
+          "word": "ЗОНТ",
+          "emoji": "☂️",
+          "audio": "zont"
         },
         {
-          "word": "ЗАМОК",
-          "emoji": "🏰",
-          "audio": "zamok"
+          "word": "ЗВЕЗДА",
+          "emoji": "⭐",
+          "audio": "zvezda"
         }
       ]
     },
@@ -209,24 +229,14 @@
       "letter": "И",
       "words": [
         {
-          "word": "ИНДЮК",
-          "emoji": "🦃",
-          "audio": "indyuk"
-        },
-        {
-          "word": "ИМБИРЬ",
-          "emoji": "🫚",
-          "audio": "imbir"
-        },
-        {
-          "word": "ИГРУШКА",
-          "emoji": "🧸",
-          "audio": "igrushka"
-        },
-        {
-          "word": "ИГЛА",
+          "word": "ИГОЛКА",
           "emoji": "🪡",
-          "audio": "igla"
+          "audio": "igolka"
+        },
+        {
+          "word": "ИНДЕЙКА",
+          "emoji": "🦃",
+          "audio": "indeyka"
         }
       ]
     },
@@ -235,18 +245,9 @@
       "words": [
         {
           "word": "ЙОГУРТ",
-          "emoji": "🥛",
-          "audio": "yogurt"
-        },
-        {
-          "word": "ЙОД",
-          "emoji": "🧪",
-          "audio": "yod"
-        },
-        {
-          "word": "ЙОГА",
-          "emoji": "🧘",
-          "audio": "yoga"
+          "emoji": "🥣",
+          "audio": "yogurt",
+          "art": "yogurt"
         }
       ]
     },
@@ -259,6 +260,16 @@
           "audio": "kot"
         },
         {
+          "word": "КОРОНА",
+          "emoji": "👑",
+          "audio": "korona"
+        },
+        {
+          "word": "КЛЮЧ",
+          "emoji": "🔑",
+          "audio": "klyuch"
+        },
+        {
           "word": "КИТ",
           "emoji": "🐳",
           "audio": "kit"
@@ -267,16 +278,6 @@
           "word": "КОЗА",
           "emoji": "🐐",
           "audio": "koza"
-        },
-        {
-          "word": "КОНЬ",
-          "emoji": "🐴",
-          "audio": "kon"
-        },
-        {
-          "word": "КАША",
-          "emoji": "🥣",
-          "audio": "kasha"
         }
       ]
     },
@@ -284,19 +285,25 @@
       "letter": "Л",
       "words": [
         {
+          "word": "ЛЕВ",
+          "emoji": "🦁",
+          "audio": "lev"
+        },
+        {
+          "word": "ЛИМОН",
+          "emoji": "🍋",
+          "audio": "limon"
+        },
+        {
+          "word": "ЛОДКА",
+          "emoji": "⛵",
+          "audio": "lodka"
+        },
+        {
           "word": "ЛИСА",
           "emoji": "🦊",
-          "audio": "lisa"
-        },
-        {
-          "word": "ЛУК",
-          "emoji": "🧅",
-          "audio": "luk"
-        },
-        {
-          "word": "ЛЕС",
-          "emoji": "🌲",
-          "audio": "les"
+          "audio": "lisa",
+          "art": "fox"
         },
         {
           "word": "ЛУНА",
@@ -309,9 +316,9 @@
       "letter": "М",
       "words": [
         {
-          "word": "МЫШЬ",
-          "emoji": "🐭",
-          "audio": "mysh"
+          "word": "МЯЧ",
+          "emoji": "⚽",
+          "audio": "myach"
         },
         {
           "word": "МЕДВЕДЬ",
@@ -319,19 +326,14 @@
           "audio": "medved"
         },
         {
-          "word": "МАСЛО",
-          "emoji": "🧈",
-          "audio": "maslo"
+          "word": "МОРКОВЬ",
+          "emoji": "🥕",
+          "audio": "morkov"
         },
         {
-          "word": "МАСКА",
-          "emoji": "🎭",
-          "audio": "maska"
-        },
-        {
-          "word": "МЯЧ",
-          "emoji": "⚽",
-          "audio": "myach"
+          "word": "МАШИНА",
+          "emoji": "🚗",
+          "audio": "mashina"
         }
       ]
     },
@@ -344,24 +346,19 @@
           "audio": "nos"
         },
         {
-          "word": "НОГА",
-          "emoji": "🦶",
-          "audio": "noga"
+          "word": "НОЖНИЦЫ",
+          "emoji": "✂️",
+          "audio": "nozhnitsy"
         },
         {
-          "word": "НЕБО",
-          "emoji": "☁️",
-          "audio": "nebo"
+          "word": "НОСОК",
+          "emoji": "🧦",
+          "audio": "nosok"
         },
         {
-          "word": "НИТКА",
-          "emoji": "🧵",
-          "audio": "nitka"
-        },
-        {
-          "word": "НОРА",
-          "emoji": "🕳️",
-          "audio": "nora"
+          "word": "НОТА",
+          "emoji": "🎵",
+          "audio": "nota"
         }
       ]
     },
@@ -369,19 +366,24 @@
       "letter": "О",
       "words": [
         {
-          "word": "ОСЛИК",
-          "emoji": "🫏",
-          "audio": "oslik"
-        },
-        {
-          "word": "ОКНО",
-          "emoji": "🪟",
-          "audio": "okno"
-        },
-        {
           "word": "ОБЛАКО",
-          "emoji": "🌥️",
+          "emoji": "☁️",
           "audio": "oblako"
+        },
+        {
+          "word": "ОБЕЗЬЯНА",
+          "emoji": "🐒",
+          "audio": "obezyana"
+        },
+        {
+          "word": "ОЧКИ",
+          "emoji": "👓",
+          "audio": "ochki"
+        },
+        {
+          "word": "ОГУРЕЦ",
+          "emoji": "🥒",
+          "audio": "ogurets"
         }
       ]
     },
@@ -389,19 +391,9 @@
       "letter": "П",
       "words": [
         {
-          "word": "ПЁС",
-          "emoji": "🐕",
-          "audio": "pyos"
-        },
-        {
-          "word": "ПАУК",
-          "emoji": "🕷️",
-          "audio": "pauk"
-        },
-        {
-          "word": "ПИРОГ",
-          "emoji": "🥧",
-          "audio": "pirog"
+          "word": "ПИЦЦА",
+          "emoji": "🍕",
+          "audio": "pitstsa"
         },
         {
           "word": "ПОЕЗД",
@@ -409,9 +401,14 @@
           "audio": "poyezd"
         },
         {
-          "word": "ПАПА",
-          "emoji": "👨",
-          "audio": "papa"
+          "word": "ПИНГВИН",
+          "emoji": "🐧",
+          "audio": "pingvin"
+        },
+        {
+          "word": "ПОМИДОР",
+          "emoji": "🍅",
+          "audio": "pomidor"
         }
       ]
     },
@@ -419,19 +416,19 @@
       "letter": "Р",
       "words": [
         {
-          "word": "РАК",
-          "emoji": "🦞",
-          "audio": "rak"
+          "word": "РАКЕТА",
+          "emoji": "🚀",
+          "audio": "raketa"
+        },
+        {
+          "word": "РОБОТ",
+          "emoji": "🤖",
+          "audio": "robot"
         },
         {
           "word": "РЫБА",
-          "emoji": "🐠",
+          "emoji": "🐟",
           "audio": "ryba"
-        },
-        {
-          "word": "РЕКА",
-          "emoji": "🏞️",
-          "audio": "reka"
         },
         {
           "word": "РОЗА",
@@ -444,6 +441,11 @@
       "letter": "С",
       "words": [
         {
+          "word": "СОЛНЦЕ",
+          "emoji": "☀️",
+          "audio": "solntse"
+        },
+        {
           "word": "СЛОН",
           "emoji": "🐘",
           "audio": "slon"
@@ -451,22 +453,13 @@
         {
           "word": "СОВА",
           "emoji": "🦉",
-          "audio": "sova"
+          "audio": "sova",
+          "art": "owl"
         },
         {
-          "word": "СЫР",
-          "emoji": "🧀",
-          "audio": "syr"
-        },
-        {
-          "word": "СОК",
-          "emoji": "🥤",
-          "audio": "sok"
-        },
-        {
-          "word": "СИНИЦА",
-          "emoji": "🐦",
-          "audio": "sinitsa"
+          "word": "САМОЛЁТ",
+          "emoji": "✈️",
+          "audio": "samolyot"
         }
       ]
     },
@@ -474,29 +467,24 @@
       "letter": "Т",
       "words": [
         {
-          "word": "ТИГР",
-          "emoji": "🐯",
-          "audio": "tigr"
-        },
-        {
           "word": "ТОРТ",
           "emoji": "🎂",
           "audio": "tort"
         },
         {
-          "word": "ТАПКИ",
-          "emoji": "👟",
-          "audio": "tapki"
-        },
-        {
-          "word": "ТАРЕЛКА",
-          "emoji": "🍽️",
-          "audio": "tarelka"
-        },
-        {
           "word": "ТЕЛЕФОН",
-          "emoji": "☎️",
+          "emoji": "📱",
           "audio": "telefon"
+        },
+        {
+          "word": "ТЫКВА",
+          "emoji": "🎃",
+          "audio": "tykva"
+        },
+        {
+          "word": "ТИГР",
+          "emoji": "🐯",
+          "audio": "tigr"
         }
       ]
     },
@@ -504,14 +492,14 @@
       "letter": "У",
       "words": [
         {
-          "word": "УТКА",
-          "emoji": "🦆",
-          "audio": "utka"
-        },
-        {
           "word": "УЛИТКА",
           "emoji": "🐌",
           "audio": "ulitka"
+        },
+        {
+          "word": "УТКА",
+          "emoji": "🦆",
+          "audio": "utka"
         },
         {
           "word": "УХО",
@@ -524,19 +512,19 @@
       "letter": "Ф",
       "words": [
         {
-          "word": "ФОНАРЬ",
-          "emoji": "🔦",
-          "audio": "fonar"
-        },
-        {
           "word": "ФЛАГ",
           "emoji": "🚩",
           "audio": "flag"
         },
         {
-          "word": "ФАРТУК",
-          "emoji": "🥼",
-          "audio": "fartuk"
+          "word": "ФЛАМИНГО",
+          "emoji": "🦩",
+          "audio": "flamingo"
+        },
+        {
+          "word": "ФОНАРИК",
+          "emoji": "🔦",
+          "audio": "fonarik"
         }
       ]
     },
@@ -549,11 +537,6 @@
           "audio": "khleb"
         },
         {
-          "word": "ХАЛАТ",
-          "emoji": "🥼",
-          "audio": "khalat"
-        },
-        {
           "word": "ХОМЯК",
           "emoji": "🐹",
           "audio": "khomyak"
@@ -564,19 +547,19 @@
       "letter": "Ц",
       "words": [
         {
-          "word": "ЦЫПЛЁНОК",
-          "emoji": "🐤",
-          "audio": "tsyplenok"
-        },
-        {
           "word": "ЦВЕТОК",
           "emoji": "🌸",
           "audio": "tsvetok"
         },
         {
-          "word": "ЦАПЛЯ",
-          "emoji": "🦩",
-          "audio": "tsaplya"
+          "word": "ЦЫПЛЁНОК",
+          "emoji": "🐥",
+          "audio": "tsyplenok"
+        },
+        {
+          "word": "ЦИРК",
+          "emoji": "🎪",
+          "audio": "tsirk"
         }
       ]
     },
@@ -584,19 +567,24 @@
       "letter": "Ч",
       "words": [
         {
+          "word": "ЧАСЫ",
+          "emoji": "⏰",
+          "audio": "chasy"
+        },
+        {
           "word": "ЧЕРЕПАХА",
           "emoji": "🐢",
           "audio": "cherepakha"
         },
         {
-          "word": "ЧАЙ",
-          "emoji": "🍵",
-          "audio": "chay"
+          "word": "ЧАШКА",
+          "emoji": "☕",
+          "audio": "chashka"
         },
         {
-          "word": "ЧАСЫ",
-          "emoji": "⏰",
-          "audio": "chasy"
+          "word": "ЧЕМОДАН",
+          "emoji": "🧳",
+          "audio": "chemodan"
         }
       ]
     },
@@ -604,19 +592,24 @@
       "letter": "Ш",
       "words": [
         {
-          "word": "ШАПКА",
-          "emoji": "🧢",
-          "audio": "shapka"
-        },
-        {
           "word": "ШАР",
           "emoji": "🎈",
           "audio": "shar"
         },
         {
-          "word": "ШИШКА",
-          "emoji": "🌰",
-          "audio": "shishka"
+          "word": "ШЛЯПА",
+          "emoji": "👒",
+          "audio": "shlyapa"
+        },
+        {
+          "word": "ШОКОЛАД",
+          "emoji": "🍫",
+          "audio": "shokolad"
+        },
+        {
+          "word": "ШАРФ",
+          "emoji": "🧣",
+          "audio": "sharf"
         }
       ]
     },
@@ -624,9 +617,9 @@
       "letter": "Щ",
       "words": [
         {
-          "word": "ЩУКА",
-          "emoji": "🐟",
-          "audio": "shchuka"
+          "word": "ЩЁТКА",
+          "emoji": "🪥",
+          "audio": "shchetka"
         },
         {
           "word": "ЩЕНОК",
@@ -634,9 +627,9 @@
           "audio": "shchenok"
         },
         {
-          "word": "ЩЁТКА",
-          "emoji": "🪥",
-          "audio": "shchetka"
+          "word": "ЩУКА",
+          "emoji": "🐟",
+          "audio": "shchuka"
         }
       ]
     },
@@ -644,19 +637,14 @@
       "letter": "Ъ",
       "words": [
         {
+          "word": "ОБЪЯТИЯ",
+          "emoji": "🤗",
+          "audio": "obyatiya"
+        },
+        {
           "word": "ПОДЪЕЗД",
           "emoji": "🏢",
           "audio": "podyezd"
-        },
-        {
-          "word": "ОБЪЁМ",
-          "emoji": "📦",
-          "audio": "obyem"
-        },
-        {
-          "word": "СЪЕЗД",
-          "emoji": "🛣️",
-          "audio": "syezd"
         }
       ]
     },
@@ -664,14 +652,19 @@
       "letter": "Ы",
       "words": [
         {
+          "word": "МЫШЬ",
+          "emoji": "🐭",
+          "audio": "mysh"
+        },
+        {
           "word": "СЫР",
           "emoji": "🧀",
           "audio": "syr"
         },
         {
-          "word": "МЫШЬ",
-          "emoji": "🐭",
-          "audio": "mysh"
+          "word": "ЛЫЖИ",
+          "emoji": "🎿",
+          "audio": "lyzhi"
         },
         {
           "word": "ДЫМ",
@@ -684,9 +677,14 @@
       "letter": "Ь",
       "words": [
         {
-          "word": "МЕДВЕДЬ",
-          "emoji": "🐻",
-          "audio": "medved"
+          "word": "КОНЬ",
+          "emoji": "🐴",
+          "audio": "kon"
+        },
+        {
+          "word": "ОГОНЬ",
+          "emoji": "🔥",
+          "audio": "ogon"
         },
         {
           "word": "СОЛЬ",
@@ -694,9 +692,9 @@
           "audio": "sol"
         },
         {
-          "word": "ДВЕРЬ",
-          "emoji": "🚪",
-          "audio": "dver"
+          "word": "ТЕТРАДЬ",
+          "emoji": "📓",
+          "audio": "tetrad"
         }
       ]
     },
@@ -704,19 +702,15 @@
       "letter": "Э",
       "words": [
         {
-          "word": "ЭКЛЕР",
-          "emoji": "🍰",
-          "audio": "ekler"
-        },
-        {
           "word": "ЭСКИМО",
           "emoji": "🍦",
           "audio": "eskimo"
         },
         {
-          "word": "ЭМУ",
-          "emoji": "🐦",
-          "audio": "emu"
+          "word": "ЭКСКАВАТОР",
+          "emoji": "🚜",
+          "audio": "ekskavator",
+          "art": "excavator"
         }
       ]
     },
@@ -725,18 +719,8 @@
       "words": [
         {
           "word": "ЮЛА",
-          "emoji": "🌀",
+          "emoji": "🪀",
           "audio": "yula"
-        },
-        {
-          "word": "ЮБКА",
-          "emoji": "👗",
-          "audio": "yubka"
-        },
-        {
-          "word": "ЮГ",
-          "emoji": "🧭",
-          "audio": "yug"
         }
       ]
     },
@@ -745,18 +729,18 @@
       "words": [
         {
           "word": "ЯБЛОКО",
-          "emoji": "🍎",
+          "emoji": "🍏",
           "audio": "yabloko"
-        },
-        {
-          "word": "ЯГОДА",
-          "emoji": "🫐",
-          "audio": "yagoda"
         },
         {
           "word": "ЯКОРЬ",
           "emoji": "⚓",
           "audio": "yakor"
+        },
+        {
+          "word": "ЯЩЕРИЦА",
+          "emoji": "🦎",
+          "audio": "yashcheritsa"
         }
       ]
     }

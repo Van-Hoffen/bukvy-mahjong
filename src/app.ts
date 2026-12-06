@@ -117,7 +117,7 @@ const ALPHABET_ORDINALS = new Map(
   ALPHABET_DATA.map((item, index) => [item.letter, index + 1]),
 );
 
-const APP_VERSION = '0.17.0';
+const APP_VERSION = '0.18.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -452,7 +452,16 @@ export class App {
         <div class="alphabet-detail" style="--accent:${letterAccent(letter)}">
           <span class="alphabet-kicker">Буква и слово</span>
           <div class="alphabet-detail-letter">${letter}</div>
-          <div class="alphabet-detail-picture" aria-hidden="true">${word.emoji}</div>
+          <div class="alphabet-detail-picture ${
+            word.art ? 'has-art' : ''
+          }" aria-hidden="true">${
+            word.art
+              ? `<img class="alphabet-detail-art" src="${this.artSrc(
+                  word,
+                  'large',
+                )}" alt="">`
+              : word.emoji
+          }</div>
           <div class="alphabet-detail-word">${this.wordMarkup(hint)}</div>
           <div class="alphabet-detail-actions">
             <button type="button" class="round-btn" data-action="alphabet-replay" aria-label="Послушать ещё раз" title="Послушать ещё раз">${icon('sound')}</button>
@@ -511,6 +520,11 @@ export class App {
     this.alphabetTarget = null;
     this.alphabetOptions = [];
     this.alphabetLocked = false;
+  }
+
+  private artSrc(word: AlphabetWord, variant: 'card' | 'large'): string {
+    const suffix = variant === 'card' ? 'card-256' : 'card-512';
+    return `${import.meta.env.BASE_URL}art/words/${word.art}-${suffix}.webp`;
   }
 
   private alphabetOrderTarget(): string[] {
@@ -603,8 +617,15 @@ export class App {
             <span class="alphabet-card-letter">${letter}</span>
             ${
               showPictures
-                ? `<span class="alphabet-card-picture" aria-hidden="true">${
-                    word?.emoji ?? '•'
+                ? `<span class="alphabet-card-picture ${
+                    word?.art ? 'has-art' : ''
+                  }" aria-hidden="true">${
+                    word?.art
+                      ? `<img class="alphabet-card-art" src="${this.artSrc(
+                          word,
+                          'card',
+                        )}" alt="">`
+                      : word?.emoji ?? '•'
                   }</span>`
                 : ''
             }
@@ -4310,7 +4331,16 @@ export class App {
       return `
         <button type="button" class="alphabet-card" data-action="alphabet-letter" data-letter="${letter}" style="--accent:${letterAccent(letter)}" aria-label="Буква ${letter}${word ? `, ${word.word.toLowerCase()}` : ''}">
           <span class="alphabet-card-letter">${letter}</span>
-          <span class="alphabet-card-picture" aria-hidden="true">${word?.emoji ?? '•'}</span>
+          <span class="alphabet-card-picture ${
+            word?.art ? 'has-art' : ''
+          }" aria-hidden="true">${
+            word?.art
+              ? `<img class="alphabet-card-art" src="${this.artSrc(
+                  word,
+                  'card',
+                )}" alt="">`
+              : word?.emoji ?? '•'
+          }</span>
           <span class="alphabet-card-index" aria-hidden="true">${index + 1}</span>
         </button>
       `;
@@ -4322,7 +4352,18 @@ export class App {
         ? `<div class="alphabet-picture-grid">${this.alphabetOptions
             .map(
               (word) =>
-                `<button type="button" class="alphabet-picture-card" data-action="alphabet-picture" data-word="${word.word}" aria-label="${word.word.toLowerCase()}">${word.emoji}</button>`,
+                `<button type="button" class="alphabet-picture-card ${
+                  word.art ? 'has-art' : ''
+                }" data-action="alphabet-picture" data-word="${
+                  word.word
+                }" aria-label="${word.word.toLowerCase()}">${
+                  word.art
+                    ? `<img class="alphabet-picture-img" src="${this.artSrc(
+                        word,
+                        'card',
+                      )}" alt="">`
+                    : word.emoji
+                }</button>`,
             )
             .join('')}</div>`
         : '';
@@ -4340,7 +4381,16 @@ export class App {
                }</span>
                ${
                  mode === 3 && target
-                   ? `<span class="alphabet-q-picture" aria-hidden="true">${target.word.emoji}</span>`
+                   ? `<span class="alphabet-q-picture ${
+                       target.word.art ? 'has-art' : ''
+                     }" aria-hidden="true">${
+                       target.word.art
+                         ? `<img class="alphabet-q-art" src="${this.artSrc(
+                             target.word,
+                             'large',
+                           )}" alt="">`
+                         : target.word.emoji
+                     }</span>`
                    : ''
                }
                ${
