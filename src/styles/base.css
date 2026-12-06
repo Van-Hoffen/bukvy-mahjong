@@ -3130,47 +3130,62 @@ label {
 }
 
 .alphabet-order-card.is-placed {
-  border-color: #d8ffe5;
-  border-width: 3px;
+  border-color: #ffe9a3;
   background:
-    radial-gradient(circle at 50% 8%, rgba(185, 246, 202, 0.26), transparent 62%),
-    linear-gradient(155deg, #1e6a4b 0%, #0f4a35 55%, #083326 100%);
-  color: #fff4cf;
+    linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0 12%, transparent 28%),
+    radial-gradient(circle at 30% 18%, #fff3b0 0%, #f6cf63 28%, #d99b2b 60%, #9a5a0c 100%);
+  color: #5a3518;
   box-shadow:
-    0 0 0 4px rgba(159, 240, 189, 0.32),
-    0 0 24px rgba(159, 240, 189, 0.3),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.12),
-    inset 0 -6px 14px rgba(0, 0, 0, 0.32),
-    0 4px 0 #06251a;
+    0 0 0 3px rgba(240, 182, 74, 0.42),
+    0 0 22px rgba(240, 182, 74, 0.48),
+    inset 0 2px 0 rgba(255, 255, 255, 0.68),
+    inset 0 -6px 12px rgba(110, 61, 13, 0.34),
+    0 4px 0 #6e3d0d;
   transform: translateY(-1px);
   cursor: default;
 }
 
+.alphabet-order-card.is-placed::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.5) 0 12%,
+    rgba(255, 255, 255, 0.08) 22%,
+    transparent 34%
+  );
+}
+
 .alphabet-order-card.is-placed .alphabet-card-picture {
-  opacity: 0.18;
-  filter: grayscale(0.7) saturate(0.5);
+  opacity: 0.34;
+  filter: grayscale(1) sepia(1) saturate(1.8) brightness(0.72) contrast(0.95);
+  mix-blend-mode: multiply;
 }
 
 .alphabet-order-card.is-placed .alphabet-card-letter {
-  color: #fff4cf;
+  color: #5a3518;
   text-shadow:
-    0 2px 0 rgba(0, 0, 0, 0.38),
-    0 0 9px rgba(255, 244, 207, 0.32);
+    0 1px 0 rgba(255, 245, 190, 0.78),
+    0 -1px 0 rgba(90, 53, 24, 0.18);
 }
 
 .alphabet-order-card.is-placed .alphabet-card-index {
-  color: #b9e6c8;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  color: #6e4515;
+  text-shadow: 0 1px 0 rgba(255, 245, 190, 0.7);
 }
 
 .alphabet-order-card.is-placed.is-celebrating {
   animation: order-lock 0.55s cubic-bezier(0.2, 1.35, 0.4, 1);
   box-shadow:
-    0 0 0 5px rgba(255, 227, 110, 0.7),
-    0 0 42px rgba(255, 213, 79, 0.75),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.16),
-    inset 0 -6px 14px rgba(0, 0, 0, 0.32),
-    0 4px 0 #06251a;
+    0 0 0 5px rgba(255, 240, 157, 0.76),
+    0 0 44px rgba(255, 213, 79, 0.82),
+    inset 0 2px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -6px 12px rgba(110, 61, 13, 0.34),
+    0 4px 0 #6e3d0d;
 }
 
 .alphabet-order-card.is-celebrating {
@@ -3189,13 +3204,13 @@ label {
   place-items: center;
   width: 27px;
   height: 27px;
-  border: 2px solid #fff4cf;
+  border: 2px solid #ffe9a3;
   border-radius: 50%;
-  background: #f0b64a;
-  color: #3d230f;
+  background: #2f8f6b;
+  color: #ffe08a;
   box-shadow:
-    0 2px 0 #7a3d12,
-    0 0 12px rgba(240, 182, 74, 0.55);
+    0 2px 0 #145c42,
+    0 0 12px rgba(47, 143, 107, 0.42);
 }
 
 .alphabet-card-placed .icon {
