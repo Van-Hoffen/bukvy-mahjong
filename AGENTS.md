@@ -50,6 +50,7 @@ Primary: **`pm-orchestrator`** (global). Optional project overlay:
 | Review | `reviewer` |
 | Docs | `docs-writer` + skill `project-docs` |
 | Research | `researcher` |
+| Mockups / UI variants | `mockup-designer` (global) |
 
 ## Pipeline
 
