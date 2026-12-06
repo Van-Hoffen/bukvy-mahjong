@@ -116,8 +116,15 @@ export interface Progress {
   redball: Record<string, number>;
   /** Прогресс игры «Порядок»: рекорд звёзд и сохранённая партия. */
   order: OrderProgress;
-  /** Последняя открытая игра — для карточки «Продолжить». */
+  /** Последняя открытая игра — для аккордеона главного экрана. */
   lastGame: LastGame;
+  /** Последний запущенный уровень маджонга — для «Продолжить». */
+  lastMahjongLevel: {
+    mode: 'letters' | 'syllables' | 'reading';
+    index: number;
+  } | null;
+  /** Последний запущенный уровень «Красного шарика». */
+  lastRedBallLevel: number | null;
   settings: {
     sound: boolean;
     /** Проговаривать букву/слог после собранной пары. */

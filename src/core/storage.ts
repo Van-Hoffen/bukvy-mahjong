@@ -24,6 +24,8 @@ export const DEFAULT_PROGRESS: Progress = {
     current: null,
   },
   lastGame: 'alphabet',
+  lastMahjongLevel: null,
+  lastRedBallLevel: null,
   settings: {
     sound: true,
     voice: true,
@@ -61,6 +63,8 @@ function cloneDefault(): Progress {
       current: null,
     },
     lastGame: 'alphabet',
+    lastMahjongLevel: null,
+    lastRedBallLevel: null,
     settings: { ...DEFAULT_PROGRESS.settings },
   };
 }
@@ -132,6 +136,34 @@ function loadOrder(value: unknown): Progress['order'] {
   return result;
 }
 
+function loadLastMahjongLevel(
+  value: unknown,
+): Progress['lastMahjongLevel'] {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as { mode?: unknown; index?: unknown };
+  if (
+    (raw.mode === 'letters' ||
+      raw.mode === 'syllables' ||
+      raw.mode === 'reading') &&
+    typeof raw.index === 'number' &&
+    Number.isInteger(raw.index) &&
+    raw.index >= 0 &&
+    raw.index < 50
+  ) {
+    return { mode: raw.mode, index: raw.index };
+  }
+  return null;
+}
+
+function loadLastRedBallLevel(value: unknown): number | null {
+  return typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value < 30
+    ? value
+    : null;
+}
+
 function loadLastGame(value: unknown): Progress['lastGame'] {
   return value === 'mahjong' || value === 'order' || value === 'redball'
     ? value
@@ -192,6 +224,8 @@ export function normalizeProgress(value: unknown): Progress {
     redball: loadRedBall(parsed.redball),
     order: loadOrder(parsed.order),
     lastGame: loadLastGame(parsed.lastGame),
+    lastMahjongLevel: loadLastMahjongLevel(parsed.lastMahjongLevel),
+    lastRedBallLevel: loadLastRedBallLevel(parsed.lastRedBallLevel),
     settings: {
       sound: parsed.settings?.sound !== false,
       voice: parsed.settings?.voice !== false,

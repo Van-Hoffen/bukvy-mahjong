@@ -26,6 +26,15 @@ import {
 } from './core/endless';
 import { LEVEL_GROUPS, levelsFor, type Mode } from './core/levels';
 import {
+  defaultHomeOpen,
+  resolveMahjongTarget,
+  resolveOrderTarget,
+  resolveRedBallTarget,
+  toggleHomeRow,
+  type HomeOpenState,
+  type HomeRowId,
+} from './core/home';
+import {
   activeProfile,
   addProfile,
   spendPoints,
@@ -108,7 +117,7 @@ const ALPHABET_ORDINALS = new Map(
   ALPHABET_DATA.map((item, index) => [item.letter, index + 1]),
 );
 
-const APP_VERSION = '0.16.0';
+const APP_VERSION = '0.17.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -204,6 +213,7 @@ export class App {
   private orderAnchorIndex = 0;
   private orderResult: { stars: number; added: number; moves: number } | null =
     null;
+  private homeOpen: HomeOpenState | null = null;
   private alphabetOrder: string[] = [];
   private alphabetOrderSelected: number | null = null;
   private alphabetOrderMoves = 0;
@@ -308,6 +318,7 @@ export class App {
     this.profiles = setActiveProfile(this.profiles, id);
     saveProfiles(this.profiles);
     this.sfx.select();
+    this.homeOpen = null;
     this.screen = 'home';
     window.scrollTo(0, 0);
     this.render();
@@ -853,6 +864,7 @@ export class App {
   private startOrderLevel(index: number, resume = true): void {
     if (!this.initOrderLevel(index, resume)) return;
     this.clearRun();
+    this.homeOpen = 'order';
     this.screen = 'order-game';
     window.scrollTo(0, 0);
     this.render();
@@ -866,6 +878,14 @@ export class App {
 
   private setLastGame(game: Progress['lastGame']): void {
     this.progress.lastGame = game;
+    this.homeOpen =
+      game === 'mahjong'
+        ? 'mahjong'
+        : game === 'order'
+          ? 'order'
+          : game === 'redball'
+            ? 'ball'
+            : 'alpha';
     this.persistProgress();
   }
 
@@ -899,6 +919,61 @@ export class App {
     this.show('alphabet');
   }
 
+  private openAlphabetMode(mode: AlphabetMode): void {
+    if (mode === 4 && !ALPHABET_FIND_PICTURE_ENABLED) {
+      this.showToast('Режим «Найди картинку» пока недоступен');
+      return;
+    }
+    this.clearRun();
+    this.setLastGame('alphabet');
+    this.prepareAlphabet();
+    this.screen = 'alphabet';
+    this.setAlphabetMode(mode);
+  }
+
+  private continueMahjong(): void {
+    const target = resolveMahjongTarget(this.progress, this.mode);
+    if (!target) {
+      this.openMahjong();
+      return;
+    }
+    this.setLastGame('mahjong');
+    this.startLevel(target.mode, target.index);
+  }
+
+  private continueOrder(): void {
+    const target = resolveOrderTarget(this.progress);
+    if (!target) {
+      this.openOrderLevels();
+      return;
+    }
+    this.setLastGame('order');
+    this.startOrderLevel(target.index);
+  }
+
+  private continueRedBall(): void {
+    if (!this.progress.settings.redBallEnabled) {
+      this.sfx.blocked();
+      this.showToast('Игра-награда выключена в «Родителям»');
+      return;
+    }
+    const index = resolveRedBallTarget(this.progress);
+    if (index === null) {
+      this.openRedBallLevels();
+      return;
+    }
+    if (
+      !this.progress.settings.debugMode &&
+      this.progress.alphabet.points < RED_BALL_COST
+    ) {
+      this.showToast(`Нужно ${RED_BALL_COST} звёздочек. Собери их в азбуке`);
+      this.openRedBallLevels();
+      return;
+    }
+    this.setLastGame('redball');
+    this.startRedBallLevel(index);
+  }
+
   private openMahjong(): void {
     this.clearRun();
     this.setLastGame('mahjong');
@@ -908,6 +983,7 @@ export class App {
   private openOrderLevels(): void {
     this.clearRun();
     this.progress.lastGame = 'order';
+    this.homeOpen = 'order';
     this.persistProgress();
     this.show('order');
   }
@@ -1247,6 +1323,40 @@ export class App {
     switch (action) {
       case 'continue':
         this.continueLastGame();
+        break;
+      case 'home-row': {
+        const row = target.dataset.row as HomeRowId | undefined;
+        if (!row) break;
+        this.homeOpen = toggleHomeRow(
+          this.homeOpen ?? defaultHomeOpen(this.progress),
+          row,
+        );
+        this.sfx.click();
+        this.render();
+        window.setTimeout(() => {
+          this.root
+            .querySelector<HTMLButtonElement>(
+              `.ha-row.ha-${row} .ha-head`,
+            )
+            ?.focus();
+        }, 0);
+        break;
+      }
+      case 'home-alpha-mode': {
+        const mode = Number(target.dataset.mode);
+        if (mode === 1 || mode === 2 || mode === 3) {
+          this.openAlphabetMode(mode);
+        }
+        break;
+      }
+      case 'mahjong-continue':
+        this.continueMahjong();
+        break;
+      case 'order-continue':
+        this.continueOrder();
+        break;
+      case 'redball-continue':
+        this.continueRedBall();
         break;
       case 'mahjong':
         this.openMahjong();
@@ -1759,6 +1869,8 @@ export class App {
     }
     this.mode = mode;
     this.currentLevelIndex = index;
+    this.progress.lastMahjongLevel = { mode, index };
+    this.persistProgress();
     this.screen = 'game';
     window.scrollTo(0, 0);
     this.render();
@@ -1773,6 +1885,13 @@ export class App {
 
     switch (this.screen) {
       case 'home':
+        if (
+          this.homeOpen === null ||
+          (this.homeOpen === 'ball' &&
+            !this.progress.settings.redBallEnabled)
+        ) {
+          this.homeOpen = defaultHomeOpen(this.progress);
+        }
         this.root.innerHTML = this.homeTemplate();
         break;
       case 'levels':
@@ -1876,6 +1995,8 @@ export class App {
       return;
     }
     if (!this.chargeRedBall()) return;
+    this.progress.lastRedBallLevel = index;
+    this.persistProgress();
     this.redBallLevelIndex = index;
     this.redBallPhase = 'ready';
     this.redBallResult = null;
@@ -3472,6 +3593,7 @@ export class App {
     this.resetArmed = false;
     window.clearTimeout(this.resetTimer);
     this.progress = resetProgress();
+    this.homeOpen = null;
     this.persistProgress();
     this.sfx.click();
     this.render();
@@ -3628,6 +3750,40 @@ export class App {
     return `<svg class="layout-preview" viewBox="-0.06 -0.06 ${viewW} ${viewH}" aria-hidden="true">${rects}</svg>`;
   }
 
+  private homeRowTemplate(
+    row: HomeRowId,
+    open: HomeOpenState,
+    config: {
+      name: string;
+      meta: string;
+      tag: string;
+      tagClass: string;
+      spine: string;
+      spineWide?: boolean;
+      body: string;
+    },
+  ): string {
+    const isOpen = open === row;
+    return `
+      <article class="ha-row ha-${row} ${isOpen ? 'is-open' : ''}">
+        <span class="ha-spine" aria-hidden="true"><span class="${
+          config.spineWide ? 'is-wide' : ''
+        }">${config.spine}</span></span>
+        <button type="button" class="ha-head" data-action="home-row" data-row="${row}" aria-expanded="${isOpen}" aria-controls="ha-body-${row}">
+          <span class="ha-copy">
+            <strong>${config.name}</strong>
+            <small>${config.meta}</small>
+          </span>
+          <span class="ha-tag ${config.tagClass}">${config.tag}</span>
+          <span class="ha-chevron" aria-hidden="true">${icon('next')}</span>
+        </button>
+        <div class="ha-body" id="ha-body-${row}"${isOpen ? '' : ' inert'}>
+          ${config.body}
+        </div>
+      </article>
+    `;
+  }
+
   private homeTemplate(): string {
     const points = this.progress.alphabet.points;
     const totalLevels = (['letters', 'syllables', 'reading'] as Mode[]).reduce(
@@ -3646,33 +3802,113 @@ export class App {
       (sum, level) => sum + (this.progress.order.bestStars[level.id] ?? 0),
       0,
     );
-    const orderDone = Object.keys(this.progress.order.bestStars).length;
+    const orderDone = ORDER_LEVELS.filter(
+      (level) => (this.progress.order.bestStars[level.id] ?? 0) > 0,
+    ).length;
     const redBallDone = RED_BALL_LEVELS.filter(
       (level) => (this.progress.redball[level.id] ?? 0) > 0,
     ).length;
+    const redEnabled = this.progress.settings.redBallEnabled;
 
-    const lastGame = this.progress.lastGame;
-    const lastOrder = this.progress.order.current;
-    const lastOrderLevel = lastOrder
-      ? ORDER_LEVELS.find((level) => level.id === lastOrder.levelId)
+    const open =
+      this.homeOpen === null
+        ? defaultHomeOpen(this.progress)
+        : this.homeOpen;
+
+    const mahjongTarget = resolveMahjongTarget(this.progress, this.mode);
+    const mahjongLevel = mahjongTarget
+      ? levelsFor(mahjongTarget.mode)[mahjongTarget.index]
       : null;
-    let continueTitle = 'Азбука';
-    let continueText = `${learnedLetters} из 33 букв`;
-    if (lastGame === 'mahjong') {
-      continueTitle = 'Маджонг';
-      continueText = `${mahjongDone} из ${totalLevels} уровней`;
-    } else if (lastGame === 'order') {
-      continueTitle = 'Порядок';
-      continueText = lastOrderLevel
-        ? `${lastOrderLevel.title} · можно продолжить`
-        : `${orderDone} из ${ORDER_LEVEL_COUNT} уровней`;
-    } else if (lastGame === 'redball') {
-      continueTitle = 'Красный шарик';
-      continueText = `${redBallDone} из ${RED_BALL_LEVEL_COUNT} уровней`;
-    }
+    const mahjongContinue = mahjongLevel
+      ? `Уровень ${mahjongTarget!.index + 1}`
+      : 'К уровням';
+
+    const orderTarget = resolveOrderTarget(this.progress);
+    const orderLevel = orderTarget
+      ? ORDER_LEVELS[orderTarget.index]
+      : null;
+    const orderContinue = orderLevel ? orderLevel.title : 'К уровням';
+
+    const redTarget = resolveRedBallTarget(this.progress);
+    const redContinue =
+      redTarget !== null ? `Уровень ${redTarget + 1}` : 'К уровням';
+
+    const learnedPct = Math.round(
+      (learnedLetters / ALPHABET_DATA.length) * 100,
+    );
+    const mahjongPct = Math.round((mahjongDone / totalLevels) * 100);
+    const orderPct = Math.round((orderDone / ORDER_LEVEL_COUNT) * 100);
+    const redPct = Math.round((redBallDone / RED_BALL_LEVEL_COUNT) * 100);
+
+    const meter = (label: string, pct: number) => `
+      <div class="ha-meter">
+        <span>${label}</span>
+        <span class="ha-track"><i style="width:${pct}%"></i></span>
+        <span>${pct}%</span>
+      </div>
+    `;
+
+    const alphaBody = `
+      ${meter(`${learnedLetters} из 33 изучено`, learnedPct)}
+      <div class="ha-actions">
+        <button type="button" class="ha-btn primary" data-action="home-alpha-mode" data-mode="1"><strong>Учить</strong></button>
+        <button type="button" class="ha-btn secondary" data-action="home-alpha-mode" data-mode="2"><strong>Найди букву</strong></button>
+        <button type="button" class="ha-btn secondary" data-action="home-alpha-mode" data-mode="3"><strong>По картинке</strong></button>
+      </div>
+    `;
+
+    const mahjongBody = `
+      ${meter(`${mahjongDone} из ${totalLevels} уровней`, mahjongPct)}
+      <div class="ha-actions">
+        <button type="button" class="ha-btn primary" data-action="mahjong-continue">
+          <small>Продолжить</small><strong>${mahjongContinue}</strong>
+        </button>
+        <button type="button" class="ha-btn secondary" data-action="levels"><strong>Уровни</strong></button>
+        <button type="button" class="ha-btn secondary" data-action="run"><strong>Забег</strong></button>
+      </div>
+    `;
+
+    const orderLevelButtons = ORDER_LEVELS.map((level, index) => {
+      const stars = this.progress.order.bestStars[level.id] ?? 0;
+      const marks = `${'★'.repeat(stars)}${'☆'.repeat(Math.max(0, 3 - stars))}`;
+      return `
+        <button type="button" class="ha-level" data-action="order-level" data-index="${index}" aria-label="${level.title}, ${stars} из 3 звёзд">
+          <span>${level.title}</span><b>${marks}</b>
+        </button>
+      `;
+    }).join('');
+
+    const orderBody = `
+      ${meter(`${orderDone} из ${ORDER_LEVEL_COUNT} уровней · ${orderStars} звёзд`, orderPct)}
+      <div class="ha-actions">
+        <button type="button" class="ha-btn primary" data-action="order-continue">
+          <small>Продолжить</small><strong>${orderContinue}</strong>
+        </button>
+        <button type="button" class="ha-btn secondary" data-action="order-levels"><strong>Уровни</strong></button>
+      </div>
+      <div class="ha-levels">${orderLevelButtons}</div>
+    `;
+
+    const soonBody = (note: string) => `
+      <p class="ha-note">${note}</p>
+      <button type="button" class="ha-btn ghost" disabled><strong>Скоро</strong></button>
+    `;
+
+    const redBody = `
+      ${meter(`${redBallDone} из ${RED_BALL_LEVEL_COUNT} уровней`, redPct)}
+      <div class="ha-actions">
+        <button type="button" class="ha-btn primary" data-action="redball-continue">
+          <small>Продолжить</small><strong>${redContinue}</strong>
+        </button>
+        <button type="button" class="ha-btn secondary" data-action="redball"><strong>Уровни</strong></button>
+        <span class="ha-price">${
+          this.progress.settings.debugMode ? 'отладка' : '5 ★ за вход'
+        }</span>
+      </div>
+    `;
 
     return `
-      <section class="screen home-screen home-hub">
+      <section class="screen home-screen home-hub home-acc">
         <header class="hub-topbar">
           <button type="button" class="home-profile" data-action="profiles" aria-label="Профиль: ${this.escapeHtml(
             this.activeChild.name,
@@ -3688,81 +3924,78 @@ export class App {
             <span class="star-pill" aria-label="Звёздочки: ${points}">${icon(
               'star',
             )}<span>${points}</span></span>
-            <button type="button" class="icon-btn" data-action="settings" aria-label="Родителям" title="Родителям">${icon(
-              'gear',
-            )}</button>
             <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon(
               'expand',
             )}</button>
           </div>
         </header>
 
-        <main class="hub-main">
-          <button type="button" class="continue-card" data-action="continue">
-            <span class="continue-icon" aria-hidden="true">${icon('play')}</span>
-            <span class="continue-copy">
-              <small>Продолжить</small>
-              <strong>${continueTitle}</strong>
-              <span>${continueText}</span>
-            </span>
-            <span class="continue-arrow" aria-hidden="true">${icon('next')}</span>
-          </button>
-
-          <h2 class="hub-section-title">Учимся</h2>
-          <div class="hub-game-grid">
-            <button type="button" class="home-game-card" data-action="alphabet">
-              <span class="home-game-art home-game-art-alpha" aria-hidden="true"><i>А</i><i>Б</i></span>
-              <span class="home-game-copy">
-                <strong>Азбука</strong>
-                <small>33 буквы · ${learnedLetters} изучено</small>
-              </span>
-            </button>
-            <button type="button" class="home-game-card" data-action="mahjong">
-              <span class="home-game-art home-game-art-mahjong" aria-hidden="true"><i>Б</i><i>А</i><i>М</i></span>
-              <span class="home-game-copy">
-                <strong>Маджонг</strong>
-                <small>${mahjongDone} из ${totalLevels} · ${mahjongStars} звёзд</small>
-              </span>
-            </button>
-            <button type="button" class="home-game-card" data-action="order">
-              <span class="home-game-art home-game-art-order" aria-hidden="true"><i>1</i><i>2</i><i>3</i></span>
-              <span class="home-game-copy">
-                <strong>Порядок</strong>
-                <small>${orderDone} из ${ORDER_LEVEL_COUNT} · ${orderStars} звёзд</small>
-              </span>
-            </button>
-          </div>
-
+        <div class="ha-rows" aria-label="Игры и разделы">
+          ${this.homeRowTemplate('alpha', open, {
+            name: 'Азбука',
+            meta: `33 буквы · ${learnedLetters} изучено`,
+            tag: 'Обучение',
+            tagClass: 'learn',
+            spine: 'А',
+            body: alphaBody,
+          })}
+          ${this.homeRowTemplate('mahjong', open, {
+            name: 'Маджонг',
+            meta: `${mahjongDone} из ${totalLevels} · ${mahjongStars} звёзд`,
+            tag: 'Игра',
+            tagClass: 'game',
+            spine: 'БА',
+            spineWide: true,
+            body: mahjongBody,
+          })}
+          ${this.homeRowTemplate('order', open, {
+            name: 'Порядок',
+            meta: `${orderDone} из ${ORDER_LEVEL_COUNT} · ${orderStars} звёзд`,
+            tag: 'Игра',
+            tagClass: 'game',
+            spine: 'А→Я',
+            spineWide: true,
+            body: orderBody,
+          })}
+          ${this.homeRowTemplate('dots', open, {
+            name: 'Точки',
+            meta: 'скоро',
+            tag: 'Игра',
+            tagClass: 'game',
+            spine: '✏',
+            body: soonBody('Обведи букву по точкам'),
+          })}
+          ${this.homeRowTemplate('words', open, {
+            name: 'Слова',
+            meta: 'скоро',
+            tag: 'Игра',
+            tagClass: 'game',
+            spine: 'М',
+            body: soonBody('Вставь пропущенные буквы'),
+          })}
           ${
-            this.progress.settings.redBallEnabled
-              ? `<h2 class="hub-section-title">Награда</h2>
-                 <button type="button" class="reward-card" data-action="redball" aria-label="Красный шарик, ${RED_BALL_LEVEL_COUNT} уровней, вход ${RED_BALL_COST} звёздочек">
-                   <span class="reward-ball" aria-hidden="true"></span>
-                   <span class="reward-copy">
-                     <strong>Красный шарик</strong>
-                     <small>игра-награда · ${redBallDone}/${RED_BALL_LEVEL_COUNT}</small>
-                   </span>
-                   <span class="reward-price">${
-                     this.progress.settings.debugMode ? 0 : RED_BALL_COST
-                   } ${icon('star')}<em>${
-                     this.progress.settings.debugMode
-                       ? 'отладка'
-                       : `вход · у тебя ${points}`
-                   }</em></span>
-                 </button>`
+            redEnabled
+              ? this.homeRowTemplate('ball', open, {
+                  name: 'Красный шарик',
+                  meta: `${redBallDone} из ${RED_BALL_LEVEL_COUNT} · вход 5 ★`,
+                  tag: 'Бонус',
+                  tagClass: 'bonus',
+                  spine: '★',
+                  body: redBody,
+                })
               : ''
           }
+        </div>
 
-          <div class="hub-footer">
-            <button type="button" class="pill-btn" data-action="rules">
-              <span class="pill-icon">${icon('book')}</span>Правила
-            </button>
-            <button type="button" class="pill-btn" data-action="settings">
-              <span class="pill-icon">${icon('gear')}</span>Родителям
-            </button>
-          </div>
-        </main>
-        <p class="home-note">${icon('sparkle')} Для детей 5–7 лет · играет без интернета</p>
+        <footer class="hub-footer home-acc-foot">
+          <button type="button" class="pill-btn" data-action="rules">
+            <span class="pill-icon">${icon('book')}</span>Правила
+          </button>
+          <span class="home-acc-note">5–7 лет · без интернета</span>
+          <button type="button" class="pill-btn" data-action="settings">
+            <span class="pill-icon">${icon('gear')}</span>Родителям
+          </button>
+        </footer>
       </section>
     `;
   }
