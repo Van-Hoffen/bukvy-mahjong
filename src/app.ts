@@ -97,7 +97,7 @@ const ALPHABET_ORDINALS = new Map(
 
 const MAX_ALPHABET_ORDER_MISTAKES = 5;
 
-const APP_VERSION = '0.15.6';
+const APP_VERSION = '0.15.7';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 

@@ -3131,24 +3131,46 @@ label {
 
 .alphabet-order-card.is-placed {
   border-color: #d8ffe5;
+  border-width: 3px;
   background:
-    radial-gradient(circle at 50% 52%, rgba(127, 214, 168, 0.48), transparent 68%),
-    linear-gradient(155deg, #fffdf4 0%, #ecf9e2 55%, #c9edcf 100%);
+    radial-gradient(circle at 50% 8%, rgba(185, 246, 202, 0.26), transparent 62%),
+    linear-gradient(155deg, #1e6a4b 0%, #0f4a35 55%, #083326 100%);
+  color: #fff4cf;
   box-shadow:
-    0 0 0 4px rgba(127, 214, 168, 0.52),
-    0 0 26px rgba(127, 214, 168, 0.45),
-    inset 0 0 0 3px rgba(47, 143, 107, 0.24),
-    0 4px 0 #2f6f52;
+    0 0 0 4px rgba(159, 240, 189, 0.32),
+    0 0 24px rgba(159, 240, 189, 0.3),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.12),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.32),
+    0 4px 0 #06251a;
+  transform: translateY(-1px);
   cursor: default;
 }
 
 .alphabet-order-card.is-placed .alphabet-card-picture {
-  opacity: 0.76;
-  filter: saturate(0.82);
+  opacity: 0.18;
+  filter: grayscale(0.7) saturate(0.5);
+}
+
+.alphabet-order-card.is-placed .alphabet-card-letter {
+  color: #fff4cf;
+  text-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.38),
+    0 0 9px rgba(255, 244, 207, 0.32);
+}
+
+.alphabet-order-card.is-placed .alphabet-card-index {
+  color: #b9e6c8;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
 }
 
 .alphabet-order-card.is-placed.is-celebrating {
   animation: order-lock 0.55s cubic-bezier(0.2, 1.35, 0.4, 1);
+  box-shadow:
+    0 0 0 5px rgba(255, 227, 110, 0.7),
+    0 0 42px rgba(255, 213, 79, 0.75),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.16),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.32),
+    0 4px 0 #06251a;
 }
 
 .alphabet-order-card.is-celebrating {
@@ -3165,18 +3187,20 @@ label {
   z-index: 3;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 2px solid #fffdf4;
+  width: 27px;
+  height: 27px;
+  border: 2px solid #fff4cf;
   border-radius: 50%;
-  background: #2f8f6b;
-  color: #fffdf4;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+  background: #f0b64a;
+  color: #3d230f;
+  box-shadow:
+    0 2px 0 #7a3d12,
+    0 0 12px rgba(240, 182, 74, 0.55);
 }
 
 .alphabet-card-placed .icon {
-  width: 15px;
-  height: 15px;
+  width: 17px;
+  height: 17px;
   stroke-width: 3.2;
 }
 
