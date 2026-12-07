@@ -423,8 +423,17 @@ export class App {
     for (const item of ALPHABET_DATA) {
       const fresh = item.words.filter((word) => !used.has(word.word));
       const pool = fresh.length > 0 ? fresh : item.words;
-      const word = pool[Math.floor(Math.random() * pool.length)];
-      if (word) {
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      if (picked) {
+        const word =
+          Array.isArray(picked.art) && picked.art.length > 0
+            ? {
+                ...picked,
+                art: picked.art[
+                  Math.floor(Math.random() * picked.art.length)
+                ] as string,
+              }
+            : picked;
         this.alphabetPictures.set(item.letter, word);
         used.add(word.word);
       }
@@ -524,7 +533,8 @@ export class App {
 
   private artSrc(word: AlphabetWord, variant: 'card' | 'large'): string {
     const suffix = variant === 'card' ? 'card-256' : 'card-512';
-    return `${import.meta.env.BASE_URL}art/words/${word.art}-${suffix}.webp`;
+    const art = Array.isArray(word.art) ? word.art[0] : word.art;
+    return `${import.meta.env.BASE_URL}art/words/${art}-${suffix}.webp`;
   }
 
   private alphabetOrderTarget(): string[] {

@@ -40,21 +40,24 @@ describe('азбука: данные', () => {
             true,
           );
         }
-        const ogg = existsSync(`public/voice/words/${word.audio}.ogg`);
-        const mp3 = existsSync(`public/voice/words/${word.audio}.mp3`);
-        // Новые слова могут ещё не иметь локальной озвучки — тогда Voice
-        // уходит в speechSynthesis. Если файл есть, он должен быть в обоих форматах.
-        if (ogg || mp3) {
-          expect(ogg, `ogg ${word.audio}`).toBe(true);
-          expect(mp3, `mp3 ${word.audio}`).toBe(true);
-        } else {
-          expect(word.audio.length, `audio slug ${word.word}`).toBeGreaterThan(0);
-        }
-        if (word.art) {
+        expect(
+          existsSync(`public/voice/words/${word.audio}.ogg`),
+          `ogg ${word.audio}`,
+        ).toBe(true);
+        expect(
+          existsSync(`public/voice/words/${word.audio}.mp3`),
+          `mp3 ${word.audio}`,
+        ).toBe(true);
+        const arts = Array.isArray(word.art)
+          ? word.art
+          : word.art
+            ? [word.art]
+            : [];
+        for (const art of arts) {
           for (const size of ['card-256', 'card-512']) {
             expect(
-              existsSync(`public/art/words/${word.art}-${size}.webp`),
-              `art ${word.art}-${size}`,
+              existsSync(`public/art/words/${art}-${size}.webp`),
+              `art ${art}-${size}`,
             ).toBe(true);
           }
         }

@@ -65,7 +65,10 @@
           "word": "ВОЛК",
           "emoji": "🐺",
           "audio": "volk",
-          "art": "volk"
+          "art": [
+            "volk",
+            "wolf"
+          ]
         },
         {
           "word": "ВЕРТОЛЁТ",
