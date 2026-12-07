@@ -505,8 +505,36 @@
 }
 
 .order-grid-window {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+/* Уровни «Только буквы» и «Десять»: буква — единственный смысл плитки. */
+.order-grid .alphabet-order-card.is-letters-only .alphabet-card-letter {
+  top: 50%;
+  right: auto;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: min(86cqh, 96cqw, 140px);
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+  text-shadow:
+    0 0.025em 0 rgba(255, 253, 244, 0.98),
+    0 0 0.06em rgba(255, 253, 244, 0.96),
+    0 0 0.16em rgba(255, 253, 244, 0.9),
+    0 0.04em 0.035em rgba(47, 111, 82, 0.2);
+}
+
+.order-grid .alphabet-order-card.is-letters-only[data-letter="Ж"] .alphabet-card-letter,
+.order-grid .alphabet-order-card.is-letters-only[data-letter="Ш"] .alphabet-card-letter,
+.order-grid .alphabet-order-card.is-letters-only[data-letter="Щ"] .alphabet-card-letter,
+.order-grid .alphabet-order-card.is-letters-only[data-letter="Ю"] .alphabet-card-letter,
+.order-grid .alphabet-order-card.is-letters-only[data-letter="Ф"] .alphabet-card-letter,
+.order-grid .alphabet-order-card.is-letters-only[data-letter="Ъ"] .alphabet-card-letter,
+.order-grid .alphabet-order-card.is-letters-only[data-letter="Ы"] .alphabet-card-letter,
+.order-grid .alphabet-order-card.is-letters-only[data-letter="Д"] .alphabet-card-letter {
+  font-size: min(86cqh, 84cqw, 140px);
+}
+
 
 .order-screen .alphabet-order-question {
   margin-top: 2px;
@@ -519,7 +547,7 @@
 
 @media (min-width: 760px) and (orientation: landscape) {
   .order-grid-window {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 }

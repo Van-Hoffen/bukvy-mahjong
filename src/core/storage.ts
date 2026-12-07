@@ -109,7 +109,7 @@ function loadOrder(value: unknown): Progress['order'] {
   const current = raw.current;
   const validLetters = (items: unknown): items is string[] =>
     Array.isArray(items) &&
-    (items.length === 11 || items.length === 33) &&
+    (items.length === 10 || items.length === 33) &&
     items.every((letter) => typeof letter === 'string') &&
     new Set(items).size === items.length;
   if (

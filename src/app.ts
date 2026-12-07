@@ -117,7 +117,7 @@ const ALPHABET_ORDINALS = new Map(
   ALPHABET_DATA.map((item, index) => [item.letter, index + 1]),
 );
 
-const APP_VERSION = '0.18.0';
+const APP_VERSION = '0.18.1';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -618,8 +618,10 @@ export class App {
         const ordinal = ALPHABET_ORDINALS.get(letter);
         return `
           <button type="button" class="alphabet-card alphabet-order-card ${
-            placed ? 'is-placed' : ''
-          } ${picked ? 'is-picked' : ''}" data-action="order-letter" data-index="${index}" data-letter="${letter}" style="--accent:${letterAccent(
+            showPictures ? '' : 'is-letters-only'
+          } ${placed ? 'is-placed' : ''} ${
+            picked ? 'is-picked' : ''
+          }" data-action="order-letter" data-index="${index}" data-letter="${letter}" style="--accent:${letterAccent(
             letter,
           )}" aria-label="Буква ${letter}${
             placed ? ', на месте, заблокирована' : ''

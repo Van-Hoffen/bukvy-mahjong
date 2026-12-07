@@ -30,7 +30,7 @@ describe('игра «Порядок»', () => {
     expect(ORDER_LEVELS[1]).toMatchObject({ numbers: false, pictures: true });
     expect(ORDER_LEVELS[2]).toMatchObject({ pictures: false, guide: false });
     expect(ORDER_LEVELS[3]).toMatchObject({
-      count: 11,
+      count: 10,
       windowed: true,
       numbers: false,
       pictures: false,
@@ -48,18 +48,18 @@ describe('игра «Порядок»', () => {
     }
   });
 
-  it('окно из 11 букв всегда заполнено и содержит якорь', () => {
+  it('окно из 10 букв всегда заполнено и содержит якорь', () => {
     for (let seed = 1; seed <= 30; seed += 1) {
       const board = createOrderBoard(ORDER_LEVELS[3]!, lcg(seed));
-      expect(board.target).toHaveLength(11);
-      expect(board.order).toHaveLength(11);
-      expect(new Set(board.order).size).toBe(11);
+      expect(board.target).toHaveLength(10);
+      expect(board.order).toHaveLength(10);
+      expect(new Set(board.order).size).toBe(10);
       expect(board.order[board.anchorIndex]).toBe(
         board.target[board.anchorIndex],
       );
       const start = letters.indexOf(board.target[0]!);
       expect(start).toBeGreaterThanOrEqual(0);
-      expect(start + 11).toBeLessThanOrEqual(letters.length);
+      expect(start + 10).toBeLessThanOrEqual(letters.length);
       board.target.forEach((letter, index) => {
         expect(letter).toBe(letters[start + index]);
       });

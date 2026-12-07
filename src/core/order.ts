@@ -55,9 +55,9 @@ export const ORDER_LEVELS: OrderLevelConfig[] = [
   },
   {
     id: 'order4',
-    title: 'Одиннадцать',
-    description: 'Короткое поле: одна буква уже стоит',
-    count: 11,
+    title: 'Десять',
+    description: 'Короткое поле из 10 букв: одна уже стоит',
+    count: 10,
     numbers: false,
     pictures: false,
     guide: false,
@@ -80,7 +80,7 @@ function shuffle<T>(items: T[], random: () => number): T[] {
 /**
  * Создаёт поле «Порядка».
  *
- * Для четырёх уровней с окном: якорь — любая буква; окно из 11 подряд идущих
+ * Для четырёх уровней с окном: якорь — любая буква; окно из 10 подряд идущих
  * букв выбирается так, чтобы якорь в него попал и окно не выходило за Я.
  */
 export function createOrderBoard(
@@ -94,10 +94,10 @@ export function createOrderBoard(
   }
 
   const anchorAbsolute = Math.floor(random() * letters.length);
-  const minStart = Math.max(0, anchorAbsolute - 10);
-  const maxStart = Math.min(anchorAbsolute, letters.length - 11);
+  const minStart = Math.max(0, anchorAbsolute - 9);
+  const maxStart = Math.min(anchorAbsolute, letters.length - 10);
   const start = minStart + Math.floor(random() * (maxStart - minStart + 1));
-  const target = letters.slice(start, start + 11);
+  const target = letters.slice(start, start + 10);
   const anchorIndex = anchorAbsolute - start;
 
   const order = [...target];
