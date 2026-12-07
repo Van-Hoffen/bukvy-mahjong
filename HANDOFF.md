@@ -7,7 +7,7 @@
 два варианта) и emoji-fallback; профили детей.
 **Каталог:** репозиторий `mahjong-project` (открывать как workspace проекта)
 **Живая версия:** https://van-hoffen.github.io/bukvy-mahjong/ — 0.18.0
-(commit `641e00c`, деплой GitHub Pages подтверждён).
+(commit `c4e9002`, деплой GitHub Pages подтверждён).
 **Репозиторий:** https://github.com/Van-Hoffen/bukvy-mahjong
 
 ## Что сделано
@@ -164,7 +164,7 @@
 - 29 `art`-слов / 30 слагов проверены тестом на оба размера; у `ВОЛК` —
   `volk` и `wolf`; скриншот `docs/screens/alphabet-art.webp`.
 - Деплой 0.18.0 подтверждён: GitHub Actions success, на живой странице
-  отдаётся 0.18.0 (main, commit `641e00c`).
+  отдаётся 0.18.0 (main, commit `c4e9002`).
 
 ### Ранее (0.17.0)
 
