@@ -679,4 +679,5 @@ npm run preview
 - Скриншоты: `docs/screens/dots-editor.webp` (обновлён), новый
   `docs/screens/dots-file.webp`.
 - ТЗ — `docs/dots.md`; rationale — `docs/decisions/2026-12-08-dots-files.md`.
-- 0.19.1 **не задеплоена**: живая страница отдаёт 0.19.0 (commit `116dcf8`).
+- Деплой 0.19.1 подтверждён: GitHub Actions success, живая страница отдаёт
+  0.19.1 (commit `79f5c6e`, asset `index-DeZ7-F_X.js`).
