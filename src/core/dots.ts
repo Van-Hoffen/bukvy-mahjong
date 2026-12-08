@@ -1,3 +1,4 @@
+import { ALPHABET_DATA } from './alphabet';
 import type { Progress } from './types';
 
 export interface DotsPoint {
@@ -16,6 +17,10 @@ export const DOTS_COLS = 12;
 export const DOTS_ROWS = 16;
 export const DOTS_STORAGE_KEY = 'bukvy.dots.v1';
 export const DOTS_GATE_ANSWER = '56';
+export const DOTS_EXPORT_FORMAT = 'bukvy-dots';
+export const DOTS_EXPORT_VERSION = 1;
+
+const ALPHABET_LETTERS = new Set(ALPHABET_DATA.map((item) => item.letter));
 
 export function edgeKey(a: number, b: number): string {
   return a < b ? `${a}-${b}` : `${b}-${a}`;
@@ -155,7 +160,7 @@ export function normalizeDotsTemplates(value: unknown): DotsTemplates {
   for (const [letter, data] of Object.entries(
     raw.letters as Record<string, unknown>,
   )) {
-    if (letter.length !== 1) continue;
+    if (letter.length !== 1 || !ALPHABET_LETTERS.has(letter)) continue;
     const normalized = normalizeLetter(data);
     if (normalized) out[letter] = normalized;
   }
@@ -192,6 +197,56 @@ export function saveDotsTemplates(templates: DotsTemplates): void {
   } catch {
     // Приватный режим: шаблоны живут до перезагрузки.
   }
+}
+
+export interface DotsImport {
+  templates: DotsTemplates;
+  total: number;
+  valid: number;
+}
+
+export function serializeDotsTemplates(
+  templates: DotsTemplates,
+  now: Date = new Date(),
+): string {
+  return JSON.stringify(
+    {
+      format: DOTS_EXPORT_FORMAT,
+      version: DOTS_EXPORT_VERSION,
+      exportedAt: now.toISOString(),
+      letters: templates,
+    },
+    null,
+    2,
+  );
+}
+
+export function parseDotsTemplates(text: string): DotsImport {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error('Файл не похож на JSON');
+  }
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('В файле нет набора букв');
+  }
+  const raw = parsed as { letters?: unknown };
+  if (!raw.letters || typeof raw.letters !== 'object') {
+    throw new Error('В файле нет набора букв');
+  }
+  const total = Object.keys(raw.letters as Record<string, unknown>).length;
+  const templates = normalizeDotsTemplates(parsed);
+  const valid = Object.keys(templates).length;
+  if (valid === 0) throw new Error('В файле нет валидных букв');
+  return { templates, total, valid };
+}
+
+export function mergeDotsTemplates(
+  current: DotsTemplates,
+  imported: DotsTemplates,
+): DotsTemplates {
+  return { ...current, ...imported };
 }
 
 export function recordDotsWin(

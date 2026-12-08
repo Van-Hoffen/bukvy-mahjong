@@ -63,9 +63,13 @@ import {
   dotsStarsForMistakes,
   edgeKey,
   loadDotsTemplates,
+  mergeDotsTemplates,
+  parseDotsTemplates,
   recordDotsWin,
   saveDotsTemplates,
+  serializeDotsTemplates,
   validateDotsLetter,
+  type DotsImport,
   type DotsLetter,
   type DotsTemplates,
 } from './core/dots';
@@ -134,7 +138,7 @@ const ALPHABET_ORDINALS = new Map(
   ALPHABET_DATA.map((item, index) => [item.letter, index + 1]),
 );
 
-const APP_VERSION = '0.19.0';
+const APP_VERSION = '0.19.1';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -241,6 +245,7 @@ export class App {
   private dotsHints = true;
   private dotsResult: { stars: number; added: number } | null = null;
   private dotsGateOpen = false;
+  private dotsImport: DotsImport | null = null;
   private dotsEditorLetter = 'А';
   private dotsDraft: DotsLetter = { points: [], edges: [] };
   private dotsTool: 'point' | 'line' | 'erase' = 'point';
@@ -1606,6 +1611,43 @@ export class App {
       case 'dots-cancel':
         this.cancelDotsDraft();
         break;
+      case 'dots-export':
+        this.downloadDotsTemplates();
+        break;
+      case 'dots-import':
+        this.openDotsImportPicker();
+        break;
+      case 'dots-import-cancel':
+        this.dotsImport = null;
+        this.render();
+        break;
+      case 'dots-import-replace':
+        if (this.dotsImport) {
+          this.dotsTemplates = this.dotsImport.templates;
+          saveDotsTemplates(this.dotsTemplates);
+          this.dotsDraft = this.dotsDraftFor(this.dotsEditorLetter);
+          this.dotsDirty = false;
+          const count = this.dotsImport.valid;
+          this.dotsImport = null;
+          this.showToast(`Загружено ${count} ${this.dotsLettersWord(count)}`);
+          this.render();
+        }
+        break;
+      case 'dots-import-merge':
+        if (this.dotsImport) {
+          this.dotsTemplates = mergeDotsTemplates(
+            this.dotsTemplates,
+            this.dotsImport.templates,
+          );
+          saveDotsTemplates(this.dotsTemplates);
+          this.dotsDraft = this.dotsDraftFor(this.dotsEditorLetter);
+          this.dotsDirty = false;
+          const count = this.dotsImport.valid;
+          this.dotsImport = null;
+          this.showToast(`Добавлено ${count} ${this.dotsLettersWord(count)}`);
+          this.render();
+        }
+        break;
       case 'dots-board': {
         const svg = target as unknown as SVGSVGElement;
         const point = this.dotsPointFromEvent(event, svg);
@@ -1838,7 +1880,16 @@ export class App {
 
   private onChange = (event: Event): void => {
     const input = event.target as HTMLInputElement | null;
-    if (!input || input.type !== 'checkbox') return;
+    if (!input) return;
+
+    if ('dotsImport' in input.dataset) {
+      const file = input.files?.[0];
+      input.value = '';
+      if (file) void this.importDotsFile(file);
+      return;
+    }
+
+    if (input.type !== 'checkbox') return;
 
     if (input.dataset.setting === 'sound') {
       this.setSound(input.checked);
@@ -4344,6 +4395,83 @@ export class App {
     this.render();
   }
 
+  private dotsLettersWord(count: number): string {
+    if (count % 10 === 1 && count % 100 !== 11) return 'буква';
+    if (count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14)) {
+      return 'буквы';
+    }
+    return 'букв';
+  }
+
+  private downloadDotsTemplates(): void {
+    if (this.dotsDirty) {
+      this.showToast('Сначала сохраните букву или нажмите «Отмена»');
+      return;
+    }
+    const count = this.dotsConfiguredCount();
+    if (count === 0) {
+      this.showToast('Пока нет сохранённых букв');
+      return;
+    }
+    const data = serializeDotsTemplates(this.dotsTemplates);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const date = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = `bukvy-dots-${date}.json`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this.sfx.match();
+    this.showToast(`Скачано ${count} ${this.dotsLettersWord(count)}`);
+  }
+
+  private openDotsImportPicker(): void {
+    if (this.dotsDirty) {
+      this.showToast('Сначала сохраните букву или нажмите «Отмена»');
+      return;
+    }
+    this.root
+      .querySelector<HTMLInputElement>('[data-dots-import]')
+      ?.click();
+  }
+
+  private async importDotsFile(file: File): Promise<void> {
+    try {
+      const result = parseDotsTemplates(await file.text());
+      this.dotsImport = result;
+      this.render();
+    } catch (error) {
+      this.showToast(
+        error instanceof Error ? error.message : 'Не удалось прочитать файл',
+      );
+    }
+  }
+
+  private dotsImportDialogTemplate(): string {
+    if (!this.dotsImport) return '';
+    const { valid, total } = this.dotsImport;
+    const skipped = total - valid;
+    return `
+      <div class="dots-import-dialog" role="dialog" aria-modal="true" aria-label="Загрузка букв">
+        <div class="dots-import-card">
+          <h2>Загрузить буквы?</h2>
+          <p>В файле ${valid} ${this.dotsLettersWord(valid)}.</p>
+          ${
+            skipped > 0
+              ? `<p class="dots-import-note">Пропущено ${skipped}: шаблон не прошёл проверку.</p>`
+              : ''
+          }
+          <div class="dots-import-actions">
+            <button type="button" class="primary-btn" data-action="dots-import-replace">Заменить все</button>
+            <button type="button" class="pill-btn" data-action="dots-import-merge">Добавить</button>
+            <button type="button" class="dots-gate-cancel" data-action="dots-import-cancel">Отмена</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   private dotsHubTemplate(): string {
     const configured = this.dotsConfiguredCount();
     const stars = this.dotsStarsTotal();
@@ -4488,7 +4616,14 @@ export class App {
           <button type="button" class="dots-tool" data-action="dots-cancel">Отмена</button>
         </div>
         <div class="dots-editor-board">${this.dotsBoardSvg('editor', draft)}</div>
+        <div class="dots-file-bar">
+          <span>Набор букв:</span>
+          <button type="button" class="dots-file-btn" data-action="dots-export">Скачать в файл</button>
+          <button type="button" class="dots-file-btn" data-action="dots-import">Загрузить из файла</button>
+          <input type="file" accept=".json,application/json" data-dots-import hidden />
+        </div>
         <p class="dots-note">1) Поставь точки. 2) Соедини их линиями. Буква сохранится, когда у каждой точки будет линия.</p>
+        ${this.dotsImportDialogTemplate()}
       </section>
     `;
   }
