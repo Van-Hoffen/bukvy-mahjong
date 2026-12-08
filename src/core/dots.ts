@@ -249,13 +249,169 @@ export function mergeDotsTemplates(
   return { ...current, ...imported };
 }
 
+export interface DotsWinResult {
+  bestStars: number;
+  cleanCount: number;
+  cleanToNextStar: number;
+  /** Сколько звёзд уходит в общий кошелёк за третью чистую букву. */
+  walletAdded: number;
+}
+
+export function countCleanDotsLetters(progress: Progress): number {
+  return Object.values(progress.dots).filter((stars) => stars === 3).length;
+}
+
 export function recordDotsWin(
   progress: Progress,
   letter: string,
   stars: number,
-): number {
+): DotsWinResult {
   const previous = progress.dots[letter] ?? 0;
+  const cleanBefore = countCleanDotsLetters(progress);
   const best = Math.max(previous, Math.max(1, Math.min(3, stars)));
   progress.dots[letter] = best;
-  return best - previous;
+  const cleanAfter = countCleanDotsLetters(progress);
+  const cleanToNextStar = 3 - (cleanAfter % 3);
+  return {
+    bestStars: best,
+    cleanCount: cleanAfter,
+    cleanToNextStar,
+    walletAdded: Math.floor(cleanAfter / 3) - Math.floor(cleanBefore / 3),
+  };
+}
+
+/** Допуск, с которым точка считается лежащей на линии (в клетках). */
+export const DOTS_LINE_TOLERANCE = 0.6;
+
+export interface DotsTapResult {
+  /** Непроведённые участки, которые нужно дорисовать. */
+  edges: [number, number][];
+  /** Всё, что покрывает тап, уже нарисовано. */
+  already: boolean;
+}
+
+function distanceToLine(
+  point: DotsPoint,
+  a: DotsPoint,
+  b: DotsPoint,
+): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const length = Math.hypot(dx, dy);
+  if (length === 0) return Math.hypot(point.x - a.x, point.y - a.y);
+  return Math.abs((point.x - a.x) * dy - (point.y - a.y) * dx) / length;
+}
+
+function projectionOnLine(
+  point: DotsPoint,
+  a: DotsPoint,
+  b: DotsPoint,
+): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const length2 = dx * dx + dy * dy;
+  if (length2 === 0) return 0;
+  return ((point.x - a.x) * dx + (point.y - a.y) * dy) / length2;
+}
+
+/**
+ * Делит каждую линию в точках, которые лежат на ней. Это нужно только для
+ * игры: ребёнок может вести длинную линию по частям через промежуточные точки.
+ * Шаблон родителя и файл при этом не меняются.
+ */
+export function splitDotsEdges(letter: DotsLetter): DotsLetter {
+  const edges: [number, number][] = [];
+  const seen = new Set<string>();
+
+  const add = (a: number, b: number): void => {
+    const key = edgeKey(a, b);
+    if (seen.has(key)) return;
+    seen.add(key);
+    edges.push([a, b]);
+  };
+
+  for (const [a, b] of letter.edges) {
+    const start = letter.points[a];
+    const end = letter.points[b];
+    if (!start || !end) {
+      add(a, b);
+      continue;
+    }
+    const intermediate: Array<{ index: number; t: number }> = [];
+    letter.points.forEach((point, index) => {
+      if (index === a || index === b) return;
+      const t = projectionOnLine(point, start, end);
+      if (t <= 0.05 || t >= 0.95) return;
+      if (distanceToLine(point, start, end) > DOTS_LINE_TOLERANCE) return;
+      intermediate.push({ index, t });
+    });
+    intermediate.sort((left, right) => left.t - right.t);
+    const chain = [a, ...intermediate.map((item) => item.index), b];
+    for (let i = 0; i < chain.length - 1; i += 1) {
+      const from = chain[i];
+      const to = chain[i + 1];
+      if (from !== undefined && to !== undefined) add(from, to);
+    }
+  }
+
+  return { points: letter.points, edges };
+}
+
+/**
+ * Разбирает тап «точка → точка». Если обе точки лежат на одной цепочке
+ * коллинеарных линий, возвращает недостающие участки. Порядок и направление
+ * рисования не важны; промежуточные точки можно пропускать или проходить.
+ */
+export function resolveDotsTap(
+  letter: DotsLetter,
+  from: number,
+  to: number,
+  drawn: ReadonlySet<string>,
+): DotsTapResult | null {
+  if (from === to) return null;
+  const split = splitDotsEdges(letter);
+  const a = split.points[from];
+  const b = split.points[to];
+  if (!a || !b) return null;
+
+  const adjacency = new Map<number, number[]>();
+  for (const [left, right] of split.edges) {
+    const leftList = adjacency.get(left) ?? [];
+    leftList.push(right);
+    adjacency.set(left, leftList);
+    const rightList = adjacency.get(right) ?? [];
+    rightList.push(left);
+    adjacency.set(right, rightList);
+  }
+
+  const visited = new Set<number>([from]);
+  const path: [number, number][] = [];
+
+  const dfs = (current: number): boolean => {
+    if (current === to && path.length > 0) return true;
+    const currentPoint = split.points[current];
+    if (!currentPoint) return false;
+    const currentProjection = projectionOnLine(currentPoint, a, b);
+    for (const next of adjacency.get(current) ?? []) {
+      if (visited.has(next)) continue;
+      const nextPoint = split.points[next];
+      if (!nextPoint) continue;
+      if (distanceToLine(nextPoint, a, b) > DOTS_LINE_TOLERANCE) continue;
+      if (projectionOnLine(nextPoint, a, b) <= currentProjection + 0.001) {
+        continue;
+      }
+      visited.add(next);
+      path.push([current, next]);
+      if (dfs(next)) return true;
+      path.pop();
+      visited.delete(next);
+    }
+    return false;
+  };
+
+  if (!dfs(from)) return null;
+
+  const missing = path.filter(([left, right]) => !drawn.has(edgeKey(left, right)));
+  if (missing.length === 0) return { edges: [], already: true };
+  return { edges: missing, already: false };
 }

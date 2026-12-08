@@ -65,9 +65,12 @@ import {
   loadDotsTemplates,
   mergeDotsTemplates,
   parseDotsTemplates,
+  countCleanDotsLetters,
   recordDotsWin,
+  resolveDotsTap,
   saveDotsTemplates,
   serializeDotsTemplates,
+  splitDotsEdges,
   validateDotsLetter,
   type DotsImport,
   type DotsLetter,
@@ -138,7 +141,7 @@ const ALPHABET_ORDINALS = new Map(
   ALPHABET_DATA.map((item, index) => [item.letter, index + 1]),
 );
 
-const APP_VERSION = '0.19.1';
+const APP_VERSION = '0.19.2';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -237,13 +240,21 @@ export class App {
   private homeOpen: HomeOpenState | null = null;
   private dotsTemplates: DotsTemplates = {};
   private dotsLetter: string | null = null;
+  private dotsPlay: DotsLetter | null = null;
+  private dotsQueue: string[] = [];
+  private dotsLastLetter: string | null = null;
   private dotsDrawn = new Set<string>();
   private dotsSelected: number | null = null;
   private dotsMistakes = 0;
   private dotsWrongEdge: string | null = null;
   private dotsWrongTimer = 0;
   private dotsHints = true;
-  private dotsResult: { stars: number; added: number } | null = null;
+  private dotsResult: {
+    stars: number;
+    walletAdded: number;
+    cleanCount: number;
+    cleanToNextStar: number;
+  } | null = null;
   private dotsGateOpen = false;
   private dotsImport: DotsImport | null = null;
   private dotsEditorLetter = 'А';
@@ -4013,17 +4024,35 @@ export class App {
     return this.dotsAvailableLetters().length;
   }
 
-  private dotsStarsTotal(): number {
-    return Object.values(this.progress.dots).reduce(
-      (sum, stars) => sum + stars,
-      0,
-    );
+  private dotsTemplate(): DotsLetter | null {
+    return this.dotsPlay;
   }
 
-  private dotsTemplate(): DotsLetter | null {
-    return this.dotsLetter
-      ? this.dotsTemplates[this.dotsLetter] ?? null
-      : null;
+  private drawDotsLetter(available: string[]): string {
+    this.dotsQueue = this.dotsQueue.filter((letter) =>
+      available.includes(letter),
+    );
+    if (this.dotsQueue.length === 0) {
+      this.dotsQueue = [...available];
+      for (let i = this.dotsQueue.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const value = this.dotsQueue[i]!;
+        this.dotsQueue[i] = this.dotsQueue[j]!;
+        this.dotsQueue[j] = value;
+      }
+      if (
+        this.dotsQueue.length > 1 &&
+        this.dotsQueue[0] === this.dotsLastLetter
+      ) {
+        const swap = 1 + Math.floor(Math.random() * (this.dotsQueue.length - 1));
+        const value = this.dotsQueue[0]!;
+        this.dotsQueue[0] = this.dotsQueue[swap]!;
+        this.dotsQueue[swap] = value;
+      }
+    }
+    const choice = this.dotsQueue.shift()!;
+    this.dotsLastLetter = choice;
+    return choice;
   }
 
   private startDotsGame(letter?: string): void {
@@ -4036,8 +4065,18 @@ export class App {
     const choice =
       letter && available.includes(letter)
         ? letter
-        : available[Math.floor(Math.random() * available.length)]!;
+        : this.drawDotsLetter(available);
+    if (letter && available.includes(letter)) {
+      this.dotsQueue = this.dotsQueue.filter((item) => item !== letter);
+      this.dotsLastLetter = letter;
+    }
+    const source = this.dotsTemplates[choice];
+    if (!source) {
+      this.openDots();
+      return;
+    }
     this.dotsLetter = choice;
+    this.dotsPlay = splitDotsEdges(source);
     this.dotsDrawn.clear();
     this.dotsSelected = null;
     this.dotsMistakes = 0;
@@ -4056,12 +4095,17 @@ export class App {
     const letter = this.dotsLetter;
     if (!template || !letter) return;
     const stars = dotsStarsForMistakes(this.dotsMistakes);
-    const added = recordDotsWin(this.progress, letter, stars);
-    this.progress.alphabet.points += added;
+    const win = recordDotsWin(this.progress, letter, stars);
+    this.progress.alphabet.points += win.walletAdded;
     this.progress.lastGame = 'dots';
     this.homeOpen = 'dots';
     this.persistProgress();
-    this.dotsResult = { stars, added };
+    this.dotsResult = {
+      stars,
+      walletAdded: win.walletAdded,
+      cleanCount: win.cleanCount,
+      cleanToNextStar: win.cleanToNextStar,
+    };
     window.clearTimeout(this.dotsWrongTimer);
     this.dotsWrongEdge = null;
     this.sfx.win();
@@ -4088,18 +4132,18 @@ export class App {
     const first = this.dotsSelected;
     const key = edgeKey(first, index);
     const required = new Set(template.edges.map(([a, b]) => edgeKey(a, b)));
-    if (required.has(key) && !this.dotsDrawn.has(key)) {
-      this.dotsDrawn.add(key);
+    const tap = resolveDotsTap(template, first, index, this.dotsDrawn);
+    if (tap) {
       this.dotsSelected = null;
+      if (tap.already || tap.edges.length === 0) {
+        this.showToast('Эта линия уже есть');
+        this.renderDotsGameBoard();
+        return;
+      }
+      for (const [a, b] of tap.edges) this.dotsDrawn.add(edgeKey(a, b));
       this.sfx.match();
       if (this.dotsDrawn.size === required.size) this.finishDots();
       else this.renderDotsGameBoard();
-      return;
-    }
-    if (this.dotsDrawn.has(key)) {
-      this.dotsSelected = null;
-      this.showToast('Эта линия уже есть');
-      this.renderDotsGameBoard();
       return;
     }
     this.dotsMistakes += 1;
@@ -4474,14 +4518,16 @@ export class App {
 
   private dotsHubTemplate(): string {
     const configured = this.dotsConfiguredCount();
-    const stars = this.dotsStarsTotal();
+    const clean = countCleanDotsLetters(this.progress);
+    const nextStar = 3 - (clean % 3);
+    const earned = Math.floor(clean / 3);
     return `
       <section class="screen dots-screen dots-hub-screen">
         <header class="topbar">
           <button type="button" class="icon-btn" data-action="home" aria-label="Домой">${icon('home')}</button>
           <div class="topbar-title">
             <h2>Точки</h2>
-            <span>${configured} из 33 букв · ${stars} звёзд</span>
+            <span>${configured} из 33 букв · ${clean} чистых</span>
           </div>
           <div class="alphabet-top-actions">
             <span class="star-pill" aria-label="Звёздочки">${icon('star')} ${this.progress.alphabet.points}</span>
@@ -4494,7 +4540,9 @@ export class App {
           <p>Точки спрятали букву. Соедини их линиями — и узнаешь, какая буква получилась.</p>
           <div class="dots-hub-stats">
             <span>${configured} букв готово</span>
-            <span>${stars} звёзд собрано</span>
+            <span>${clean} чистых</span>
+            <span>${earned} ★ заработано</span>
+            <span>до звезды: ${nextStar}</span>
           </div>
           <div class="dots-hub-actions">
             <button type="button" class="primary-btn" data-action="dots-play" ${configured ? '' : 'disabled'}>Играть</button>
@@ -4564,12 +4612,14 @@ export class App {
                    <div class="win-badge">${icon('sparkle')}</div>
                    <div class="dots-win-letter">${letter}</div>
                    <div class="win-stars">${this.starsMarkup(this.dotsResult.stars)}</div>
+                   <p class="dots-win-rating">Оценка буквы</p>
                    <h2>Это буква ${letter}!</h2>
                    <p class="win-text">Ошибок: ${this.dotsMistakes}${
-                     this.dotsResult.added
-                       ? ` · Звёздочки +${this.dotsResult.added}`
+                     this.dotsResult.walletAdded
+                       ? ` · +${this.dotsResult.walletAdded} ★ в копилку!`
                        : ''
                    }</p>
+                   <p class="dots-win-clean">Чистых букв: ${this.dotsResult.cleanCount} · до звезды: ${this.dotsResult.cleanToNextStar}</p>
                    <div class="win-actions">
                      <button type="button" class="primary-btn" data-action="dots-next">Дальше</button>
                      <button type="button" class="pill-btn" data-action="dots">К точкам</button>
@@ -4752,16 +4802,17 @@ export class App {
     `;
 
     const dotsConfigured = this.dotsConfiguredCount();
-    const dotsStars = this.dotsStarsTotal();
+    const dotsClean = countCleanDotsLetters(this.progress);
+    const dotsToNext = 3 - (dotsClean % 3);
     const dotsBody = `
-      ${meter(`${dotsConfigured} из 33 букв готово`, Math.round((dotsConfigured / 33) * 100))}
+      ${meter(`${dotsClean} из 33 чистых`, Math.round((dotsClean / 33) * 100))}
       <div class="ha-actions">
         <button type="button" class="ha-btn primary" data-action="dots-play" ${dotsConfigured ? '' : 'disabled'}>
           <small>Играть</small><strong>Соедини точки</strong>
         </button>
         <button type="button" class="ha-btn secondary" data-action="dots"><strong>О игре</strong></button>
       </div>
-      <p class="ha-note">${dotsConfigured ? `Настроено ${dotsConfigured} букв · ${dotsStars} звёзд` : 'Родитель настраивает буквы в разделе «Точки»'} </p>
+      <p class="ha-note">${dotsConfigured ? `Настроено ${dotsConfigured} букв · ${dotsClean} чистых · до ★ ${dotsToNext}` : 'Родитель настраивает буквы в разделе «Точки»'} </p>
     `;
 
     return `
@@ -4816,7 +4867,7 @@ export class App {
           })}
           ${this.homeRowTemplate('dots', open, {
             name: 'Точки',
-            meta: `${dotsConfigured} из 33 букв · ${dotsStars} звёзд`,
+            meta: `${dotsConfigured} из 33 букв · ${dotsClean} чистых`,
             tag: 'Игра',
             tagClass: 'game',
             spine: '✏',
