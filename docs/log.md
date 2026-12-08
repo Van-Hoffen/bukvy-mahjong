@@ -641,5 +641,5 @@ npm run preview
   консоли.
 - Скриншоты: `docs/screens/dots-game.webp`, `docs/screens/dots-editor.webp`.
 - ТЗ — `docs/dots.md`; rationale — `docs/decisions/2026-12-08-dots.md`.
-- Живая версия — по-прежнему 0.18.1 (commit `568d2df`); деплой 0.19.0 не
-  подтверждён.
+- Деплой 0.19.0 подтверждён: GitHub Actions success, живая страница отдаёт
+  0.19.0 (commit `116dcf8`, asset `index-BUezNrZ7.js`).

@@ -7,9 +7,8 @@
 арт-картинками; «Порядок» — крупные буквы на L3/L4 и уровень «Десять»; профили
 детей.
 **Каталог:** репозиторий `mahjong-project` (открывать как workspace проекта)
-**Живая версия:** https://van-hoffen.github.io/bukvy-mahjong/ — 0.18.1
-(commit `568d2df`, деплой GitHub Pages подтверждён). 0.19.0 ещё не задеплоена —
-деплой не подтверждён.
+**Живая версия:** https://van-hoffen.github.io/bukvy-mahjong/ — 0.19.0
+(commit `116dcf8`, деплой GitHub Pages подтверждён).
 **Репозиторий:** https://github.com/Van-Hoffen/bukvy-mahjong
 
 ## Что сделано
@@ -192,7 +191,8 @@
   компактный лейаут короткой высоты; без горизонтального overflow и ошибок
   консоли.
 - Скриншоты: `docs/screens/dots-game.webp`, `docs/screens/dots-editor.webp`.
-- Деплой 0.19.0 не подтверждён; на живой странице 0.18.1 (commit `568d2df`).
+- Деплой 0.19.0 подтверждён: GitHub Actions success, на живой странице
+  отдаётся 0.19.0 (commit `116dcf8`, asset `index-BUezNrZ7.js`).
 
 ### Ранее (0.18.1)
 
