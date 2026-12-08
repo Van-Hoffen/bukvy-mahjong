@@ -789,7 +789,7 @@ npm run preview
   «Порядок» показывают новые карточки; без ошибок консоли и горизонтального
   overflow.
 - Скриншот `docs/screens/alphabet-art.webp` обновлён.
-- Живая версия — 0.19.3 (commit `9e49761`, деплой подтверждён); 0.20.0 не
-  задеплоена.
+- Деплой 0.20.0 подтверждён: GitHub Actions success, живая страница отдаёт
+  0.20.0 (commit `d663b43`, asset `index-FQ1JYwTz.js`).
 - Rationale — `docs/decisions/2026-12-08-art-pack.md`; сессия —
   `docs/sessions/2026-12-08-art-pack-16.md`.
