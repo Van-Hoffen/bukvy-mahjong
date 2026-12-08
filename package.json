@@ -1,9 +1,9 @@
 {
   "name": "bukvy-mahjong",
   "private": true,
-  "version": "0.18.1",
+  "version": "0.19.0",
   "type": "module",
-  "description": "Хаб игр с буквами для детей 5–7 лет: азбука, маджонг, «Порядок», награда «Красный шарик»",
+  "description": "Хаб игр с буквами для детей 5–7 лет: азбука, маджонг, «Порядок», «Точки», награда «Красный шарик»",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",

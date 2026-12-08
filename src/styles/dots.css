@@ -1,0 +1,504 @@
+/* «Точки» — буква на тетрадной клетке 12×16. */
+
+.dots-screen {
+  min-height: 100dvh;
+  padding: calc(10px + var(--safe-top)) 12px calc(18px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.dots-screen .topbar {
+  width: 100%;
+  max-width: 980px;
+  gap: 8px;
+  padding: calc(8px + var(--safe-top)) 8px 4px;
+}
+
+.dots-screen .topbar .icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+
+.dots-screen .alphabet-top-actions {
+  gap: 6px;
+}
+
+.dots-screen .topbar-title h2 {
+  font-size: 20px;
+}
+
+.dots-screen .star-pill {
+  min-height: 36px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .dots-screen .topbar-title span {
+    display: none;
+  }
+}
+
+.dots-hub-screen {
+  justify-content: flex-start;
+}
+
+.dots-hub-card {
+  width: min(560px, 100%);
+  margin: auto;
+  padding: 26px 24px 24px;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(240, 182, 74, 0.16), transparent 55%),
+    linear-gradient(160deg, #fbf5e4, #efe4c8);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.dots-hub-card h2 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.dots-hub-card p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.dots-hub-mark {
+  width: 74px;
+  height: 74px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  font-size: 44px;
+  color: var(--jade);
+  background:
+    linear-gradient(rgba(63, 154, 112, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(63, 154, 112, 0.16) 1px, transparent 1px),
+    #fffdf6;
+  background-size: 12px 12px;
+  border: 2px solid rgba(63, 154, 112, 0.35);
+  box-shadow: 0 6px 14px rgba(36, 61, 50, 0.14);
+}
+
+.dots-hub-stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.dots-hub-stats span {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(36, 61, 50, 0.08);
+}
+
+.dots-hub-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+/* Родительский шлюз */
+
+.dots-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 31, 25, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.dots-gate-card {
+  width: min(360px, 100%);
+  padding: 24px;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #fbf5e4, #efe4c8);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.dots-gate-card h2 {
+  margin: 0 0 6px;
+}
+
+.dots-gate-card p {
+  margin: 0 0 16px;
+  color: var(--ink-soft);
+}
+
+.dots-gate-answers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.dots-gate-answers button {
+  min-height: 56px;
+  border-radius: 16px;
+  border: 2px solid rgba(36, 61, 50, 0.18);
+  background: #fffdf6;
+  color: var(--ink);
+  font: inherit;
+  font-size: 24px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.dots-gate-answers button:active {
+  transform: scale(0.97);
+}
+
+.dots-gate-cancel {
+  margin-top: 14px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Игра */
+
+.dots-game-screen,
+.dots-editor-screen {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.dots-task {
+  text-align: center;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dots-task h2 {
+  margin: 0;
+  font-size: clamp(17px, 2.4vw, 22px);
+}
+
+.dots-task span {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.dots-board {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.dots-board-svg {
+  width: min(100%, 100cqw, calc(100cqh * 0.76744));
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 13.2 / 17.2;
+  border-radius: 18px;
+  background: #fffdf6;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.dots-grid-line {
+  stroke: rgba(63, 154, 112, 0.2);
+  stroke-width: 0.025;
+}
+
+.dots-edge {
+  stroke: var(--jade, #3f9a70);
+  stroke-width: 0.13;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.dots-edge.is-wrong {
+  stroke: var(--coral, #d95f4b);
+}
+
+.dots-hit {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.dots-point {
+  fill: #f0b64a;
+  stroke: #fffdf6;
+  stroke-width: 0.12;
+}
+
+.dots-point-group {
+  cursor: pointer;
+}
+
+.dots-point.is-selected {
+  fill: var(--coral, #d95f4b);
+}
+
+.dots-point-ring {
+  fill: none;
+  stroke: var(--coral, #d95f4b);
+  stroke-width: 0.07;
+  opacity: 0.8;
+}
+
+.dots-number {
+  font-size: 0.34px;
+  font-weight: 800;
+  fill: rgba(36, 61, 50, 0.66);
+}
+
+.dots-status {
+  margin: 0;
+  text-align: center;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.dots-note {
+  margin: 0;
+  max-width: 560px;
+  text-align: center;
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.dots-hint-toggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dots-hint-toggle[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+
+.dots-hint-toggle .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.dots-win-letter {
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--jade);
+  text-shadow: 0 0.03em 0 #fffdf6;
+}
+
+/* Редактор */
+
+.dots-editor-screen {
+  gap: 8px;
+}
+
+.dots-letter-strip {
+  width: 100%;
+  max-width: 980px;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  scrollbar-width: thin;
+}
+
+.dots-letter-chip {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 2px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.dots-letter-chip.is-ready {
+  border-color: rgba(240, 182, 74, 0.6);
+  color: var(--gold);
+}
+
+.dots-letter-chip.is-active {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+
+.dots-editor-toolbar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.dots-tool {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dots-tool.is-active {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+
+.dots-editor-board {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.dots-editor-board .dots-board-svg {
+  cursor: crosshair;
+}
+
+.dots-save-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+@media (max-height: 640px) {
+  .dots-screen {
+    gap: 6px;
+    padding-top: calc(4px + var(--safe-top));
+  }
+
+  .dots-note,
+  .dots-status {
+    font-size: 10px;
+  }
+
+  .dots-task span {
+    display: none;
+  }
+}
+
+@media (max-height: 520px) {
+  .dots-screen {
+    gap: 4px;
+    padding: calc(2px + var(--safe-top)) 8px calc(4px + var(--safe-bottom));
+  }
+
+  .dots-screen .topbar {
+    padding: calc(2px + var(--safe-top)) 4px 0;
+  }
+
+  .dots-screen .topbar .icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .dots-screen .topbar-title h2 {
+    font-size: 16px;
+  }
+
+  .dots-screen .star-pill {
+    min-height: 32px;
+  }
+
+  .dots-task h2 {
+    font-size: 14px;
+  }
+
+  .dots-task span {
+    display: none;
+  }
+
+  .dots-status,
+  .dots-note {
+    display: none;
+  }
+
+  .dots-hub-card {
+    margin: 8px auto;
+    padding: 16px 18px;
+    gap: 8px;
+  }
+
+  .dots-hub-mark {
+    width: 54px;
+    height: 54px;
+    font-size: 32px;
+  }
+
+  .dots-letter-strip {
+    padding: 0 0 4px;
+  }
+
+  .dots-letter-chip {
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+  }
+
+  .dots-editor-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    width: 100%;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .dots-tool {
+    flex: 0 0 auto;
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+}

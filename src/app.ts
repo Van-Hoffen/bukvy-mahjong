@@ -56,6 +56,20 @@ import {
   swapOrderAt,
 } from './core/alphabet-order';
 import {
+  DOTS_COLS,
+  DOTS_DEMOS,
+  DOTS_GATE_ANSWER,
+  DOTS_ROWS,
+  dotsStarsForMistakes,
+  edgeKey,
+  loadDotsTemplates,
+  recordDotsWin,
+  saveDotsTemplates,
+  validateDotsLetter,
+  type DotsLetter,
+  type DotsTemplates,
+} from './core/dots';
+import {
   ORDER_LEVELS,
   ORDER_LEVEL_COUNT,
   createOrderBoard,
@@ -93,6 +107,9 @@ type Screen =
   | 'run'
   | 'alphabet'
   | 'mahjong'
+  | 'dots'
+  | 'dots-game'
+  | 'dots-editor'
   | 'order'
   | 'order-game'
   | 'profiles'
@@ -117,7 +134,7 @@ const ALPHABET_ORDINALS = new Map(
   ALPHABET_DATA.map((item, index) => [item.letter, index + 1]),
 );
 
-const APP_VERSION = '0.18.1';
+const APP_VERSION = '0.19.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -214,6 +231,21 @@ export class App {
   private orderResult: { stars: number; added: number; moves: number } | null =
     null;
   private homeOpen: HomeOpenState | null = null;
+  private dotsTemplates: DotsTemplates = {};
+  private dotsLetter: string | null = null;
+  private dotsDrawn = new Set<string>();
+  private dotsSelected: number | null = null;
+  private dotsMistakes = 0;
+  private dotsWrongEdge: string | null = null;
+  private dotsWrongTimer = 0;
+  private dotsHints = true;
+  private dotsResult: { stars: number; added: number } | null = null;
+  private dotsGateOpen = false;
+  private dotsEditorLetter = 'А';
+  private dotsDraft: DotsLetter = { points: [], edges: [] };
+  private dotsTool: 'point' | 'line' | 'erase' = 'point';
+  private dotsEditorSelected: number | null = null;
+  private dotsDirty = false;
   private alphabetOrder: string[] = [];
   private alphabetOrderSelected: number | null = null;
   private alphabetOrderMoves = 0;
@@ -265,6 +297,7 @@ export class App {
     this.profiles = loadProfiles();
     this.activeChild = activeProfile(this.profiles);
     this.progress = this.activeChild.progress;
+    this.dotsTemplates = loadDotsTemplates();
     this.sfx = new Sfx(this.progress.settings.sound);
     this.voice = new Voice(
       this.progress.settings.sound && this.progress.settings.voice,
@@ -918,7 +951,9 @@ export class App {
           ? 'order'
           : game === 'redball'
             ? 'ball'
-            : 'alpha';
+            : game === 'dots'
+              ? 'dots'
+              : 'alpha';
     this.persistProgress();
   }
 
@@ -946,6 +981,10 @@ export class App {
         this.prepareAlphabet();
         this.show('alphabet');
       }
+      return;
+    }
+    if (this.progress.lastGame === 'dots') {
+      this.openDots();
       return;
     }
     this.prepareAlphabet();
@@ -1498,6 +1537,93 @@ export class App {
       case 'order-levels':
         this.openOrderLevels();
         break;
+      case 'dots':
+        this.openDots();
+        break;
+      case 'dots-editor-back':
+        if (this.dotsDirty) {
+          this.showToast('Сначала сохраните букву или нажмите «Отмена»');
+          break;
+        }
+        this.openDots();
+        break;
+      case 'dots-play':
+        this.startDotsGame();
+        break;
+      case 'dots-next':
+        this.startDotsGame();
+        break;
+      case 'dots-hints':
+        this.dotsHints = !this.dotsHints;
+        this.sfx.click();
+        this.render();
+        break;
+      case 'dots-parents':
+        this.openDotsGate();
+        break;
+      case 'dots-gate-cancel':
+        this.dotsGateOpen = false;
+        this.render();
+        break;
+      case 'dots-gate-answer': {
+        const answer = target.dataset.answer;
+        if (answer !== DOTS_GATE_ANSWER) {
+          this.sfx.blocked();
+          this.showToast('Неверный ответ');
+          break;
+        }
+        this.sfx.match();
+        this.openDotsEditor();
+        break;
+      }
+      case 'dots-edit-letter': {
+        const letter = target.dataset.letter;
+        if (letter) this.switchDotsEditorLetter(letter);
+        break;
+      }
+      case 'dots-tool': {
+        const tool = target.dataset.tool;
+        if (tool === 'point' || tool === 'line' || tool === 'erase') {
+          this.dotsTool = tool;
+          this.dotsEditorSelected = null;
+          this.sfx.click();
+          this.render();
+        }
+        break;
+      }
+      case 'dots-undo-edge':
+        this.undoDotsEdge();
+        break;
+      case 'dots-clear':
+        this.clearDotsDraft();
+        break;
+      case 'dots-demo':
+        this.resetDotsDraft();
+        break;
+      case 'dots-save':
+        this.saveDotsDraft();
+        break;
+      case 'dots-cancel':
+        this.cancelDotsDraft();
+        break;
+      case 'dots-board': {
+        const svg = target as unknown as SVGSVGElement;
+        const point = this.dotsPointFromEvent(event, svg);
+        if (!point) break;
+        const template = this.dotsTemplate();
+        if (!template) break;
+        const index = template.points.findIndex(
+          (item) => item.x === point.x && item.y === point.y,
+        );
+        if (index >= 0) this.handleDotsPoint(index);
+        break;
+      }
+      case 'dots-editor-board': {
+        const svg = target as unknown as SVGSVGElement;
+        const point = this.dotsPointFromEvent(event, svg);
+        if (point) this.handleDotsEditorPoint(point);
+        break;
+      }
       case 'profiles':
         this.clearRun();
         this.show('profiles');
@@ -1952,6 +2078,15 @@ export class App {
         break;
       case 'order-game':
         this.renderOrderGame();
+        break;
+      case 'dots':
+        this.root.innerHTML = this.dotsHubTemplate();
+        break;
+      case 'dots-game':
+        this.root.innerHTML = this.dotsGameTemplate();
+        break;
+      case 'dots-editor':
+        this.root.innerHTML = this.dotsEditorTemplate();
         break;
       case 'profiles':
         this.root.innerHTML = this.profilesTemplate();
@@ -3817,6 +3952,547 @@ export class App {
     `;
   }
 
+  private dotsAvailableLetters(): string[] {
+    return Object.keys(this.dotsTemplates).filter(
+      (letter) => !validateDotsLetter(this.dotsTemplates[letter]!),
+    );
+  }
+
+  private dotsConfiguredCount(): number {
+    return this.dotsAvailableLetters().length;
+  }
+
+  private dotsStarsTotal(): number {
+    return Object.values(this.progress.dots).reduce(
+      (sum, stars) => sum + stars,
+      0,
+    );
+  }
+
+  private dotsTemplate(): DotsLetter | null {
+    return this.dotsLetter
+      ? this.dotsTemplates[this.dotsLetter] ?? null
+      : null;
+  }
+
+  private startDotsGame(letter?: string): void {
+    const available = this.dotsAvailableLetters();
+    if (available.length === 0) {
+      this.showToast('Родитель ещё не настроил ни одной буквы');
+      this.openDots();
+      return;
+    }
+    const choice =
+      letter && available.includes(letter)
+        ? letter
+        : available[Math.floor(Math.random() * available.length)]!;
+    this.dotsLetter = choice;
+    this.dotsDrawn.clear();
+    this.dotsSelected = null;
+    this.dotsMistakes = 0;
+    this.dotsWrongEdge = null;
+    this.dotsResult = null;
+    window.clearTimeout(this.dotsWrongTimer);
+    this.setLastGame('dots');
+    this.homeOpen = 'dots';
+    this.screen = 'dots-game';
+    window.scrollTo(0, 0);
+    this.render();
+  }
+
+  private finishDots(): void {
+    const template = this.dotsTemplate();
+    const letter = this.dotsLetter;
+    if (!template || !letter) return;
+    const stars = dotsStarsForMistakes(this.dotsMistakes);
+    const added = recordDotsWin(this.progress, letter, stars);
+    this.progress.alphabet.points += added;
+    this.progress.lastGame = 'dots';
+    this.homeOpen = 'dots';
+    this.persistProgress();
+    this.dotsResult = { stars, added };
+    window.clearTimeout(this.dotsWrongTimer);
+    this.dotsWrongEdge = null;
+    this.sfx.win();
+    void this.voice.speakToken(letter, 'letter');
+    this.render();
+  }
+
+  private handleDotsPoint(index: number): void {
+    const template = this.dotsTemplate();
+    if (!template || this.dotsResult) return;
+    if (index < 0 || index >= template.points.length) return;
+    if (this.dotsSelected === null) {
+      this.dotsSelected = index;
+      this.sfx.select();
+      this.renderDotsGameBoard();
+      return;
+    }
+    if (this.dotsSelected === index) {
+      this.dotsSelected = null;
+      this.sfx.click();
+      this.renderDotsGameBoard();
+      return;
+    }
+    const first = this.dotsSelected;
+    const key = edgeKey(first, index);
+    const required = new Set(template.edges.map(([a, b]) => edgeKey(a, b)));
+    if (required.has(key) && !this.dotsDrawn.has(key)) {
+      this.dotsDrawn.add(key);
+      this.dotsSelected = null;
+      this.sfx.match();
+      if (this.dotsDrawn.size === required.size) this.finishDots();
+      else this.renderDotsGameBoard();
+      return;
+    }
+    if (this.dotsDrawn.has(key)) {
+      this.dotsSelected = null;
+      this.showToast('Эта линия уже есть');
+      this.renderDotsGameBoard();
+      return;
+    }
+    this.dotsMistakes += 1;
+    this.dotsSelected = null;
+    this.dotsWrongEdge = key;
+    this.sfx.blocked();
+    this.renderDotsGameBoard();
+    window.clearTimeout(this.dotsWrongTimer);
+    this.dotsWrongTimer = window.setTimeout(() => {
+      this.dotsWrongEdge = null;
+      if (this.screen === 'dots-game') this.renderDotsGameBoard();
+    }, 500);
+  }
+
+  private renderDotsGameBoard(): void {
+    const board = this.root.querySelector<HTMLElement>('#dots-board');
+    if (!board) return;
+    const template = this.dotsTemplate();
+    if (!template) return;
+    board.innerHTML = this.dotsBoardSvg('game', template);
+    const status = this.root.querySelector<HTMLElement>('#dots-status');
+    if (status) {
+      status.textContent = `Линии: ${this.dotsDrawn.size} / ${template.edges.length} · Ошибки: ${this.dotsMistakes}`;
+    }
+  }
+
+  private dotsBoardSvg(
+    mode: 'game' | 'editor',
+    letter: DotsLetter,
+  ): string {
+    const grid: string[] = [];
+    for (let x = 0; x <= DOTS_COLS; x += 1) {
+      grid.push(
+        `<line class="dots-grid-line" x1="${x}" y1="0" x2="${x}" y2="${DOTS_ROWS}"/>`,
+      );
+    }
+    for (let y = 0; y <= DOTS_ROWS; y += 1) {
+      grid.push(
+        `<line class="dots-grid-line" x1="0" y1="${y}" x2="${DOTS_COLS}" y2="${y}"/>`,
+      );
+    }
+
+    const pairs: Array<{ a: number; b: number; cls: string }> = [];
+    if (mode === 'editor') {
+      letter.edges.forEach(([a, b]) => pairs.push({ a, b, cls: 'is-done' }));
+    } else {
+      for (const key of this.dotsDrawn) {
+        const [a, b] = key.split('-').map(Number);
+        if (a !== undefined && b !== undefined) {
+          pairs.push({ a, b, cls: 'is-done' });
+        }
+      }
+      if (this.dotsWrongEdge) {
+        const [a, b] = this.dotsWrongEdge.split('-').map(Number);
+        if (a !== undefined && b !== undefined) {
+          pairs.push({ a, b, cls: 'is-wrong' });
+        }
+      }
+    }
+
+    const edges = pairs
+      .map(({ a, b, cls }) => {
+        const p = letter.points[a];
+        const q = letter.points[b];
+        if (!p || !q) return '';
+        return `<line class="dots-edge ${cls}" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`;
+      })
+      .join('');
+
+    const numbers = mode === 'editor' || this.dotsHints;
+    const points = letter.points
+      .map((point, index) => {
+        const selected =
+          mode === 'editor'
+            ? this.dotsEditorSelected === index
+            : this.dotsSelected === index;
+        return `<g class="dots-point-group">
+          <circle class="dots-hit" cx="${point.x}" cy="${point.y}" r="0.55"/>
+          <circle class="dots-point ${selected ? 'is-selected' : ''}" cx="${point.x}" cy="${point.y}" r="0.3"/>
+          ${
+            selected
+              ? `<circle class="dots-point-ring" cx="${point.x}" cy="${point.y}" r="0.42"/>`
+              : ''
+          }
+          ${
+            numbers
+              ? `<text class="dots-number" x="${point.x + 0.3}" y="${point.y - 0.24}">${index + 1}</text>`
+              : ''
+          }
+        </g>`;
+      })
+      .join('');
+
+    return `<svg class="dots-board-svg" viewBox="-0.6 -0.6 13.2 17.2" preserveAspectRatio="xMidYMid meet" data-action="${
+      mode === 'editor' ? 'dots-editor-board' : 'dots-board'
+    }" role="img" aria-label="Поле из 12 на 16 клеток">
+      <g class="dots-grid">${grid.join('')}</g>
+      <g class="dots-edges">${edges}</g>
+      <g class="dots-points">${points}</g>
+    </svg>`;
+  }
+
+  private dotsPointFromEvent(
+    event: MouseEvent,
+    svg: SVGSVGElement,
+  ): { x: number; y: number } | null {
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return null;
+    const point = svg.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    const local = point.matrixTransform(matrix.inverse());
+    const x = Math.round(local.x);
+    const y = Math.round(local.y);
+    if (x < 0 || x > DOTS_COLS || y < 0 || y > DOTS_ROWS) return null;
+    return { x, y };
+  }
+
+  private openDots(): void {
+    this.clearRun();
+    this.setLastGame('dots');
+    this.screen = 'dots';
+    this.dotsGateOpen = false;
+    window.scrollTo(0, 0);
+    this.render();
+  }
+
+  private openDotsGate(): void {
+    this.dotsGateOpen = true;
+    this.render();
+  }
+
+  private openDotsEditor(letter = this.dotsEditorLetter): void {
+    this.dotsEditorLetter = letter;
+    this.dotsDraft = this.dotsDraftFor(letter);
+    this.dotsEditorSelected = null;
+    this.dotsTool = 'point';
+    this.dotsDirty = false;
+    this.dotsGateOpen = false;
+    this.screen = 'dots-editor';
+    window.scrollTo(0, 0);
+    this.render();
+  }
+
+  private dotsDraftFor(letter: string): DotsLetter {
+    const template = this.dotsTemplates[letter];
+    if (template) {
+      return {
+        points: template.points.map((point) => ({ ...point })),
+        edges: template.edges.map(([a, b]) => [a, b]),
+      };
+    }
+    return { points: [], edges: [] };
+  }
+
+  private switchDotsEditorLetter(letter: string): void {
+    if (this.dotsDirty) {
+      this.showToast('Сначала сохраните текущую букву');
+      return;
+    }
+    this.dotsEditorLetter = letter;
+    this.dotsDraft = this.dotsDraftFor(letter);
+    this.dotsEditorSelected = null;
+    this.render();
+  }
+
+  private cancelDotsDraft(): void {
+    this.dotsDraft = this.dotsDraftFor(this.dotsEditorLetter);
+    this.dotsEditorSelected = null;
+    this.dotsDirty = false;
+    this.render();
+  }
+
+  private saveDotsDraft(): void {
+    if (this.dotsDraft.points.length === 0 && this.dotsDraft.edges.length === 0) {
+      delete this.dotsTemplates[this.dotsEditorLetter];
+      saveDotsTemplates(this.dotsTemplates);
+      this.dotsDirty = false;
+      this.showToast(`Буква ${this.dotsEditorLetter} удалена`);
+      this.render();
+      return;
+    }
+    const error = validateDotsLetter(this.dotsDraft);
+    if (error) {
+      this.showToast(error);
+      return;
+    }
+    this.dotsTemplates[this.dotsEditorLetter] = {
+      points: this.dotsDraft.points.map((point) => ({ ...point })),
+      edges: this.dotsDraft.edges.map(([a, b]) => [a, b]),
+    };
+    saveDotsTemplates(this.dotsTemplates);
+    this.dotsDirty = false;
+    this.sfx.match();
+    this.showToast(`Буква ${this.dotsEditorLetter} сохранена`);
+    this.render();
+  }
+
+  private clearDotsDraft(): void {
+    this.dotsDraft = { points: [], edges: [] };
+    this.dotsEditorSelected = null;
+    this.dotsDirty = true;
+    this.render();
+  }
+
+  private resetDotsDraft(): void {
+    const demo = DOTS_DEMOS[this.dotsEditorLetter];
+    if (!demo) {
+      this.showToast('Для этой буквы демо нет');
+      return;
+    }
+    this.dotsDraft = {
+      points: demo.points.map((point) => ({ ...point })),
+      edges: demo.edges.map(([a, b]) => [a, b]),
+    };
+    this.dotsEditorSelected = null;
+    this.dotsDirty = true;
+    this.render();
+  }
+
+  private undoDotsEdge(): void {
+    if (this.dotsDraft.edges.length === 0) return;
+    this.dotsDraft.edges.pop();
+    this.dotsDirty = true;
+    this.render();
+  }
+
+  private findDotsPointIndex(x: number, y: number): number {
+    return this.dotsDraft.points.findIndex(
+      (point) => point.x === x && point.y === y,
+    );
+  }
+
+  private removeDotsPoint(index: number): void {
+    this.dotsDraft.points.splice(index, 1);
+    const remap = (value: number): number =>
+      value === index ? -1 : value > index ? value - 1 : value;
+    this.dotsDraft.edges = this.dotsDraft.edges
+      .map(([a, b]) => [remap(a), remap(b)] as [number, number])
+      .filter(([a, b]) => a >= 0 && b >= 0);
+    this.dotsDirty = true;
+    this.render();
+  }
+
+  private handleDotsEditorPoint(point: { x: number; y: number }): void {
+    if (this.dotsTool === 'point') {
+      if (this.findDotsPointIndex(point.x, point.y) >= 0) {
+        this.showToast('Здесь уже есть точка');
+        return;
+      }
+      this.dotsDraft.points.push({ x: point.x, y: point.y });
+      this.dotsDirty = true;
+      this.sfx.select();
+      this.render();
+      return;
+    }
+    const index = this.findDotsPointIndex(point.x, point.y);
+    if (index < 0) {
+      if (this.dotsTool === 'erase') {
+        this.showToast('Нажми на точку, которую нужно убрать');
+      }
+      return;
+    }
+    if (this.dotsTool === 'erase') {
+      this.removeDotsPoint(index);
+      return;
+    }
+    if (this.dotsEditorSelected === null) {
+      this.dotsEditorSelected = index;
+      this.sfx.select();
+      this.render();
+      return;
+    }
+    if (this.dotsEditorSelected === index) {
+      this.dotsEditorSelected = null;
+      this.sfx.click();
+      this.render();
+      return;
+    }
+    const a = this.dotsEditorSelected;
+    const b = index;
+    const key = edgeKey(a, b);
+    if (
+      this.dotsDraft.edges.some(([x, y]) => edgeKey(x, y) === key)
+    ) {
+      this.showToast('Такая линия уже есть');
+      return;
+    }
+    this.dotsDraft.edges.push([a, b]);
+    this.dotsEditorSelected = null;
+    this.dotsDirty = true;
+    this.sfx.match();
+    this.render();
+  }
+
+  private dotsHubTemplate(): string {
+    const configured = this.dotsConfiguredCount();
+    const stars = this.dotsStarsTotal();
+    return `
+      <section class="screen dots-screen dots-hub-screen">
+        <header class="topbar">
+          <button type="button" class="icon-btn" data-action="home" aria-label="Домой">${icon('home')}</button>
+          <div class="topbar-title">
+            <h2>Точки</h2>
+            <span>${configured} из 33 букв · ${stars} звёзд</span>
+          </div>
+          <div class="alphabet-top-actions">
+            <span class="star-pill" aria-label="Звёздочки">${icon('star')} ${this.progress.alphabet.points}</span>
+            <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран">${icon('expand')}</button>
+          </div>
+        </header>
+        <div class="dots-hub-card">
+          <span class="dots-hub-mark" aria-hidden="true">•</span>
+          <h2>Соедини точки</h2>
+          <p>Точки спрятали букву. Соедини их линиями — и узнаешь, какая буква получилась.</p>
+          <div class="dots-hub-stats">
+            <span>${configured} букв готово</span>
+            <span>${stars} звёзд собрано</span>
+          </div>
+          <div class="dots-hub-actions">
+            <button type="button" class="primary-btn" data-action="dots-play" ${configured ? '' : 'disabled'}>Играть</button>
+            <button type="button" class="pill-btn" data-action="dots-parents">
+              <span class="pill-icon">${icon('gear')}</span>Родителям
+            </button>
+          </div>
+          ${
+            configured
+              ? ''
+              : `<p class="screen-note">Попроси родителя настроить буквы: «Родителям» → «Точки».</p>`
+          }
+        </div>
+        ${this.dotsGateOpen ? this.dotsGateTemplate() : ''}
+      </section>
+    `;
+  }
+
+  private dotsGateTemplate(): string {
+    return `
+      <div class="dots-gate" data-dots-gate role="dialog" aria-modal="true" aria-label="Проверка для родителей">
+        <div class="dots-gate-card">
+          <h2>Родителям</h2>
+          <p>Сколько будет <b>7 × 8</b>?</p>
+          <div class="dots-gate-answers">
+            <button type="button" data-action="dots-gate-answer" data-answer="54">54</button>
+            <button type="button" data-action="dots-gate-answer" data-answer="${DOTS_GATE_ANSWER}">56</button>
+            <button type="button" data-action="dots-gate-answer" data-answer="63">63</button>
+          </div>
+          <button type="button" class="dots-gate-cancel" data-action="dots-gate-cancel">Отмена</button>
+        </div>
+      </div>
+    `;
+  }
+
+  private dotsGameTemplate(): string {
+    const template = this.dotsTemplate();
+    const letter = this.dotsLetter;
+    if (!template || !letter) return '';
+    return `
+      <section class="screen dots-screen dots-game-screen">
+        <header class="topbar">
+          <button type="button" class="icon-btn" data-action="dots" aria-label="К точкам">${icon('back')}</button>
+          <div class="topbar-title">
+            <h2>Точки</h2>
+            <span>Соедини точки линиями</span>
+          </div>
+          <div class="alphabet-top-actions">
+            <button type="button" class="dots-hint-toggle" data-action="dots-hints" aria-pressed="${this.dotsHints}" aria-label="Подсказки: номера точек ${this.dotsHints ? 'включены' : 'выключены'}" title="Подсказки">
+              ${icon('bulb')}
+            </button>
+            <span class="star-pill" aria-label="Звёздочки">${icon('star')} ${this.progress.alphabet.points}</span>
+            <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран">${icon('expand')}</button>
+          </div>
+        </header>
+        <div class="dots-task">
+          <h2>Какая буква спряталась?</h2>
+          <span>Соедини all точки по порядку или в любом порядке — важна только форма.</span>
+        </div>
+        <div class="dots-board" id="dots-board">${this.dotsBoardSvg('game', template)}</div>
+        <p class="dots-status" id="dots-status">Линии: ${this.dotsDrawn.size} / ${template.edges.length} · Ошибки: ${this.dotsMistakes}</p>
+        <p class="dots-note">Линии можно проводить в любом порядке. Ошибки считаются, но не мешают закончить.</p>
+        ${
+          this.dotsResult
+            ? `<div class="overlay dots-win" role="dialog" aria-modal="true" aria-label="Буква собрана">
+                 <div class="win-card">
+                   <div class="win-badge">${icon('sparkle')}</div>
+                   <div class="dots-win-letter">${letter}</div>
+                   <div class="win-stars">${this.starsMarkup(this.dotsResult.stars)}</div>
+                   <h2>Это буква ${letter}!</h2>
+                   <p class="win-text">Ошибок: ${this.dotsMistakes}${
+                     this.dotsResult.added
+                       ? ` · Звёздочки +${this.dotsResult.added}`
+                       : ''
+                   }</p>
+                   <div class="win-actions">
+                     <button type="button" class="primary-btn" data-action="dots-next">Дальше</button>
+                     <button type="button" class="pill-btn" data-action="dots">К точкам</button>
+                   </div>
+                 </div>
+               </div>`
+            : ''
+        }
+      </section>
+    `;
+  }
+
+  private dotsEditorTemplate(): string {
+    const draft = this.dotsDraft;
+    const letters = ALPHABET_DATA.map((item) => item.letter);
+    const has = this.dotsTemplates[this.dotsEditorLetter] !== undefined;
+    const letterButtons = letters
+      .map(
+        (letter) => `
+          <button type="button" class="dots-letter-chip ${
+            letter === this.dotsEditorLetter ? 'is-active' : ''
+          } ${this.dotsTemplates[letter] ? 'is-ready' : ''}" data-action="dots-edit-letter" data-letter="${letter}">${letter}</button>
+        `,
+      )
+      .join('');
+    return `
+      <section class="screen dots-screen dots-editor-screen">
+        <header class="topbar">
+          <button type="button" class="icon-btn" data-action="dots-editor-back" aria-label="К точкам">${icon('back')}</button>
+          <div class="topbar-title">
+            <h2>Буквы по точкам</h2>
+            <span>${has ? 'Буква настроена' : 'Буква пока пустая'}${this.dotsDirty ? ' · есть несохранённые изменения' : ''}</span>
+          </div>
+          <button type="button" class="primary-btn dots-save-btn" data-action="dots-save">Сохранить</button>
+        </header>
+        <div class="dots-letter-strip">${letterButtons}</div>
+        <div class="dots-editor-toolbar">
+          <button type="button" class="dots-tool ${this.dotsTool === 'point' ? 'is-active' : ''}" data-action="dots-tool" data-tool="point">Точки</button>
+          <button type="button" class="dots-tool ${this.dotsTool === 'line' ? 'is-active' : ''}" data-action="dots-tool" data-tool="line">Линии</button>
+          <button type="button" class="dots-tool ${this.dotsTool === 'erase' ? 'is-active' : ''}" data-action="dots-tool" data-tool="erase">Убрать точку</button>
+          <button type="button" class="dots-tool" data-action="dots-undo-edge">Убрать линию</button>
+          <button type="button" class="dots-tool" data-action="dots-clear">Очистить</button>
+          <button type="button" class="dots-tool" data-action="dots-demo">Демо</button>
+          <button type="button" class="dots-tool" data-action="dots-cancel">Отмена</button>
+        </div>
+        <div class="dots-editor-board">${this.dotsBoardSvg('editor', draft)}</div>
+        <p class="dots-note">1) Поставь точки. 2) Соедини их линиями. Буква сохранится, когда у каждой точки будет линия.</p>
+      </section>
+    `;
+  }
+
   private homeTemplate(): string {
     const points = this.progress.alphabet.points;
     const totalLevels = (['letters', 'syllables', 'reading'] as Mode[]).reduce(
@@ -3940,6 +4616,19 @@ export class App {
       </div>
     `;
 
+    const dotsConfigured = this.dotsConfiguredCount();
+    const dotsStars = this.dotsStarsTotal();
+    const dotsBody = `
+      ${meter(`${dotsConfigured} из 33 букв готово`, Math.round((dotsConfigured / 33) * 100))}
+      <div class="ha-actions">
+        <button type="button" class="ha-btn primary" data-action="dots-play" ${dotsConfigured ? '' : 'disabled'}>
+          <small>Играть</small><strong>Соедини точки</strong>
+        </button>
+        <button type="button" class="ha-btn secondary" data-action="dots"><strong>О игре</strong></button>
+      </div>
+      <p class="ha-note">${dotsConfigured ? `Настроено ${dotsConfigured} букв · ${dotsStars} звёзд` : 'Родитель настраивает буквы в разделе «Точки»'} </p>
+    `;
+
     return `
       <section class="screen home-screen home-hub home-acc">
         <header class="hub-topbar">
@@ -3992,11 +4681,11 @@ export class App {
           })}
           ${this.homeRowTemplate('dots', open, {
             name: 'Точки',
-            meta: 'скоро',
+            meta: `${dotsConfigured} из 33 букв · ${dotsStars} звёзд`,
             tag: 'Игра',
             tagClass: 'game',
             spine: '✏',
-            body: soonBody('Обведи букву по точкам'),
+            body: dotsBody,
           })}
           ${this.homeRowTemplate('words', open, {
             name: 'Слова',
@@ -4498,7 +5187,7 @@ export class App {
           <span class="rules-badge">${icon('sparkle')}</span>
           <div>
             <h3>Игры на главной</h3>
-            <p><strong>Азбука</strong> — 33 буквы, картинки и слова. <strong>Маджонг</strong> — уровни и «Забег» с кубиками. <strong>Порядок</strong> — собери буквы по алфавиту. <strong>Красный шарик</strong> — игра-награда за звёзды.</p>
+            <p><strong>Азбука</strong> — 33 буквы, картинки и слова. <strong>Маджонг</strong> — уровни и «Забег» с кубиками. <strong>Порядок</strong> — собери буквы по алфавиту. <strong>Точки</strong> — соедини точки и узнай букву. <strong>Красный шарик</strong> — игра-награда за звёзды.</p>
             <p>Карточка «Продолжить» возвращает в последнюю игру, а «Порядок» помнит недостроенное поле.</p>
           </div>
         </div>
@@ -4553,8 +5242,15 @@ export class App {
           <article class="rules-card">
             <h3>${icon('sort')} Порядок</h3>
             <p>Нажми две буквы — они поменяются местами. Буква, вставшая на своё место, золотеет и защёлкивается.</p>
-            <p>Четыре уровня: с цифрами и картинками, без цифр, только буквы, короткое поле из 11 букв. Ошибок за попытку — не больше пяти.</p>
+            <p>Четыре уровня: с цифрами и картинками, без цифр, только буквы, поле из 10 букв. Ошибок за попытку — не больше пяти.</p>
             <p>Звёзды: без ошибок — 3, одна-две ошибки — 2, больше — 1. Уровень помнит недостроенное поле, пока ты не вернёшься.</p>
+          </article>
+
+          <article class="rules-card">
+            <h3>${icon('bulb')} Точки</h3>
+            <p>Взрослый в разделе «Точки» → «Родителям» рисует букву на клетчатой сетке 12×16: ставит точки и соединяет их линиями.</p>
+            <p>Ребёнок соединяет точки. Порядок и направление линий не важны — засчитывается только форма буквы. Ошибочная линия мигает красным, но игру не прерывает.</p>
+            <p>Звёзды: без ошибок — 3, одна-две ошибки — 2, больше — 1. Лучший результат по букве сохраняется.</p>
           </article>
 
           <article class="rules-card">

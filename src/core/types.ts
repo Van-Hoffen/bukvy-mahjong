@@ -84,7 +84,7 @@ export interface AlphabetProgress {
   stats: Record<string, AlphabetLetterStats>;
 }
 
-export type LastGame = 'alphabet' | 'mahjong' | 'order' | 'redball';
+export type LastGame = 'alphabet' | 'mahjong' | 'order' | 'redball' | 'dots';
 
 export interface OrderResume {
   levelId: string;
@@ -114,6 +114,8 @@ export interface Progress {
   alphabet: AlphabetProgress;
   /** Звёзды по уровням игры-награды «Красный шарик»: id уровня → 1–3. */
   redball: Record<string, number>;
+  /** Звёзды «Точек» по буквам: буква → 1–3. */
+  dots: Record<string, number>;
   /** Прогресс игры «Порядок»: рекорд звёзд и сохранённая партия. */
   order: OrderProgress;
   /** Последняя открытая игра — для аккордеона главного экрана. */

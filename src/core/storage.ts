@@ -19,6 +19,7 @@ export const DEFAULT_PROGRESS: Progress = {
     stats: {},
   },
   redball: {},
+  dots: {},
   order: {
     bestStars: {},
     current: null,
@@ -58,6 +59,7 @@ function cloneDefault(): Progress {
       stats: {},
     },
     redball: {},
+    dots: {},
     order: {
       bestStars: {},
       current: null,
@@ -136,6 +138,18 @@ function loadOrder(value: unknown): Progress['order'] {
   return result;
 }
 
+function loadDotsStars(value: unknown): Record<string, number> {
+  const stars: Record<string, number> = {};
+  if (!value || typeof value !== 'object') return stars;
+  for (const [letter, count] of Object.entries(value)) {
+    if (letter.length !== 1) continue;
+    if (typeof count === 'number' && count >= 1 && count <= 3) {
+      stars[letter] = Math.round(count);
+    }
+  }
+  return stars;
+}
+
 function loadLastMahjongLevel(
   value: unknown,
 ): Progress['lastMahjongLevel'] {
@@ -165,7 +179,10 @@ function loadLastRedBallLevel(value: unknown): number | null {
 }
 
 function loadLastGame(value: unknown): Progress['lastGame'] {
-  return value === 'mahjong' || value === 'order' || value === 'redball'
+  return value === 'mahjong' ||
+    value === 'order' ||
+    value === 'redball' ||
+    value === 'dots'
     ? value
     : 'alphabet';
 }
@@ -222,6 +239,7 @@ export function normalizeProgress(value: unknown): Progress {
     },
     alphabet: loadAlphabet(parsed.alphabet),
     redball: loadRedBall(parsed.redball),
+    dots: loadDotsStars(parsed.dots),
     order: loadOrder(parsed.order),
     lastGame: loadLastGame(parsed.lastGame),
     lastMahjongLevel: loadLastMahjongLevel(parsed.lastMahjongLevel),

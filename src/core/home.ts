@@ -35,6 +35,7 @@ export function homeRowForGame(game: LastGame): HomeRowId {
   if (game === 'mahjong') return 'mahjong';
   if (game === 'order') return 'order';
   if (game === 'redball') return 'ball';
+  if (game === 'dots') return 'dots';
   return 'alpha';
 }
 
