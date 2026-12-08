@@ -730,3 +730,36 @@ npm run preview
   `docs/sessions/2026-12-08-dots-taps-voice.md`.
 - Деплой 0.19.2 подтверждён: GitHub Actions success, живая страница отдаёт
   0.19.2 (commit `9963489`, asset `index-6wIG7LV8.js`).
+
+## 2026-12-08 — v0.19.3: локальная озвучка больше не падает в браузерный TTS
+
+- **Симптом.** После победы в «Точках» буква звучала роботизированным голосом
+  браузера, хотя `public/voice/letters/*.ogg` были корректны и отдавались.
+- **Причина.** В `finishDots` клип запускался до `this.render()`; `render()` →
+  `destroyBoard()` → `closeAlphabetCard()` вызывал `voice.stop()`, только что
+  созданный `<audio>` ставился на паузу, `playUrl` ловил
+  `AbortError: The play() request was interrupted by a call to pause()` и уходил
+  в `speechSynthesis`. Та же очерёдность была в похвале «Порядка» (`finishOrder`).
+- **Исправление.**
+  - `finishDots`: сначала `this.render()`, затем `voice.speakToken(letter,
+    'letter')`.
+  - `finishOrder`: сначала `this.render()`, затем `voice.playPraise(...)`.
+  - `closeAlphabetCard()` останавливает голос только если карточка
+    `[data-alphabet-card]` реально была; обычный `render()` больше не глушит
+    звук.
+  - Стандартное поощрение «Молодец!» — локальный
+    `voice/phrases/well-done.ogg`; своя фраза родителя — `speechSynthesis`, своя
+    запись важнее обоих.
+  - **Формат-фолбэк:** если OGG не загрузился или не проигрался, `playUrl`
+    повторяет тот же клип как MP3 и только потом вызывает `speechSynthesis`.
+- Проверки: `npm test` — 12 файлов, **95 тестов**; `npm run build` — успешно,
+  precache **656 entries (7443.76 KiB)**. Playwright с инструментированием
+  `HTMLMediaElement.play` и `speechSynthesis.speak`: победа за Б →
+  `voice/letters/b.ogg`, `play()` resolved, TTS — 0 вызовов;
+  `playPraise('Молодец!', null)` → `voice/phrases/well-done.ogg`, TTS — 0
+  вызовов; прерванный `b.ogg` → играет `b.mp3`, TTS — 0 вызовов.
+- Модель — `src/core/voice.ts` (`playUrl`, `playPraise`, `playPhrase`); UI —
+  `src/app.ts` (`finishDots`, `finishOrder`, `closeAlphabetCard`).
+- Живая версия — 0.19.2 (commit `9963489`); 0.19.3 не задеплоена.
+- Rationale — `docs/decisions/2026-12-08-voice-fallback-fix.md`; сессия —
+  `docs/sessions/2026-12-08-voice-fallback-fix.md`.

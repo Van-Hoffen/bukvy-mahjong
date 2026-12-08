@@ -79,12 +79,17 @@ export class Voice {
   }
 
   /**
-   * Поощрение: своя запись родителя (data URL) или системный голос.
-   * Локальный клип «Молодец» используется только как последний fallback.
+   * Поощрение: своя запись родителя, локальный клип «Молодец!» для
+   * стандартной фразы или системный голос для произвольного текста.
    */
   playPraise(text: string, customAudio: string | null): Promise<void> {
     if (!this.enabled) return Promise.resolve();
     if (customAudio) return this.playUrl(customAudio, text, 1);
+
+    const phrase = text.trim();
+    if (!phrase || phrase === 'Молодец!') {
+      return this.playPhrase('wellDone');
+    }
 
     if ('speechSynthesis' in window) {
       return this.speakFallback(text, 0.95, 1.12);
@@ -112,6 +117,7 @@ export class Voice {
     url: string,
     fallback: string,
     rate: number,
+    allowFormatFallback = true,
   ): Promise<void> {
     if (!this.enabled) return Promise.resolve();
 
@@ -132,22 +138,28 @@ export class Voice {
       };
 
       audio.addEventListener('ended', finish, { once: true });
-      audio.addEventListener('error', () => {
+      const fail = () => {
         if (settled) return;
         settled = true;
         if (this.current === audio) this.current = null;
+        if (allowFormatFallback && url.endsWith('.ogg')) {
+          void this.playUrl(
+            url.slice(0, -4) + '.mp3',
+            fallback,
+            rate,
+            false,
+          ).then(resolve);
+          return;
+        }
         void this.speakFallback(fallback).then(resolve);
-      }, { once: true });
+      };
+
+      audio.addEventListener('error', fail, { once: true });
 
       const timer = window.setTimeout(finish, 8000);
       audio.addEventListener('ended', () => window.clearTimeout(timer), { once: true });
 
-      void audio.play().catch(() => {
-        if (settled) return;
-        settled = true;
-        if (this.current === audio) this.current = null;
-        void this.speakFallback(fallback).then(resolve);
-      });
+      void audio.play().catch(fail);
     });
   }
 

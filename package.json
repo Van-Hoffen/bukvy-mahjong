@@ -1,7 +1,7 @@
 {
   "name": "bukvy-mahjong",
   "private": true,
-  "version": "0.19.2",
+  "version": "0.19.3",
   "type": "module",
   "description": "Хаб игр с буквами для детей 5–7 лет: азбука, маджонг, «Порядок», «Точки», награда «Красный шарик»",
   "scripts": {

@@ -141,7 +141,7 @@ const ALPHABET_ORDINALS = new Map(
   ALPHABET_DATA.map((item, index) => [item.letter, index + 1]),
 );
 
-const APP_VERSION = '0.19.2';
+const APP_VERSION = '0.19.3';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
@@ -559,8 +559,10 @@ export class App {
   }
 
   private closeAlphabetCard(): void {
+    const card = this.root.querySelector('[data-alphabet-card]');
+    if (!card) return;
     this.alphabetCurrent = null;
-    this.root.querySelector('[data-alphabet-card]')?.remove();
+    card.remove();
     this.voice.stop();
   }
 
@@ -885,11 +887,11 @@ export class App {
     window.clearTimeout(this.alphabetOrderHintTimer);
     this.alphabetOrderHintTimer = 0;
     this.sfx.win();
+    this.render();
     void this.voice.playPraise(
       this.progress.settings.praiseText,
       this.progress.settings.praiseAudio,
     );
-    this.render();
   }
 
   private orderSuccessTemplate(): string {
@@ -4109,8 +4111,8 @@ export class App {
     window.clearTimeout(this.dotsWrongTimer);
     this.dotsWrongEdge = null;
     this.sfx.win();
-    void this.voice.speakToken(letter, 'letter');
     this.render();
+    void this.voice.speakToken(letter, 'letter');
   }
 
   private handleDotsPoint(index: number): void {
