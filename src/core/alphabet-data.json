@@ -199,12 +199,14 @@
         {
           "word": "ЖИРАФ",
           "emoji": "🦒",
-          "audio": "zhiraf"
+          "audio": "zhiraf",
+          "art": "zhiraf"
         },
         {
           "word": "ЖЁЛУДЬ",
           "emoji": "🌰",
-          "audio": "zhyolud"
+          "audio": "zhyolud",
+          "art": "zholud"
         }
       ]
     },
@@ -219,12 +221,14 @@
         {
           "word": "ЗОНТ",
           "emoji": "☂️",
-          "audio": "zont"
+          "audio": "zont",
+          "art": "zont"
         },
         {
           "word": "ЗВЕЗДА",
           "emoji": "⭐",
-          "audio": "zvezda"
+          "audio": "zvezda",
+          "art": "zvezda"
         }
       ]
     },
@@ -234,12 +238,14 @@
         {
           "word": "ИГОЛКА",
           "emoji": "🪡",
-          "audio": "igolka"
+          "audio": "igolka",
+          "art": "igolka"
         },
         {
           "word": "ИНДЕЙКА",
           "emoji": "🦃",
-          "audio": "indeyka"
+          "audio": "indeyka",
+          "art": "indeyka"
         }
       ]
     },
@@ -260,12 +266,14 @@
         {
           "word": "КОТ",
           "emoji": "🐱",
-          "audio": "kot"
+          "audio": "kot",
+          "art": "kot"
         },
         {
           "word": "КОРОНА",
           "emoji": "👑",
-          "audio": "korona"
+          "audio": "korona",
+          "art": "korona"
         },
         {
           "word": "КЛЮЧ",
@@ -280,7 +288,8 @@
         {
           "word": "КОЗА",
           "emoji": "🐐",
-          "audio": "koza"
+          "audio": "koza",
+          "art": "koza"
         }
       ]
     },
@@ -290,17 +299,20 @@
         {
           "word": "ЛЕВ",
           "emoji": "🦁",
-          "audio": "lev"
+          "audio": "lev",
+          "art": "lev"
         },
         {
           "word": "ЛИМОН",
           "emoji": "🍋",
-          "audio": "limon"
+          "audio": "limon",
+          "art": "limon"
         },
         {
           "word": "ЛОДКА",
           "emoji": "⛵",
-          "audio": "lodka"
+          "audio": "lodka",
+          "art": "lodka"
         },
         {
           "word": "ЛИСА",
@@ -311,7 +323,8 @@
         {
           "word": "ЛУНА",
           "emoji": "🌙",
-          "audio": "luna"
+          "audio": "luna",
+          "art": "luna"
         }
       ]
     },
@@ -321,12 +334,14 @@
         {
           "word": "МЯЧ",
           "emoji": "⚽",
-          "audio": "myach"
+          "audio": "myach",
+          "art": "myach"
         },
         {
           "word": "МЕДВЕДЬ",
           "emoji": "🐻",
-          "audio": "medved"
+          "audio": "medved",
+          "art": "medved"
         },
         {
           "word": "МОРКОВЬ",
@@ -336,7 +351,8 @@
         {
           "word": "МАШИНА",
           "emoji": "🚗",
-          "audio": "mashina"
+          "audio": "mashina",
+          "art": "mashina"
         }
       ]
     },
