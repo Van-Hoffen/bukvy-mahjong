@@ -728,4 +728,5 @@ npm run preview
 - ТЗ — `docs/dots.md`; rationale —
   `docs/decisions/2026-12-08-dots-taps-economy.md`; сессия —
   `docs/sessions/2026-12-08-dots-taps-voice.md`.
-- Живая версия — 0.19.1 (commit `79f5c6e`); 0.19.2 не задеплоена.
+- Деплой 0.19.2 подтверждён: GitHub Actions success, живая страница отдаёт
+  0.19.2 (commit `9963489`, asset `index-6wIG7LV8.js`).
