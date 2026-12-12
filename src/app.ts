@@ -120,6 +120,7 @@ import { Voice } from './core/voice';
 import { pickWordHint, type WordHint } from './core/words';
 import { BoardView } from './ui/board';
 import { icon, type IconName } from './ui/icons';
+import { makeWordGameTask, shuffleBag, wordGameEntries, type ShuffleBag, type WordGameTask } from './core/word-game';
 
 type Screen =
   | 'home'
@@ -138,7 +139,8 @@ type Screen =
   | 'order-game'
   | 'profiles'
   | 'redball'
-  | 'redball-levels';
+  | 'redball-levels'
+  | 'words';
 type SoundName =
   | 'select'
   | 'click'
@@ -473,6 +475,17 @@ export class App {
   private dotsTool: 'point' | 'line' | 'erase' = 'point';
   private dotsEditorSelected: number | null = null;
   private dotsDirty = false;
+  private wordEntries = wordGameEntries(
+    ALPHABET_DATA.flatMap((item) => item.words),
+  );
+  private wordTask: WordGameTask | null = null;
+  private wordTaskIndex = 0;
+  private wordLevel = 1;
+  private wordSuccesses = 0;
+  private wordBag: ShuffleBag<(typeof this.wordEntries)[number]> | null = null;
+  private wordLocked = false;
+  private wordWrong = 0;
+  private wordResult: 'correct' | 'wrong' | null = null;
   private alphabetOrder: string[] = [];
   private alphabetOrderSelected: number | null = null;
   private alphabetOrderMoves = 0;
@@ -541,6 +554,9 @@ export class App {
     this.root.addEventListener('click', this.onClick);
     this.root.addEventListener('change', this.onChange);
     this.root.addEventListener('input', this.onInput);
+    this.root.addEventListener('dragstart', this.onWordDragStart);
+    this.root.addEventListener('dragover', this.onWordDragOver);
+    this.root.addEventListener('drop', this.onWordDrop);
     window.addEventListener('pointerdown', () => this.sfx.unlock(), { once: true });
     this.root.addEventListener('pointerdown', this.onRedBallPointerDown);
     window.addEventListener('pointerup', this.releaseRedBallTouch);
@@ -1839,6 +1855,18 @@ export class App {
       case 'dots-play':
         this.startDotsGame();
         break;
+      case 'words':
+        this.openWords();
+        break;
+      case 'word-answer':
+        this.answerWordLetter(target.dataset.letter ?? '');
+        break;
+      case 'word-next':
+        this.nextWordTask();
+        break;
+      case 'word-replay':
+        this.replayWord();
+        break;
       case 'dots-next':
         this.startDotsGame();
         break;
@@ -2220,6 +2248,30 @@ export class App {
     }
   };
 
+  private onWordDragStart = (event: DragEvent): void => {
+    const target = (event.target as HTMLElement | null)?.closest(
+      '.word-game-letter',
+    ) as HTMLElement | null;
+    if (this.screen !== 'words' || !target || !event.dataTransfer) return;
+    event.dataTransfer.setData('text/plain', target.dataset.letter ?? '');
+    event.dataTransfer.effectAllowed = 'copy';
+  };
+
+  private onWordDragOver = (event: DragEvent): void => {
+    if (this.screen === 'words' && (event.target as HTMLElement | null)?.closest('.word-game-slot')) {
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    }
+  };
+
+  private onWordDrop = (event: DragEvent): void => {
+    const target = (event.target as HTMLElement | null)?.closest('.word-game-slot');
+    if (this.screen !== 'words' || !target || !event.dataTransfer) return;
+    event.preventDefault();
+    this.answerWordLetter(event.dataTransfer.getData('text/plain'));
+  };
+
+
   private onChange = (event: Event): void => {
     const input = event.target as HTMLInputElement | null;
     if (!input) return;
@@ -2506,6 +2558,9 @@ export class App {
         break;
       case 'redball-levels':
         this.root.innerHTML = this.redBallLevelsTemplate();
+        break;
+      case 'words':
+        this.root.innerHTML = this.wordsTemplate();
         break;
     }
     this.syncFullscreenButtons();
@@ -4380,6 +4435,98 @@ export class App {
     );
   }
 
+  private openWords(): void {
+    this.wordTaskIndex = 0;
+    this.wordLevel = 1;
+    this.wordSuccesses = 0;
+    this.wordBag = shuffleBag(this.wordEntries);
+    this.wordWrong = 0;
+    this.wordLocked = false;
+    this.wordResult = null;
+    this.nextWordTask(true);
+  }
+
+  private nextWordTask(initial = false): void {
+    if (!this.wordEntries.length) return;
+    const entry = this.wordBag?.next() ?? this.wordEntries[this.wordTaskIndex % this.wordEntries.length];
+    this.wordTask = makeWordGameTask(entry, this.wordLevel);
+    this.wordTaskIndex += 1;
+    this.wordWrong = 0;
+    this.wordLocked = false;
+    this.wordResult = null;
+    this.screen = 'words';
+    this.render();
+    this.replayWord();
+    if (!initial) this.sfx.select();
+  }
+
+  private replayWord(): void {
+    const task = this.wordTask;
+    if (task?.image.audio) {
+      void this.voice.speakWord(task.image.audio, task.word.toLocaleLowerCase('ru-RU'));
+    }
+  }
+
+  private answerWordLetter(letter: string): void {
+    const task = this.wordTask;
+    if (!task || this.wordLocked) return;
+    if (letter !== task.answer) {
+      this.wordWrong += 1;
+      this.sfx.blocked();
+      this.root.querySelector(`[data-letter="${letter}"]`)?.classList.add('is-wrong');
+      window.setTimeout(
+        () => this.root.querySelector(`[data-letter="${letter}"]`)?.classList.remove('is-wrong'),
+        420,
+      );
+      if (this.wordWrong >= 2) {
+        this.root.querySelector('.word-game-slot')?.classList.add('is-hinted');
+      }
+      return;
+    }
+    this.wordLocked = true;
+    this.wordResult = 'correct';
+    this.wordSuccesses += 1;
+    this.wordLevel = Math.min(3, this.wordLevel + (this.wordSuccesses % 5 === 0 ? 1 : 0));
+    this.sfx.match();
+    this.render();
+    this.replayWord();
+  }
+
+  private wordsTemplate(): string {
+    const task = this.wordTask;
+    if (!task) return '';
+    const pattern = task.pattern
+      .map((letter, index) =>
+        index === task.missingIndex
+          ? `<span class="word-game-slot ${this.wordWrong >= 2 ? 'is-hinted' : ''}">${this.wordResult === 'correct' ? task.answer : '_'}</span>`
+          : `<span>${letter}</span>`,
+      )
+      .join('');
+    const answers = task.options
+      .map(
+        (letter) =>
+          `<button type="button" class="word-game-letter" draggable="true" data-action="word-answer" data-letter="${letter}" ${this.wordLocked ? 'disabled' : ''}>${letter}</button>`,
+      )
+      .join('');
+    return `
+      <section class="screen word-game-screen">
+        <header class="topbar">
+          <button type="button" class="icon-btn" data-action="home" aria-label="Домой">${icon('back')}</button>
+          <div class="topbar-title"><h2>Слова</h2><span>картинка и пропущенная буква</span></div>
+          <button type="button" class="icon-btn" data-action="word-replay" aria-label="Послушать слово">${icon('sound')}</button>
+        </header>
+        <main class="word-game-content">
+          <div class="word-game-picture ${task.image.art ? 'has-art' : ''}">${task.image.art ? `<img src="${this.artSrc(task.image, 'large')}" alt="${task.word.toLocaleLowerCase('ru-RU')}">` : task.image.emoji}</div>
+          <p class="word-game-label">${task.word.toLocaleLowerCase('ru-RU')}</p>
+          <div class="word-game-pattern" aria-label="Слово с пропуском">${pattern}</div>
+          <p class="word-game-prompt">Найди букву. Нажми или перетащи её в пустое место.</p>
+          <div class="word-game-letters" aria-label="Буквы для слова">${answers}</div>
+          ${this.wordResult === 'correct' ? `<div class="word-game-success"><strong>Получилось!</strong><span>${task.word}</span><button type="button" class="primary-btn" data-action="word-next">Дальше</button></div>` : ''}
+        </main>
+      </section>
+    `;
+  }
+
   private dotsConfiguredCount(): number {
     return this.dotsAvailableLetters().length;
   }
@@ -5094,8 +5241,8 @@ export class App {
         disabled: dotsConfigured === 0,
       },
       {
-        key: 'words', title: 'Слова', subtitle: 'Скоро', art: 'М', action: '', actionLabel: 'Скоро',
-        tone: 'words', disabled: true,
+        key: 'words', title: 'Слова', subtitle: 'собери слово по картинке', art: 'М', action: 'words', actionLabel: 'Играть',
+        tone: 'words',
       },
     ];
     const bonusGames: HomeCard[] = this.settings.redBallEnabled
