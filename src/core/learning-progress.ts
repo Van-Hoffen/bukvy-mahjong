@@ -81,11 +81,12 @@ export function normalizeLearningProgress(input: unknown): LearningProgress {
   const raw = input && typeof input === 'object' ? input as Partial<LearningProgress> : {};
   const tokens: Record<string, LearningTokenProgress> = {};
   const rawTokens = raw.tokens && typeof raw.tokens === 'object' ? raw.tokens : {};
-  for (const rawValue of Object.values(rawTokens).slice(0, LEARNING_LIMITS.maxTokens)) {
+  for (const [rawKey, rawValue] of Object.entries(rawTokens).slice(0, LEARNING_LIMITS.maxTokens)) {
     if (!rawValue || typeof rawValue !== 'object') continue;
     const value = rawValue as Partial<LearningTokenProgress>;
     const kind = validKind(value.kind);
-    const token = normalizedToken(typeof value.token === 'string' ? value.token : '');
+    const legacyToken = rawKey.includes(':') ? rawKey.slice(rawKey.indexOf(':') + 1) : rawKey;
+    const token = normalizedToken(typeof value.token === 'string' ? value.token : legacyToken);
     if (!token) continue;
     const bySource: Record<string, LearningSourceProgress> = {};
     const rawSources = value.bySource && typeof value.bySource === 'object' ? value.bySource : {};
@@ -161,8 +162,9 @@ export function deriveLetterContext(
   kind: LearningTokenKind,
 ): LetterContext[] {
   if (kind === 'letter') return [];
+  const safeProgress = normalizeLearningProgress(progress);
   const normalized = normalizedToken(token);
-  const aggregate = progress.tokens[learningTokenKey(normalized, kind)];
+  const aggregate = safeProgress.tokens[learningTokenKey(normalized, kind)];
   if (!aggregate) return [];
   return Array.from(new Set(Array.from(normalized).filter((letter) => /[А-ЯЁ]/u.test(letter)))).map((letter) => ({
     letter,
@@ -175,10 +177,11 @@ export function deriveLetterContext(
 }
 
 export function getLetterStatus(progress: LearningProgress, letter: string): LetterStatus {
+  const safeProgress = normalizeLearningProgress(progress);
   const normalized = normalizedToken(letter);
   if (!/^[А-ЯЁ]$/u.test(normalized)) return 'не знакомится';
-  const direct = progress.tokens[learningTokenKey(normalized, 'letter')];
-  const contexts = Object.values(progress.tokens).filter((token) => token.kind !== 'letter' && Array.from(token.token).includes(normalized));
+  const direct = safeProgress.tokens[learningTokenKey(normalized, 'letter')];
+  const contexts = Object.values(safeProgress.tokens).filter((token) => token.kind !== 'letter' && Array.from(token.token).includes(normalized));
   const attempts = (direct?.attempts ?? 0) + contexts.reduce((sum, token) => sum + token.attempts, 0);
   const successes = (direct?.successes ?? 0) + contexts.reduce((sum, token) => sum + token.successes, 0);
   const sources = new Set([
@@ -193,10 +196,11 @@ export function getLetterStatus(progress: LearningProgress, letter: string): Let
 }
 
 export function getLearningOverview(progress: LearningProgress): LearningOverview {
-  const tokens = Object.values(progress.tokens);
+  const safeProgress = normalizeLearningProgress(progress);
+  const tokens = Object.values(safeProgress.tokens);
   return {
     tokens,
     letters: tokens.filter((token) => token.kind === 'letter').map((token) => ({ letter: token.token, status: getLetterStatus(progress, token.token) })),
-    wordPictureMatches: [...progress.successfulWordPictureMatches],
+    wordPictureMatches: [...safeProgress.successfulWordPictureMatches],
   };
 }

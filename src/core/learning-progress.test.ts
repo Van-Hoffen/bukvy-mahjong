@@ -3,6 +3,7 @@ import {
   deriveLetterContext,
   getLetterStatus,
   getLearningOverview,
+  LEARNING_LIMITS,
   recordLearningEvidence,
   learningTokenKey,
   normalizeLearningProgress,
@@ -105,5 +106,38 @@ describe('learning progress contract', () => {
     let progress = recordLearningEvidence(empty, evidence({ token: 'abc-1', kind: 'word' }));
     expect(deriveLetterContext(progress, 'abc-1', 'word')).toEqual([]);
     expect(getLetterStatus(progress, '1')).toBe('не знакомится');
+  });
+
+  it('normalizes partial and legacy state at every public read boundary', () => {
+    const legacy = { tokens: { м: { attempts: 2, successes: 1, bySource: undefined } } } as unknown as LearningProgress;
+    expect(getLetterStatus(legacy, 'м')).toBe('узнаёт');
+    expect(deriveLetterContext(legacy, 'мама', 'word')).toEqual([]);
+    expect(getLearningOverview(legacy)).toMatchObject({ wordPictureMatches: [] });
+    expect(getLearningOverview(legacy).tokens).toHaveLength(1);
+  });
+
+  it('bounds stored tokens when evidence exceeds the token limit', () => {
+    let progress = empty;
+    for (let i = 0; i < LEARNING_LIMITS.maxTokens + 1; i += 1) {
+      progress = recordLearningEvidence(progress, evidence({ token: `м${i}`, kind: 'word' }));
+    }
+    expect(Object.keys(progress.tokens)).toHaveLength(LEARNING_LIMITS.maxTokens);
+  });
+
+  it('bounds sources per token when evidence exceeds the source limit', () => {
+    let progress = empty;
+    for (let i = 0; i < LEARNING_LIMITS.maxSourcesPerToken + 1; i += 1) {
+      progress = recordLearningEvidence(progress, evidence({ source: `source-${i}` }));
+    }
+    const token = progress.tokens[learningTokenKey('м', 'letter')];
+    expect(Object.keys(token.bySource)).toHaveLength(LEARNING_LIMITS.maxSourcesPerToken);
+  });
+
+  it('bounds successful word-picture matches when evidence exceeds the match limit', () => {
+    let progress = empty;
+    for (let i = 0; i < LEARNING_LIMITS.maxWordPictureMatches + 1; i += 1) {
+      progress = recordLearningEvidence(progress, evidence({ token: `слово-${i}`, kind: 'word', activity: 'word-picture-match' }));
+    }
+    expect(progress.successfulWordPictureMatches).toHaveLength(LEARNING_LIMITS.maxWordPictureMatches);
   });
 });
