@@ -2642,6 +2642,44 @@ label {
   transform: translate(-50%, -50%);
 }
 
+.alphabet-screen:has(.alphabet-tab[aria-pressed='true'][data-action='alphabet-mode'][data-mode='3']) .alphabet-card {
+  display: grid;
+  place-items: center;
+}
+
+.alphabet-letter-only-card .alphabet-card-letter {
+  position: static;
+  padding: 0;
+  font-size: min(86cqh, 96cqw, 140px);
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+  text-shadow:
+    0 0.025em 0 rgba(255, 253, 244, 0.98),
+    0 0 0.06em rgba(255, 253, 244, 0.96),
+    0 0 0.16em rgba(255, 253, 244, 0.9),
+    0 0.04em 0.035em rgba(47, 111, 82, 0.2);
+}
+
+.alphabet-letter-only-card[data-letter='Ж'] .alphabet-card-letter,
+.alphabet-letter-only-card[data-letter='Ш'] .alphabet-card-letter,
+.alphabet-letter-only-card[data-letter='Щ'] .alphabet-card-letter,
+.alphabet-letter-only-card[data-letter='Ю'] .alphabet-card-letter,
+.alphabet-letter-only-card[data-letter='Ф'] .alphabet-card-letter,
+.alphabet-letter-only-card[data-letter='Ъ'] .alphabet-card-letter,
+.alphabet-letter-only-card[data-letter='Ы'] .alphabet-card-letter,
+.alphabet-letter-only-card[data-letter='Д'] .alphabet-card-letter {
+  font-size: min(86cqh, 84cqw, 140px);
+}
+
+.alphabet-q-word {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-soft);
+  font-size: 15px;
+  font-weight: 900;
+  text-transform: lowercase;
+}
+
 .alphabet-card:hover .alphabet-card-picture {
   transform: translate(-50%, -50%) scale(1.03);
 }
@@ -3805,4 +3843,17 @@ label {
   background: var(--paper);
   color: var(--ink);
   border-color: var(--paper);
+}
+
+.hints-streak {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(240, 182, 74, 0.22);
+  color: var(--gold-soft);
+  font-size: 11px;
+  line-height: 1;
 }

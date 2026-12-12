@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Буквы — карточное меню: 4 направления</title>
+  <link rel="stylesheet" href="variants.css" />
+</head>
+<body>
+<main class="gallery">
+  <header class="gallery-head">
+    <p class="eyebrow">Мокапы · направление A</p>
+    <h1>Главное меню «Букв»</h1>
+    <p>Четыре структурно разных варианта крупных игровых карточек для Android-планшета. Основные игры отдельно от полки «Бонусные игры».</p>
+  </header>
+  <section class="matrix" aria-label="Матрица вариантов">
+    <b>01 — Сетка-сад</b><span>2×3 карточки + bonus shelf · быстро сканируется · риск тесноты</span>
+    <b>02 — Игровая полка</b><span>горизонтальная полка + bonus dock · хорошо расширяется · риск скролла</span>
+    <b>03 — Острова</b><span>маршрут по островам · игровой характер · риск слабее обзор списка</span>
+    <b>04 — Сегодня играем</b><span>featured + коллекции · ясный первый тап · вторичные игры ниже</span>
+  </section>
+  <p class="gallery-note">Карточки и кнопки — статические: клик служит только для визуального просмотра. Размер кадра: 1024×600.</p>
+
+  <section class="variant"><div class="caption"><b>01</b><h2>Сетка-сад</h2><span>Каждая основная игра — отдельный большой «цветок», бонусы собраны на своей полке.</span></div><div class="frame v1">{{UI}}</div></section>
+  <section class="variant"><div class="caption"><b>02</b><h2>Игровая полка</h2><span>Главные игры стоят на одной длинной полке; новые игры можно добавлять справа без смены иерархии.</span></div><div class="frame v2">{{UI}}</div></section>
+  <section class="variant"><div class="caption"><b>03</b><h2>Острова</h2><span>Ребёнок идёт по карте от острова к острову; бонусная бухта заметно отделена внизу.</span></div><div class="frame v3">{{UI}}</div></section>
+  <section class="variant"><div class="caption"><b>04</b><h2>Сегодня играем</h2><span>Одна главная карточка предлагает продолжить, ниже — компактная коллекция игр и бонусов.</span></div><div class="frame v4">{{UI}}</div></section>
+</main>
+<script>
+const games=[
+  {key:'alpha',name:'Азбука',sub:'12 из 33 букв',mark:'А',tone:'green',action:'Учить'},
+  {key:'mahjong',name:'Маджонг',sub:'12 из 150 уровней',mark:'БА',tone:'orange',action:'Продолжить'},
+  {key:'order',name:'Порядок',sub:'2 из 4 уровней',mark:'А→Я',tone:'gold',action:'Продолжить'},
+  {key:'dots',name:'Точки',sub:'33 буквы · игра',mark:'✦',tone:'blue',action:'Играть'},
+  {key:'words',name:'Слова',sub:'Скоро',mark:'М',tone:'purple',action:'Скоро'}
+];
+const icons={alpha:'А',mahjong:'▦',order:'А→Я',dots:'✦',words:'М'};
+function card(g, extra=''){return `<button class="game-card ${g.tone} ${extra}" type="button"><span class="card-art">${icons[g.key]}</span><span class="card-copy"><strong>${g.name}</strong><small>${g.sub}</small></span><span class="card-action">${g.action}</span></button>`}
+function header(){return `<header class="app-head"><button class="profile" type="button" aria-label="Профиль Игрок">🦊 <b>Игрок</b></button><div class="logo">Буквы<small>игры с буквами</small></div><div class="head-tools"><span class="stars">★ 12</span><button class="square" type="button" aria-label="Во весь экран">⛶</button></div></header>`}
+function bonus(){return `<section class="bonus"><div class="bonus-title"><span class="ball">●</span><div><h3>Бонусные игры</h3><p>Игры для отдыха</p></div><span class="plus">＋</span></div><button class="bonus-card" type="button"><span class="red-ball">●</span><span><strong>Красный шарик</strong><small>Уровень 1 · 5 🪙 за 3 сердечка</small></span><b>Играть</b></button></section>`}
+function foot(){return `<footer><button type="button">▣ Правила</button><span>5–7 лет · без интернета</span><button type="button">⚙ Родителям</button></footer>`}
+document.querySelectorAll('.frame').forEach(frame=>{
+ const v=frame.classList[1]; let content=header();
+ if(v==='v1') content+=`<div class="welcome"><div><p class="kicker">Твоя игровая полка</p><h2>Во что сыграем?</h2></div><span class="sun">✦</span></div><div class="grid">${games.map(card).join('')}</div>${bonus()}`;
+ if(v==='v2') content+=`<div class="shelf-title"><div><p class="kicker">ИГРЫ</p><h2>Выбирай любую</h2></div><span class="shelf-count">5 игр <b>›</b></span></div><div class="shelf">${games.map(card).join('')}</div>${bonus()}`;
+ if(v==='v3') content+=`<div class="map"><div class="map-title"><p class="kicker">АЛФАВИТНЫЙ ОСТРОВ</p><h2>Путешествие начинается!</h2></div><div class="route">${games.slice(0,4).map((g,i)=>`<div class="island-wrap"><span class="path">${i<3?'→':''}</span>${card(g,'island')}<small class="step">${i+1}</small></div>`).join('')}</div><div class="shore">${card(games[4],'shore-card')}</div></div>${bonus()}`;
+ if(v==='v4') content+=`<div class="featured"><div class="feature-copy"><p class="kicker">ПРОДОЛЖИТЬ</p><h2>Маджонг</h2><p>Уровень 37 ждёт тебя</p><button type="button" class="play-main">Играть <span>→</span></button></div><div class="feature-art">БА</div></div><div class="collection-head"><h2>Все игры</h2><span>ещё 4</span></div><div class="mini-collection">${games.filter(g=>g.key!=='mahjong').map(card).join('')}</div>${bonus()}`;
+ frame.innerHTML=content+foot();
+});
+</script>
+</body>
+</html>

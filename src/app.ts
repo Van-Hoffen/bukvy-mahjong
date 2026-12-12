@@ -1415,7 +1415,7 @@ export class App {
   }
 
   private advanceCoinStreak(): void {
-    if (this.alphabetMode !== 2 && this.alphabetMode !== 3) return;
+    if (this.alphabetMode !== 2) return;
     if (this.settings.alphabetHints) return;
     this.progress.coinStreak += 1;
     if (this.progress.coinStreak >= COIN_STARS) {
@@ -1458,7 +1458,7 @@ export class App {
     if (stats) this.progress.alphabet.stats[target.letter] = stats;
 
     if (!correct) {
-      if (this.alphabetMode === 2 || this.alphabetMode === 3) {
+      if (this.alphabetMode === 2) {
         this.resetCoinStreak();
       }
       this.persistProgress();
@@ -1498,7 +1498,7 @@ export class App {
     if (stats) this.progress.alphabet.stats[target.letter] = stats;
 
     if (!correct) {
-      if (this.alphabetMode === 2 || this.alphabetMode === 3) {
+      if (this.alphabetMode === 2) {
         this.resetCoinStreak();
       }
       this.persistProgress();
@@ -4374,40 +4374,6 @@ export class App {
     return `<svg class="layout-preview" viewBox="-0.06 -0.06 ${viewW} ${viewH}" aria-hidden="true">${rects}</svg>`;
   }
 
-  private homeRowTemplate(
-    row: HomeRowId,
-    open: HomeOpenState,
-    config: {
-      name: string;
-      meta: string;
-      tag: string;
-      tagClass: string;
-      spine: string;
-      spineWide?: boolean;
-      body: string;
-    },
-  ): string {
-    const isOpen = open === row;
-    return `
-      <article class="ha-row ha-${row} ${isOpen ? 'is-open' : ''}">
-        <span class="ha-spine" aria-hidden="true"><span class="${
-          config.spineWide ? 'is-wide' : ''
-        }">${config.spine}</span></span>
-        <button type="button" class="ha-head" data-action="home-row" data-row="${row}" aria-expanded="${isOpen}" aria-controls="ha-body-${row}">
-          <span class="ha-copy">
-            <strong>${config.name}</strong>
-            <small>${config.meta}</small>
-          </span>
-          <span class="ha-tag ${config.tagClass}">${config.tag}</span>
-          <span class="ha-chevron" aria-hidden="true">${icon('next')}</span>
-        </button>
-        <div class="ha-body" id="ha-body-${row}"${isOpen ? '' : ' inert'}>
-          ${config.body}
-        </div>
-      </article>
-    `;
-  }
-
   private dotsAvailableLetters(): string[] {
     return Object.keys(this.dotsTemplates).filter(
       (letter) => !validateDotsLetter(this.dotsTemplates[letter]!),
@@ -5076,222 +5042,109 @@ export class App {
       0,
     );
     const mahjongDone = Object.keys(this.progress.completed).length;
-    const mahjongStars = (['letters', 'syllables', 'reading'] as Mode[]).reduce(
-      (sum, mode) => sum + totalStars(levelsFor(mode), this.progress),
-      0,
-    );
     const learnedLetters = Object.values(this.progress.alphabet.stats).filter(
       (stats) => stats.correct > 0,
     ).length;
-    const orderStars = ORDER_LEVELS.reduce(
-      (sum, level) => sum + (this.progress.order.bestStars[level.id] ?? 0),
-      0,
-    );
     const orderDone = ORDER_LEVELS.filter(
       (level) => (this.progress.order.bestStars[level.id] ?? 0) > 0,
     ).length;
     const redBallDone = RED_BALL_LEVELS.filter(
       (level) => (this.progress.redball[level.id] ?? 0) > 0,
     ).length;
-    const redEnabled = this.settings.redBallEnabled;
-
-    const open =
-      this.homeOpen === null
-        ? defaultHomeOpen(this.progress)
-        : this.homeOpen;
-
     const mahjongTarget = resolveMahjongTarget(this.progress, this.mode);
-    const mahjongLevel = mahjongTarget
-      ? levelsFor(mahjongTarget.mode)[mahjongTarget.index]
-      : null;
-    const mahjongContinue = mahjongLevel
-      ? `Уровень ${mahjongTarget!.index + 1}`
-      : 'К уровням';
-
+    const mahjongContinue = mahjongTarget
+      ? `Уровень ${mahjongTarget.index + 1}`
+      : 'Играть';
     const orderTarget = resolveOrderTarget(this.progress);
-    const orderLevel = orderTarget
-      ? ORDER_LEVELS[orderTarget.index]
-      : null;
-    const orderContinue = orderLevel ? orderLevel.title : 'К уровням';
-
+    const orderContinue = orderTarget
+      ? ORDER_LEVELS[orderTarget.index]?.title ?? 'Играть'
+      : 'Играть';
     const redTarget = resolveRedBallTarget(this.progress);
-    const redContinue =
-      redTarget !== null ? `Уровень ${redTarget + 1}` : 'К уровням';
-
-    const learnedPct = Math.round(
-      (learnedLetters / ALPHABET_DATA.length) * 100,
-    );
-    const mahjongPct = Math.round((mahjongDone / totalLevels) * 100);
-    const orderPct = Math.round((orderDone / ORDER_LEVEL_COUNT) * 100);
-    const redPct = Math.round((redBallDone / RED_BALL_LEVEL_COUNT) * 100);
-
-    const meter = (label: string, pct: number) => `
-      <div class="ha-meter">
-        <span>${label}</span>
-        <span class="ha-track"><i style="width:${pct}%"></i></span>
-        <span>${pct}%</span>
-      </div>
-    `;
-
-    const alphaBody = `
-      ${meter(`${learnedLetters} из 33 изучено`, learnedPct)}
-      <div class="ha-actions">
-        <button type="button" class="ha-btn primary" data-action="home-alpha-mode" data-mode="1"><strong>Учить</strong></button>
-        <button type="button" class="ha-btn secondary" data-action="home-alpha-mode" data-mode="2"><strong>Найди букву</strong></button>
-        <button type="button" class="ha-btn secondary" data-action="home-alpha-mode" data-mode="3"><strong>По картинке</strong></button>
-      </div>
-    `;
-
-    const mahjongBody = `
-      ${meter(`${mahjongDone} из ${totalLevels} уровней`, mahjongPct)}
-      <div class="ha-actions">
-        <button type="button" class="ha-btn primary" data-action="mahjong-continue">
-          <small>Продолжить</small><strong>${mahjongContinue}</strong>
-        </button>
-        <button type="button" class="ha-btn secondary" data-action="levels"><strong>Уровни</strong></button>
-        <button type="button" class="ha-btn secondary" data-action="run"><strong>Забег</strong></button>
-      </div>
-    `;
-
-    const orderLevelButtons = ORDER_LEVELS.map((level, index) => {
-      const stars = this.progress.order.bestStars[level.id] ?? 0;
-      const marks = `${'★'.repeat(stars)}${'☆'.repeat(Math.max(0, 3 - stars))}`;
-      return `
-        <button type="button" class="ha-level" data-action="order-level" data-index="${index}" aria-label="${level.title}, ${stars} из 3 звёзд">
-          <span>${level.title}</span><b>${marks}</b>
-        </button>
-      `;
-    }).join('');
-
-    const orderBody = `
-      ${meter(`${orderDone} из ${ORDER_LEVEL_COUNT} уровней · ${orderStars} звёзд`, orderPct)}
-      <div class="ha-actions">
-        <button type="button" class="ha-btn primary" data-action="order-continue">
-          <small>Продолжить</small><strong>${orderContinue}</strong>
-        </button>
-        <button type="button" class="ha-btn secondary" data-action="order-levels"><strong>Уровни</strong></button>
-      </div>
-      <div class="ha-levels">${orderLevelButtons}</div>
-    `;
-
-    const soonBody = (note: string) => `
-      <p class="ha-note">${note}</p>
-      <button type="button" class="ha-btn ghost" disabled><strong>Скоро</strong></button>
-    `;
-
-    const redBody = `
-      ${meter(`${redBallDone} из ${RED_BALL_LEVEL_COUNT} уровней`, redPct)}
-      <div class="ha-actions">
-        <button type="button" class="ha-btn primary" data-action="redball-continue">
-          <small>Продолжить</small><strong>${redContinue}</strong>
-        </button>
-        <button type="button" class="ha-btn secondary" data-action="redball"><strong>Уровни</strong></button>
-        <span class="ha-price">${
-          this.settings.debugMode ? 'отладка' : '5 🪙 за 3 сердечка'
-        }</span>
-      </div>
-    `;
-
+    const redContinue = redTarget !== null ? `Уровень ${redTarget + 1}` : 'Играть';
     const dotsConfigured = this.dotsConfiguredCount();
     const dotsClean = countCleanDotsLetters(this.progress);
-    const dotsBody = `
-      ${meter(`${dotsClean} из 33 чистых`, Math.round((dotsClean / 33) * 100))}
-      <div class="ha-actions">
-        <button type="button" class="ha-btn primary" data-action="dots-play" ${dotsConfigured ? '' : 'disabled'}>
-          <small>Играть</small><strong>Соедини точки</strong>
+
+    type HomeCard = {
+      key: string;
+      title: string;
+      subtitle: string;
+      art: string;
+      action: string;
+      actionLabel: string;
+      mode?: string;
+      disabled?: boolean;
+      tone: string;
+    };
+    const mainGames: HomeCard[] = [
+      {
+        key: 'alphabet', title: 'Азбука', subtitle: `${learnedLetters} из 33 букв`,
+        art: 'А', action: 'home-alpha-mode', mode: '1', actionLabel: 'Учить', tone: 'alphabet',
+      },
+      {
+        key: 'order', title: 'Порядок', subtitle: `${orderDone} из ${ORDER_LEVEL_COUNT} уровней`,
+        art: 'А→Я', action: 'order-continue', actionLabel: orderContinue, tone: 'order',
+      },
+      {
+        key: 'mahjong', title: 'Маджонг', subtitle: `${mahjongDone} из ${totalLevels} уровней`,
+        art: 'БА', action: 'mahjong-continue', actionLabel: mahjongContinue, tone: 'mahjong',
+      },
+      {
+        key: 'dots', title: 'Точки', subtitle: `${dotsConfigured} букв настроено · ${dotsClean} чистых`,
+        art: '✦', action: 'dots-play', actionLabel: dotsConfigured ? 'Играть' : 'Настроить', tone: 'dots',
+        disabled: dotsConfigured === 0,
+      },
+      {
+        key: 'words', title: 'Слова', subtitle: 'Скоро', art: 'М', action: '', actionLabel: 'Скоро',
+        tone: 'words', disabled: true,
+      },
+    ];
+    const bonusGames: HomeCard[] = this.settings.redBallEnabled
+      ? [{
+          key: 'redball', title: 'Красный шарик',
+          subtitle: `${redBallDone} из ${RED_BALL_LEVEL_COUNT} · 5 🪙 = 3 сердечка`,
+          art: '●', action: 'redball-continue', actionLabel: redContinue, tone: 'redball',
+        }]
+      : [];
+
+    const card = (game: HomeCard) => `
+      <article class="home-game-card ${game.tone}${game.disabled ? ' is-disabled' : ''}">
+        <button type="button" class="home-game-main" data-action="${game.action || 'noop'}" ${game.mode ? `data-mode="${game.mode}"` : ''} ${game.disabled ? 'disabled' : ''}>
+          <span class="home-game-art" aria-hidden="true">${game.art}</span>
+          <span class="home-game-copy"><strong>${game.title}</strong><small>${game.subtitle}</small></span>
+          <span class="home-game-arrow" aria-hidden="true">›</span>
         </button>
-        <button type="button" class="ha-btn secondary" data-action="dots"><strong>О игре</strong></button>
-      </div>
-      <p class="ha-note">${dotsConfigured ? `Настроено ${dotsConfigured} букв · ${dotsClean} чистых` : 'Родитель настраивает буквы в разделе «Точки»'} </p>
+        <button type="button" class="home-game-play" data-action="${game.action || 'noop'}" ${game.mode ? `data-mode="${game.mode}"` : ''} ${game.disabled ? 'disabled' : ''}>${game.actionLabel}</button>
+      </article>
     `;
 
     return `
-      <section class="screen home-screen home-hub home-acc">
-        <header class="hub-topbar">
-          <button type="button" class="home-profile" data-action="profiles" aria-label="Профиль: ${this.escapeHtml(
-            this.activeChild.name,
-          )}">
-            <span aria-hidden="true">${this.activeChild.avatar}</span>
-            <span>${this.escapeHtml(this.activeChild.name)}</span>
-          </button>
-          <div class="hub-brand">
-            <h1>Буквы</h1>
-            <span>игры с буквами</span>
+      <section class="screen home-screen home-card-grid">
+        <header class="child-home-topbar">
+          <div class="child-home-left">
+            <button type="button" class="child-home-tool" data-action="rules" aria-label="Правила">${icon('book')}<span>Правила</span></button>
+            <button type="button" class="home-profile" data-action="profiles" aria-label="Профиль: ${this.escapeHtml(this.activeChild.name)}">
+              <span aria-hidden="true">${this.activeChild.avatar}</span><span>${this.escapeHtml(this.activeChild.name)}</span>
+            </button>
           </div>
-          <div class="hub-actions">
+          <div class="hub-brand"><h1>Буквы</h1><span>игры с буквами</span></div>
+          <div class="child-home-right">
             ${this.walletPill()}
-            <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon(
-              'expand',
-            )}</button>
+            <button type="button" class="child-home-tool" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}<span>На весь экран</span></button>
+            <button type="button" class="child-home-tool" data-action="settings" aria-label="Настройки">${icon('gear')}<span>Настройки</span></button>
           </div>
         </header>
-
-        <div class="ha-rows" aria-label="Игры и разделы">
-          ${this.homeRowTemplate('alpha', open, {
-            name: 'Азбука',
-            meta: `33 буквы · ${learnedLetters} изучено`,
-            tag: 'Обучение',
-            tagClass: 'learn',
-            spine: 'А',
-            body: alphaBody,
-          })}
-          ${this.homeRowTemplate('mahjong', open, {
-            name: 'Маджонг',
-            meta: `${mahjongDone} из ${totalLevels} · ${mahjongStars} звёзд`,
-            tag: 'Игра',
-            tagClass: 'game',
-            spine: 'БА',
-            spineWide: true,
-            body: mahjongBody,
-          })}
-          ${this.homeRowTemplate('order', open, {
-            name: 'Порядок',
-            meta: `${orderDone} из ${ORDER_LEVEL_COUNT} · ${orderStars} звёзд`,
-            tag: 'Игра',
-            tagClass: 'game',
-            spine: 'А→Я',
-            spineWide: true,
-            body: orderBody,
-          })}
-          ${this.homeRowTemplate('dots', open, {
-            name: 'Точки',
-            meta: `${dotsConfigured} из 33 букв · ${dotsClean} чистых`,
-            tag: 'Игра',
-            tagClass: 'game',
-            spine: '✏',
-            body: dotsBody,
-          })}
-          ${this.homeRowTemplate('words', open, {
-            name: 'Слова',
-            meta: 'скоро',
-            tag: 'Игра',
-            tagClass: 'game',
-            spine: 'М',
-            body: soonBody('Вставь пропущенные буквы'),
-          })}
-          ${
-            redEnabled
-              ? this.homeRowTemplate('ball', open, {
-                  name: 'Красный шарик',
-                  meta: `${redBallDone} из ${RED_BALL_LEVEL_COUNT} · 5 🪙 = 3 сердечка`,
-                  tag: 'Бонус',
-                  tagClass: 'bonus',
-                  spine: '★',
-                  body: redBody,
-                })
-              : ''
-          }
-        </div>
-
-        <footer class="hub-footer home-acc-foot">
-          <button type="button" class="pill-btn" data-action="rules">
-            <span class="pill-icon">${icon('book')}</span>Правила
-          </button>
-          <span class="home-acc-note">5–7 лет · без интернета</span>
-          <button type="button" class="pill-btn" data-action="settings">
-            <span class="pill-icon">${icon('gear')}</span>Родителям
-          </button>
-        </footer>
+        <main class="home-game-content">
+          <h2 class="home-games-title">Во что поиграем?</h2>
+          <section class="home-games-grid" aria-label="Основные игры">
+            ${mainGames.map(card).join('')}
+          </section>
+          ${bonusGames.length ? `
+            <section class="home-bonus-section" aria-labelledby="bonus-games-title">
+              <div class="home-section-heading"><span class="home-section-icon">★</span><div><h2 id="bonus-games-title">Бонусные игры</h2><p>Игры для отдыха</p></div></div>
+              <div class="home-bonus-grid">${bonusGames.map(card).join('')}</div>
+            </section>
+          ` : ''}
+        </main>
       </section>
     `;
   }
@@ -5619,19 +5472,16 @@ export class App {
     const cards = ALPHABET_DATA.map(({ letter }, index) => {
       const word = this.alphabetPictures.get(letter);
       return `
-        <button type="button" class="alphabet-card" data-action="alphabet-letter" data-letter="${letter}" style="--accent:${letterAccent(letter)}" aria-label="Буква ${letter}${word ? `, ${word.word.toLowerCase()}` : ''}">
+        <button type="button" class="alphabet-card${mode === 3 ? ' alphabet-letter-only-card' : ''}" data-action="alphabet-letter" data-letter="${letter}" style="--accent:${letterAccent(letter)}" aria-label="Буква ${letter}${word ? `, ${word.word.toLowerCase()}` : ''}">
           <span class="alphabet-card-letter">${letter}</span>
-          <span class="alphabet-card-picture ${
+          ${mode === 3 ? '' : `<span class="alphabet-card-picture ${
             word?.art ? 'has-art' : ''
           }" aria-hidden="true">${
             word?.art
-              ? `<img class="alphabet-card-art" src="${this.artSrc(
-                  word,
-                  'card',
-                )}" alt="">`
+              ? `<img class="alphabet-card-art" src="${this.artSrc(word, 'card')}" alt="">`
               : word?.emoji ?? '•'
           }</span>
-          <span class="alphabet-card-index" aria-hidden="true">${index + 1}</span>
+          <span class="alphabet-card-index" aria-hidden="true">${index + 1}</span>`}
         </button>
       `;
     }).join('');
@@ -5665,13 +5515,13 @@ export class App {
                <span class="alphabet-q-kicker">${
                  mode === 2
                    ? 'Найди букву'
-                   : mode === 3
-                     ? 'Где эта картинка?'
+                    : mode === 3
+                      ? 'Найди первую букву'
                      : 'Найди картинку на букву'
                }</span>
-               ${
-                 mode === 3 && target
-                   ? `<span class="alphabet-q-picture ${
+                ${
+                  mode === 3 && target
+                    ? `<span class="alphabet-q-picture ${
                        target.word.art ? 'has-art' : ''
                      }" aria-hidden="true">${
                        target.word.art
@@ -5680,7 +5530,7 @@ export class App {
                              'large',
                            )}" alt="">`
                          : target.word.emoji
-                     }</span>`
+                      }</span><span class="alphabet-q-word">${this.escapeHtml(target.word.word.toLowerCase())}</span>`
                    : ''
                }
                ${
@@ -5703,11 +5553,15 @@ export class App {
           <div class="alphabet-top-actions">
             ${this.walletPill()}
             ${
-              mode === 2 || mode === 3
+              mode === 2
                 ? `<button type="button" class="hints-toggle ${
                     this.settings.alphabetHints ? 'is-on' : ''
                   }" data-action="alphabet-hints" aria-pressed="${this.settings.alphabetHints}" title="Подсказки">
-                    ${icon('bulb')}<span>${this.settings.alphabetHints ? 'Подсказки вкл' : 'Подсказки выкл'}</span>
+                    ${icon('bulb')}<span>${this.settings.alphabetHints ? 'Подсказки вкл' : 'Подсказки выкл'}</span>${
+                      this.settings.alphabetHints
+                        ? ''
+                        : `<b class="hints-streak" aria-label="Серия ${this.progress.coinStreak} из ${COIN_STARS}">${this.progress.coinStreak}/${COIN_STARS}</b>`
+                    }
                   </button>`
                 : ''
             }
@@ -5718,15 +5572,6 @@ export class App {
           <div class="alphabet-tabs" role="tablist" aria-label="Режим азбуки">${tabs}</div>
           <span class="alphabet-bonus-progress">Бонус: <b id="alphabet-bonus-progress">${this.progress.alphabet.bonusProgress} / 10</b></span>
         </div>
-        ${
-          mode === 2 || mode === 3
-            ? this.starRuleTemplate(
-                this.settings.alphabetHints
-                  ? 'С подсказками монетки не зарабатываются. Выключи подсказки, чтобы начать серию из 3 букв.'
-                  : `Серия монетки: ${this.progress.coinStreak} / ${COIN_STARS}. Три правильных подряд — монетка.`,
-              )
-            : ''
-        }
         ${question}
         ${mode === 4 ? pictureOptions : `<div class="alphabet-grid">${cards}</div>`}
         <p class="alphabet-note">${

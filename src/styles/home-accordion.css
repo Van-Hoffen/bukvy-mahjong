@@ -495,3 +495,198 @@
     height: 100px;
   }
 }
+
+/* ---------- Детское карточное меню: сетка «Сад» ---------- */
+.home-card-grid {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: calc(12px + var(--safe-top)) clamp(12px, 3vw, 32px) calc(16px + var(--safe-bottom));
+  overflow-y: auto;
+}
+
+.child-home-topbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  min-height: 56px;
+}
+
+.child-home-left,
+.child-home-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.child-home-right { justify-content: flex-end; }
+
+.child-home-tool,
+.home-profile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 14px;
+  background: rgba(3, 26, 20, 0.42);
+  color: var(--text);
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.child-home-tool:hover,
+.home-profile:hover { background: rgba(27, 91, 67, 0.75); }
+.child-home-tool .icon { width: 20px; height: 20px; color: var(--gold); }
+
+.child-home-right .wallet-pill { flex: 0 0 auto; }
+
+.home-game-content {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  flex: 1;
+  padding: clamp(14px, 3vh, 30px) 0;
+}
+
+.home-games-title {
+  margin: 0 0 clamp(12px, 2vh, 20px);
+  color: var(--text);
+  font-size: clamp(22px, 3vw, 32px);
+  font-weight: 900;
+  text-align: center;
+}
+
+.home-games-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 1.8vw, 18px);
+}
+
+.home-game-card {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-height: 132px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-radius: 24px;
+  background: linear-gradient(145deg, rgba(28, 91, 68, 0.96), rgba(11, 51, 40, 0.96));
+  box-shadow: 0 7px 0 rgba(3, 25, 19, 0.45), 0 12px 24px rgba(0, 0, 0, 0.2);
+}
+
+.home-game-main {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 15px 8px 15px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-game-main:disabled,
+.home-game-play:disabled { cursor: default; }
+
+.home-game-card:not(.is-disabled):hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 224, 141, 0.7);
+}
+
+.home-game-card:has(button:focus-visible) {
+  outline: 3px solid rgba(255, 227, 163, 0.75);
+  outline-offset: 3px;
+}
+
+.home-game-art {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--gold-soft);
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 3px 0 rgba(48, 25, 10, 0.35);
+}
+
+.home-game-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.home-game-copy strong { font-size: clamp(19px, 2.4vw, 27px); line-height: 1; }
+.home-game-copy small { color: var(--text-soft); font-size: 12px; font-weight: 800; }
+.home-game-arrow { color: var(--gold); font-size: 34px; font-weight: 400; }
+.home-game-play {
+  align-self: stretch;
+  width: 92px;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(240, 182, 74, 0.15);
+  color: var(--gold-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.home-game-card.is-disabled { opacity: 0.56; filter: saturate(0.7); }
+.home-game-card.alphabet { --card-accent: #45b987; }
+.home-game-card.order { --card-accent: #e3b24d; }
+.home-game-card.mahjong { --card-accent: #6fa7dc; }
+.home-game-card.dots { --card-accent: #c994e8; }
+.home-game-card.words { --card-accent: #b7aaa0; }
+.home-game-card.redball { --card-accent: #e56c62; }
+.home-game-card { border-left: 6px solid var(--card-accent); }
+
+.home-bonus-section {
+  margin-top: clamp(18px, 3vh, 30px);
+  padding: clamp(12px, 2vw, 20px);
+  border: 2px solid rgba(229, 108, 98, 0.38);
+  border-radius: 28px;
+  background: linear-gradient(145deg, rgba(92, 40, 37, 0.7), rgba(45, 28, 26, 0.72));
+}
+.home-section-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.home-section-icon {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px;
+  background: rgba(229, 108, 98, 0.22); color: #ffb7b1; font-size: 24px;
+}
+.home-section-heading h2 { margin: 0; font-size: clamp(18px, 2.4vw, 25px); }
+.home-section-heading p { margin: 3px 0 0; color: #e9aaa2; font-size: 12px; font-weight: 800; }
+.home-bonus-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+@media (max-width: 700px) {
+  .child-home-topbar { grid-template-columns: 1fr auto; gap: 8px; }
+  .child-home-topbar .hub-brand { grid-column: 1 / -1; grid-row: 1; order: -1; text-align: center; }
+  .child-home-left { grid-row: 2; }
+  .child-home-right { grid-row: 2; }
+  .child-home-tool span { display: none; }
+  .child-home-tool, .home-profile { padding: 8px 10px; }
+  .home-profile span:last-child { max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .home-games-grid, .home-bonus-grid { grid-template-columns: 1fr; }
+  .home-game-card { min-height: 104px; }
+  .home-game-art { width: 62px; height: 62px; font-size: 31px; }
+  .home-game-main { grid-template-columns: 68px minmax(0, 1fr) 18px; padding-left: 11px; }
+  .home-game-play { width: 78px; }
+  .home-game-copy strong { font-size: 20px; }
+}
+
+@media (max-height: 650px) and (min-width: 701px) {
+  .home-card-grid { padding-top: calc(6px + var(--safe-top)); }
+  .child-home-topbar { min-height: 46px; }
+  .home-game-content { padding-top: 8px; }
+  .home-games-title { margin-bottom: 8px; font-size: 23px; }
+  .home-game-card { min-height: 108px; }
+  .home-game-art { width: 62px; height: 62px; font-size: 32px; }
+}
