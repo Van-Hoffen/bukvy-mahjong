@@ -4053,6 +4053,7 @@ export class App {
     window.clearTimeout(this.resetTimer);
     this.progress = resetProgress();
     this.homeOpen = null;
+    this.resetParentProgressState();
     this.persistProgress();
     this.sfx.click();
     this.render();
@@ -5756,6 +5757,7 @@ export class App {
             <b>${card.directSuccesses}</b>
             <small>из ${card.directAttempts} попыток</small>
           </div>
+          <span class="parent-detail-caption">По источникам</span>
           <div class="parent-source-grid">${sources}</div>
         </div>
 

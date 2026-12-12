@@ -279,3 +279,21 @@ describe('parent progress totals and learned tokens', () => {
     ]);
   });
 });
+
+describe('picture-match is not reading', () => {
+  it('does not count picture-picture as words or learned reading tokens', () => {
+    let progress = recordLearningEvidence(
+      empty,
+      evidence({
+        token: 'мак',
+        kind: 'word',
+        source: 'mahjong',
+        activity: 'picture-match',
+      }),
+    );
+    expect(learningTotals(progress).words).toBe(0);
+    expect(learnedTokens(progress)).toEqual([]);
+    const card = buildLetterCards(progress).find((item) => item.letter === 'М');
+    expect(card?.contexts).toEqual([]);
+  });
+});

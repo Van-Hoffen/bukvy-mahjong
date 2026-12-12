@@ -99,6 +99,7 @@ export function buildLetterCards(progress: LearningProgress): LetterProgressCard
   for (const token of overview.tokens) {
     if (token.kind === 'letter') continue;
     for (const context of deriveLetterContext(progress, token.token, token.kind)) {
+      if (context.kind === 'word' && context.readingSuccesses === 0) continue;
       const list = contexts.get(context.letter) ?? [];
       list.push(context);
       contexts.set(context.letter, list);
@@ -117,7 +118,8 @@ export function buildLetterCards(progress: LearningProgress): LetterProgressCard
     for (const context of letterContexts) {
       const token = byKey.get(learningTokenKey(context.token, context.kind));
       lastSeen = later(lastSeen, token?.lastSeen ?? '');
-      successes += context.successes;
+      successes +=
+        context.kind === 'word' ? context.readingSuccesses : context.successes;
       attempts += context.attempts;
     }
     return {
@@ -177,7 +179,9 @@ export function learningTotals(progress: LearningProgress): LearningTotals {
       .filter((token) => token.kind === 'letter')
       .reduce((sum, token) => sum + token.directSuccesses, 0),
     syllables: sumSuccesses('syllable'),
-    words: sumSuccesses('word'),
+    words: overview.tokens
+      .filter((token) => token.kind === 'word')
+      .reduce((sum, token) => sum + token.readingSuccesses, 0),
     wordPicture: overview.wordPictureMatches.length,
     order: sumSource('order'),
     dots: sumSource('dots'),
@@ -185,7 +189,7 @@ export function learningTotals(progress: LearningProgress): LearningTotals {
       (token) => token.kind === 'syllable' && token.successes > 0,
     ).length,
     wordTokens: overview.tokens.filter(
-      (token) => token.kind === 'word' && token.successes > 0,
+      (token) => token.kind === 'word' && token.readingSuccesses > 0,
     ).length,
   };
 }
@@ -199,11 +203,14 @@ export function learnedTokens(progress: LearningProgress): LearnedTokenCard[] {
   const matches = new Set(overview.wordPictureMatches);
   const learned: LearnedTokenCard[] = [];
   for (const token of overview.tokens) {
-    if (token.kind === 'letter' || token.successes <= 0) continue;
+    if (token.kind === 'letter') continue;
+    if (token.kind === 'word' && token.readingSuccesses === 0) continue;
+    if (token.successes <= 0) continue;
     learned.push({
       token: token.token,
       kind: token.kind,
-      successes: token.successes,
+      successes:
+        token.kind === 'word' ? token.readingSuccesses : token.successes,
       attempts: token.attempts,
       readingSuccesses: token.readingSuccesses,
       wordPicture: token.kind === 'word' && matches.has(token.token),
