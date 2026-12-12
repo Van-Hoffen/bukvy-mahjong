@@ -8,9 +8,11 @@ import {
   recordDotsLetterDrawing,
 } from '../app';
 import {
+  DIRECT_LETTER_ACTIVITIES,
   deriveLetterContext,
   getLetterStatus,
   getLearningOverview,
+  isDirectLetterActivity,
   LEARNING_LIMITS,
   recordLearningEvidence,
   learningTokenKey,
@@ -37,6 +39,26 @@ describe('learning progress contract', () => {
     const token = progress.tokens[learningTokenKey('м', 'letter')];
     expect(token).toMatchObject({ attempts: 2, successes: 1, mistakes: 1, bestQuality: 0.8 });
     expect(token.bySource.alphabet).toMatchObject({ attempts: 2, successes: 1, mistakes: 1 });
+  });
+
+  it('counts direct successes only for direct letter-recognition activities', () => {
+    expect(DIRECT_LETTER_ACTIVITIES).toEqual([
+      'letter-recognition',
+      'picture-letter-recognition',
+    ]);
+    expect(isDirectLetterActivity('letter-recognition')).toBe(true);
+    expect(isDirectLetterActivity('picture-letter-recognition')).toBe(true);
+    expect(isDirectLetterActivity('letter-pair')).toBe(false);
+    expect(isDirectLetterActivity('alphabet-sequence')).toBe(false);
+
+    let progress = recordLearningEvidence(empty, evidence({ outcome: 'success', activity: 'letter-recognition' }));
+    expect(progress.tokens[learningTokenKey('м', 'letter')].directSuccesses).toBe(1);
+    progress = recordLearningEvidence(progress, evidence({ outcome: 'mistake', activity: 'picture-letter-recognition' }));
+    expect(progress.tokens[learningTokenKey('м', 'letter')].directSuccesses).toBe(1);
+    progress = recordLearningEvidence(progress, evidence({ outcome: 'success', activity: 'alphabet-sequence' }));
+    expect(progress.tokens[learningTokenKey('м', 'letter')].directSuccesses).toBe(1);
+    progress = recordLearningEvidence(progress, evidence({ token: 'ма', kind: 'syllable', activity: 'letter-recognition' }));
+    expect(progress.tokens[learningTokenKey('ма', 'syllable')].directSuccesses).toBe(0);
   });
 
   it('aggregates syllables and derives contextual letters', () => {
@@ -95,8 +117,40 @@ describe('learning progress contract', () => {
   it('counts contextual successes in letter status but never directly recognizes them', () => {
     let progress = empty;
     for (let i = 0; i < 5; i += 1) progress = recordLearningEvidence(progress, evidence({ token: 'ма', kind: 'syllable', source: i < 2 ? `s${i}` : 's2', activity: 'syllable-pair' }));
-    expect(getLetterStatus(progress, 'м')).toBe('уверенно знает');
+    expect(getLetterStatus(progress, 'м')).toBe('знакомится');
     expect(getLearningOverview(progress).letters).toEqual([]);
+  });
+
+  it('keeps order-only and dots-only letters at знакомится', () => {
+    const order = recordAlphabetOrderPlacement(createDefaultProgress(), ['м'], '2026-02-01T10:00:00Z');
+    expect(order.learning.tokens[learningTokenKey('м', 'letter')].directSuccesses).toBe(0);
+    expect(getLetterStatus(order.learning, 'м')).toBe('знакомится');
+
+    const dots = recordDotsLetterDrawing(createDefaultProgress(), 'м', 3, '2026-02-01T10:00:00Z');
+    expect(dots.learning.tokens[learningTokenKey('м', 'letter')].directSuccesses).toBe(0);
+    expect(getLetterStatus(dots.learning, 'м')).toBe('знакомится');
+  });
+
+  it('promotes direct alphabet recognition to узнаёт', () => {
+    const progress = recordAlphabetLetterAnswer(createDefaultProgress(), 2, 'м', 'success', '2026-02-01T10:00:00Z');
+    expect(progress.learning.tokens[learningTokenKey('м', 'letter')].directSuccesses).toBe(1);
+    expect(getLetterStatus(progress.learning, 'м')).toBe('узнаёт');
+  });
+
+  it('reinforces direct recognition with contextual evidence', () => {
+    let progress = recordLearningEvidence(empty, evidence({ source: 'alphabet', activity: 'letter-recognition', outcome: 'success' }));
+    progress = recordLearningEvidence(progress, evidence({ token: 'ма', kind: 'syllable', source: 'mahjong', activity: 'syllable-pair', outcome: 'success' }));
+    expect(getLetterStatus(progress, 'м')).toBe('закрепляет');
+  });
+
+  it('requires enough successes and sources for уверенно знает', () => {
+    let progress = recordLearningEvidence(empty, evidence({ source: 'alphabet', activity: 'letter-recognition', outcome: 'success' }));
+    for (let i = 0; i < 3; i += 1) {
+      progress = recordLearningEvidence(progress, evidence({ token: 'ма', kind: 'syllable', source: i === 0 ? 's1' : 's2', activity: 'syllable-pair', outcome: 'success' }));
+    }
+    expect(getLetterStatus(progress, 'м')).toBe('закрепляет');
+    progress = recordLearningEvidence(progress, evidence({ token: 'ма', kind: 'syllable', source: 's2', activity: 'syllable-pair', outcome: 'success' }));
+    expect(getLetterStatus(progress, 'м')).toBe('уверенно знает');
   });
 
   it('derives only Cyrillic letters, including repeated letters once, for matching kind', () => {
@@ -119,7 +173,8 @@ describe('learning progress contract', () => {
 
   it('normalizes partial and legacy state at every public read boundary', () => {
     const legacy = { tokens: { м: { attempts: 2, successes: 1, bySource: undefined } } } as unknown as LearningProgress;
-    expect(getLetterStatus(legacy, 'м')).toBe('узнаёт');
+    expect(getLetterStatus(legacy, 'м')).toBe('знакомится');
+    expect(normalizeLearningProgress(legacy).tokens[learningTokenKey('м', 'letter')].directSuccesses).toBe(0);
     expect(deriveLetterContext(legacy, 'мама', 'word')).toEqual([]);
     expect(getLearningOverview(legacy)).toMatchObject({ wordPictureMatches: [] });
     expect(getLearningOverview(legacy).tokens).toHaveLength(1);

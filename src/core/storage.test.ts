@@ -34,6 +34,7 @@ describe('storage learning progress normalization', () => {
             mistakes: 1.7,
             bestQuality: 5,
             readingSuccesses: -1,
+            directSuccesses: -3,
             bySource: {
               '': { attempts: 3, successes: 1, mistakes: 2, bestQuality: 2, lastSeen: 'not-a-date' },
             },
@@ -52,6 +53,7 @@ describe('storage learning progress normalization', () => {
       mistakes: 1,
       bestQuality: 1,
       readingSuccesses: 0,
+      directSuccesses: 0,
       lastSeen: '',
     });
     expect(token.bySource.unknown).toMatchObject({
@@ -87,6 +89,7 @@ describe('storage learning progress normalization', () => {
       attempts: 5,
       successes: 3,
       mistakes: 2,
+      directSuccesses: 3,
       lastSeen: '2026-01-02T00:00:00.000Z',
       bySource: {
         alphabet: {
@@ -99,10 +102,10 @@ describe('storage learning progress normalization', () => {
     });
     expect(
       progress.learning.tokens[learningTokenKey('А', 'letter')],
-    ).toMatchObject({ attempts: 2, successes: 2, mistakes: 0 });
+    ).toMatchObject({ attempts: 2, successes: 2, mistakes: 0, directSuccesses: 2 });
     expect(
       progress.learning.tokens[learningTokenKey('Я', 'letter')],
-    ).toMatchObject({ attempts: 2, successes: 2, mistakes: 0 });
+    ).toMatchObject({ attempts: 2, successes: 2, mistakes: 0, directSuccesses: 2 });
     expect(
       progress.learning.tokens[learningTokenKey('Ё', 'letter')],
     ).toBeUndefined();

@@ -22,6 +22,19 @@ export function isReadingActivity(activity: string): boolean {
   return (READING_ACTIVITIES as readonly string[]).includes(activity);
 }
 
+/**
+ * Активности прямого узнавания буквы. «Порядок», «Точки» и маджонг дают
+ * контекстные подтверждения, а не прямое узнавание.
+ */
+export const DIRECT_LETTER_ACTIVITIES = [
+  'letter-recognition',
+  'picture-letter-recognition',
+] as const;
+
+export function isDirectLetterActivity(activity: string): boolean {
+  return (DIRECT_LETTER_ACTIVITIES as readonly string[]).includes(activity);
+}
+
 export const LEARNING_LIMITS = {
   maxTokens: 512,
   maxSourcesPerToken: 32,
@@ -75,7 +88,7 @@ function emptySource(): LearningSourceProgress {
 }
 
 function emptyToken(token: string, kind: LearningTokenKind): LearningTokenProgress {
-  return { token, kind, attempts: 0, successes: 0, mistakes: 0, bestQuality: 0, lastSeen: '', bySource: {}, readingSuccesses: 0 };
+  return { token, kind, attempts: 0, successes: 0, mistakes: 0, bestQuality: 0, lastSeen: '', bySource: {}, readingSuccesses: 0, directSuccesses: 0 };
 }
 
 function nonNegative(value: unknown): number {
@@ -115,6 +128,7 @@ export function normalizeLearningProgress(input: unknown): LearningProgress {
       mistakes: nonNegative(value.mistakes), bestQuality: qualityValue(value.bestQuality),
       lastSeen: dateValue(typeof value.lastSeen === 'string' ? value.lastSeen : ''), bySource,
       readingSuccesses: nonNegative(value.readingSuccesses),
+      directSuccesses: nonNegative(value.directSuccesses),
     };
     tokens[learningTokenKey(token, kind)] = normalized;
   }
@@ -157,6 +171,9 @@ export function recordLearningEvidence(
     lastSeen: laterDate(current.lastSeen, occurredAt),
     bySource,
     readingSuccesses: current.readingSuccesses + (isReadingActivity(evidence.activity) && evidence.outcome === 'success' ? 1 : 0),
+    directSuccesses: current.directSuccesses + (
+      evidence.kind === 'letter' && evidence.outcome === 'success' && isDirectLetterActivity(evidence.activity) ? 1 : 0
+    ),
   };
   const matches = evidence.activity === 'word-picture-match' && evidence.outcome === 'success' && evidence.kind === 'word'
     ? Array.from(new Set([...safeProgress.successfulWordPictureMatches, token])).slice(0, LEARNING_LIMITS.maxWordPictureMatches)
@@ -194,15 +211,16 @@ export function getLetterStatus(progress: LearningProgress, letter: string): Let
   const contexts = Object.values(safeProgress.tokens).filter((token) => token.kind !== 'letter' && Array.from(token.token).includes(normalized));
   const attempts = (direct?.attempts ?? 0) + contexts.reduce((sum, token) => sum + token.attempts, 0);
   const successes = (direct?.successes ?? 0) + contexts.reduce((sum, token) => sum + token.successes, 0);
+  const directSuccesses = direct?.directSuccesses ?? 0;
   const sources = new Set([
     ...Object.entries(direct?.bySource ?? {}).filter(([, source]) => source.successes > 0).map(([source]) => source),
     ...contexts.flatMap((token) => Object.entries(token.bySource).filter(([, source]) => source.successes > 0).map(([source]) => source)),
   ]);
   if (attempts === 0) return 'не знакомится';
+  if (directSuccesses === 0) return 'знакомится';
   if (successes >= LEARNING_STATUS_POLICY.confidentSuccesses && sources.size >= LEARNING_STATUS_POLICY.confidentSources) return 'уверенно знает';
   if (sources.size >= LEARNING_STATUS_POLICY.reinforcedSources) return 'закрепляет';
-  if (successes > 0) return 'узнаёт';
-  return 'знакомится';
+  return 'узнаёт';
 }
 
 export function getLearningOverview(progress: LearningProgress): LearningOverview {

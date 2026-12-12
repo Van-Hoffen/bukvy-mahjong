@@ -34,6 +34,8 @@ export interface LearningTokenProgress {
   lastSeen: string;
   bySource: Record<string, LearningSourceProgress>;
   readingSuccesses: number;
+  /** Успехи прямого узнавания буквы (только letter + direct activity). */
+  directSuccesses: number;
 }
 
 export interface LearningProgress {

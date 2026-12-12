@@ -150,6 +150,7 @@ function migrateLegacyLearning(
         },
       },
       readingSuccesses: 0,
+      directSuccesses: successes,
     };
   }
   return normalizeLearningProgress({
