@@ -165,6 +165,15 @@ function loadLearning(
 ): LearningProgress {
   const normalized = normalizeLearningProgress(value);
   if (Object.keys(normalized.tokens).length > 0) return normalized;
+  const matches = normalized.successfulWordPictureMatches;
+  if (matches.length > 0) {
+    // Matches are reading evidence on their own: seed the legacy letter table,
+    // but never drop them just because no token aggregates were persisted.
+    return {
+      tokens: migrateLegacyLearning(stats).tokens,
+      successfulWordPictureMatches: matches,
+    };
+  }
   return migrateLegacyLearning(stats);
 }
 

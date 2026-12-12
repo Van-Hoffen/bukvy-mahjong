@@ -357,4 +357,13 @@ describe('mahjong pair adapters', () => {
     expect(wordPicture.tokens[learningTokenKey('мак', 'word')].readingSuccesses).toBe(1);
     expect(picturePair.tokens[learningTokenKey('мак', 'word')].readingSuccesses).toBe(0);
   });
+
+  it('does not count word-pair activity on syllables or letters as reading', () => {
+    const syllable = recordLearningEvidence(empty, evidence({ token: 'ма', kind: 'syllable', source: 'mahjong', activity: 'word-pair' }));
+    const letter = recordLearningEvidence(empty, evidence({ token: 'м', kind: 'letter', source: 'mahjong', activity: 'word-picture-match' }));
+    expect(syllable.tokens[learningTokenKey('ма', 'syllable')].readingSuccesses).toBe(0);
+    expect(letter.tokens[learningTokenKey('м', 'letter')].readingSuccesses).toBe(0);
+    expect(syllable.successfulWordPictureMatches).toEqual([]);
+    expect(letter.successfulWordPictureMatches).toEqual([]);
+  });
 });

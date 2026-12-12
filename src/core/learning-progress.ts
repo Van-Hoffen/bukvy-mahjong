@@ -170,7 +170,9 @@ export function recordLearningEvidence(
     bestQuality: Math.max(current.bestQuality, quality),
     lastSeen: laterDate(current.lastSeen, occurredAt),
     bySource,
-    readingSuccesses: current.readingSuccesses + (isReadingActivity(evidence.activity) && evidence.outcome === 'success' ? 1 : 0),
+    readingSuccesses: current.readingSuccesses + (
+      evidence.kind === 'word' && isReadingActivity(evidence.activity) && evidence.outcome === 'success' ? 1 : 0
+    ),
     directSuccesses: current.directSuccesses + (
       evidence.kind === 'letter' && evidence.outcome === 'success' && isDirectLetterActivity(evidence.activity) ? 1 : 0
     ),

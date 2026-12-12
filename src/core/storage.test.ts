@@ -122,6 +122,49 @@ describe('storage learning progress normalization', () => {
     });
   });
 
+  it('keeps matches-only state and seeds legacy letter tokens', () => {
+    const progress = normalizeProgress({
+      alphabet: {
+        stats: { М: { attempts: 4, correct: 2, lastSeen: '' } },
+      },
+      learning: {
+        tokens: {},
+        successfulWordPictureMatches: ['мак', ' мак ', ''],
+      },
+    });
+
+    expect(progress.learning.successfulWordPictureMatches).toEqual(['МАК']);
+    expect(
+      progress.learning.tokens[learningTokenKey('М', 'letter')],
+    ).toMatchObject({
+      kind: 'letter',
+      attempts: 4,
+      successes: 2,
+      directSuccesses: 2,
+    });
+    expect(
+      Object.values(progress.learning.tokens).every(
+        (token) => token.kind === 'letter',
+      ),
+    ).toBe(true);
+  });
+
+  it('keeps matches when malformed tokens normalize away', () => {
+    const progress = normalizeProgress({
+      learning: {
+        tokens: {
+          broken: null,
+          'letter:': { token: '   ', kind: 'letter' },
+          'letter:М': 'not-an-object',
+        },
+        successfulWordPictureMatches: ['мак'],
+      },
+    });
+
+    expect(progress.learning.successfulWordPictureMatches).toEqual(['МАК']);
+    expect(progress.learning.tokens).toEqual({});
+  });
+
   it('does not remigrate legacy stats when learning aggregates already exist', () => {
     const progress = normalizeProgress({
       alphabet: {
