@@ -231,7 +231,7 @@
   (`learning-progress.test.ts`, `parent-progress.test.ts`) и миграция
   `storage.test.ts`.
 - `npm run build` — `tsc --noEmit` + Vite + PWA; precache **688 entries
-  (8885.63 KiB)**.
+  (8885.70 KiB)**.
 - Playwright — UI на 4 размерах, без overflow и ошибок консоли; сценарии
   Е/Х/Ш, очередь без повторов, экономика; компактный оверлей победы на 844×390
   помещается; родительский экран — сводка, карточки, фильтр, деталь буквы,

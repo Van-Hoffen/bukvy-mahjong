@@ -317,7 +317,7 @@
 - `npm test` — **15 файлов / 149 тестов passed**; новые
   `learning-progress.test.ts`, `parent-progress.test.ts`; обновлён
   `storage.test.ts` (миграция и `learningTokenKey`).
-- `npm run build` — успешно; precache **688 entries (8885.63 KiB)**.
+- `npm run build` — успешно; precache **688 entries (8885.70 KiB)**.
 - Playwright 1280×800, 1024×600, 844×390, 390×844: родительский экран — сводка,
   карточки, фильтр, деталь буквы, сворачиваемые секции настроек; без
   горизонтального overflow и ошибок консоли.
