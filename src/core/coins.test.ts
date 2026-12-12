@@ -27,7 +27,7 @@ describe('монетки', () => {
     const progress = addEconStars(createDefaultProgress(), 1);
     expect(starsToNextCoin(progress)).toBe(2);
     const full = addEconStars(createDefaultProgress(), 3);
-    expect(starsToNextCoin(full)).toBe(0);
+    expect(starsToNextCoin(full)).toBe(3);
   });
 
   it('стоимость входа в «Красный шарик» — 5 монеток', () => {

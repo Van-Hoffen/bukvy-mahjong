@@ -77,6 +77,7 @@ export class RedBallGame {
     level: RedBallLevel,
     callbacks: RedBallCallbacks,
     soundEnabled = true,
+    startHearts = 3,
   ) {
     this.canvas = canvas;
     this.level = level;
@@ -85,7 +86,7 @@ export class RedBallGame {
     this.ctx = ctx;
     this.callbacks = callbacks;
     this.sound = new RedBallSound(soundEnabled);
-    this.buildWorld();
+    this.buildWorld(startHearts);
     this.bindInput();
     this.resize();
     this.startedAt = performance.now();

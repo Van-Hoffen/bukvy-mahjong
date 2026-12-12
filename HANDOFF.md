@@ -40,8 +40,10 @@
     знает; пороги `confidentSuccesses = 5`, `confidentSources = 2`,
     `reinforcedSources = 2`. Без `directSuccesses` буква остаётся «знакомится».
   - **Контракт монеток.** 3 экономические звезды = 1 монетка; «Красный шарик» =
-    5 монеток. Звёзды — оценка результата, монетки — валюта. Начисление:
-    `addEconStars`; хранение `coins`/`econStars`/`coinStreak`. ТЗ —
+    5 монеток за 3 сердечка (жизни). Пока есть сердечки, уровни бесплатны;
+    «Заново» бесплатно и не пополняет сердечки; новые сердечки — за 5 монеток.
+    Звёзды — оценка результата, монетки — валюта. Начисление: `addEconStars`;
+    хранение `coins`/`econStars`/`coinStreak`/`redBallHearts`. ТЗ —
     `docs/star-contract.md`.
   - **Миграция.** `alphabet.stats` переносится только в `letter`-токены
     (источник `alphabet`, `directSuccesses = correct`), слоги и слова из старой
@@ -325,7 +327,7 @@
 - `npm test` — **16 файлов / 166 тест passed**; новые
   `learning-progress.test.ts`, `parent-progress.test.ts`; обновлён
   `storage.test.ts` (миграция и `learningTokenKey`).
-- `npm run build` — успешно; precache **688 entries (8895.69 KiB)**.
+- `npm run build` — успешно; precache **688 entries (8896.12 KiB)**.
 - Playwright 1280×800, 1024×600, 844×390, 390×844: родительский раздел — список детей, анкета ребёнка, сводка,
   карточки, фильтр, деталь буквы, сворачиваемые секции настроек; без
   горизонтального overflow и ошибок консоли.

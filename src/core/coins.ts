@@ -22,7 +22,7 @@ export function addEconStars(progress: Progress, amount: number): Progress {
   };
 }
 
-/** Сколько звёзд осталось накопить до следующей монетки. */
+/** Сколько звёзд ещё нужно накопить до следующей монетки (1..3). */
 export function starsToNextCoin(progress: Progress): number {
-  return (COIN_STARS - (progress.econStars % COIN_STARS)) % COIN_STARS;
+  return COIN_STARS - progress.econStars;
 }

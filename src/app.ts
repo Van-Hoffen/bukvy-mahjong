@@ -1303,14 +1303,6 @@ export class App {
       this.openRedBallLevels();
       return;
     }
-    if (
-      !this.settings.debugMode &&
-      this.progress.coins < RED_BALL_COINS
-    ) {
-      this.showToast(`Нужно ${RED_BALL_COINS} монеток. Заработай их в играх`);
-      this.openRedBallLevels();
-      return;
-    }
     this.setLastGame('redball');
     this.startRedBallLevel(index);
   }
@@ -2547,11 +2539,18 @@ export class App {
   }
 
   private chargeRedBall(): boolean {
-    if (this.settings.debugMode) return true;
+    // Отладка — вход бесплатный, сердечки всегда полные.
+    if (this.settings.debugMode) {
+      this.progress.redBallHearts = 3;
+      return true;
+    }
+    // Пока есть сердечки, уровни открываются бесплатно — монетки покупают только
+    // новый набор жизней, когда предыдущий закончился.
+    if (this.progress.redBallHearts > 0) return true;
     if (this.progress.coins < RED_BALL_COINS) {
       this.sfx.blocked();
       this.showToast(
-        `Нужно ${RED_BALL_COINS} монеток. Заработай их в играх`,
+        `Нужно ${RED_BALL_COINS} монеток, чтобы купить 3 сердечка. Заработай их в играх`,
       );
       return false;
     }
@@ -2560,6 +2559,7 @@ export class App {
     this.profiles = next;
     this.activeChild = activeProfile(next);
     this.progress = this.activeChild.progress;
+    this.progress.redBallHearts = 3;
     saveProfiles(next);
     return true;
   }
@@ -2640,6 +2640,10 @@ export class App {
 
   private applyRedBallHud(hud: RedBallHud): void {
     this.redBallHud = hud;
+    if (this.progress.redBallHearts !== hud.hearts) {
+      this.progress.redBallHearts = hud.hearts;
+      this.persistProgress();
+    }
     const hearts = this.root.querySelector<HTMLElement>('#rb-hearts');
     if (hearts) {
       hearts.innerHTML = [0, 1, 2]
@@ -2675,7 +2679,7 @@ export class App {
     overlay.classList.remove('is-hidden');
     const level = RED_BALL_LEVELS[this.redBallLevelIndex];
     const nextLevel = RED_BALL_LEVELS[this.redBallLevelIndex + 1];
-    const coins = this.progress.coins;
+    const hearts = this.progress.redBallHearts;
     const free = this.settings.debugMode;
     const number = this.redBallLevelIndex + 1;
 
@@ -2688,7 +2692,7 @@ export class App {
           <p class="rb-note">${
             free
               ? 'Режим отладки: вход бесплатно.'
-              : `Попытка стоила ${RED_BALL_COINS} 🪙. Осталось ${coins}.`
+              : `У тебя ${hearts} из 3 сердечек. Они переходят на следующие уровни.`
           }</p>
           <div class="rb-card-actions">
             <button type="button" class="rb-primary" data-action="redball-start">Поехали</button>
@@ -2720,7 +2724,7 @@ export class App {
         <div class="rb-card">
           <p class="rb-kicker">жизни кончились</p>
           <h2>Не получилось</h2>
-          <p class="rb-text">Сердечки шарика закончились. Возвращайся в азбуку за звёздочками и попробуй снова.</p>
+          <p class="rb-text">Сердечки шарика закончились. Заработай ${RED_BALL_COINS} монеток в играх, чтобы купить 3 новые сердечка и попробовать снова.</p>
           <div class="rb-card-actions">
             <button type="button" class="rb-primary" data-action="redball-home">Домой</button>
             <button type="button" class="rb-secondary" data-action="redball-levels">К уровням</button>
@@ -2749,7 +2753,7 @@ export class App {
           nextLevel
             ? free
               ? 'Следующий уровень бесплатно (отладка).'
-              : `Следующий уровень — ${RED_BALL_COINS} 🪙. У тебя ${coins}.`
+              : `Следующий уровень — бесплатно, у тебя ${hearts} сердечка.`
             : 'Это был последний уровень.'
         }</p>
         <div class="rb-card-actions">
@@ -2826,7 +2830,7 @@ export class App {
         <p class="rb-levels-note">${
           free
             ? 'Режим отладки: все уровни открыты, вход бесплатный.'
-            : `Одна попытка — ${RED_BALL_COINS} 🪙. Сердечки не пополняются: закончились — заработай монетки в играх.`
+            : `5 🪙 = 3 сердечка (жизни). Пока есть сердечки, уровни открываются без новой оплаты.`
         }</p>
         <div class="rb-levels-grid">${cards}</div>
         <p class="screen-note">Проходи уровень, собирай звёзды и открывай следующий. Прогресс сохраняется у каждого ребёнка.</p>
@@ -2888,6 +2892,7 @@ export class App {
           onGameOver: () => this.gameOverRedBall(),
         },
         this.settings.sound,
+        this.progress.redBallHearts,
       );
     } catch (error) {
       console.error('Не удалось запустить «Красный шарик»', error);
@@ -4332,9 +4337,9 @@ export class App {
 
   /** Монетки и накопительные звёзды для шапок экранов. */
   private walletPill(): string {
-    return `<span class="wallet-pill" aria-label="Монетки и звёзды">${icon(
+    return `<span class="wallet-pill" aria-label="Монетки: ${this.progress.coins}; звёзд до монетки: ${this.progress.econStars} из ${COIN_STARS}">🪙 <b>${this.progress.coins}</b> · ${icon(
       'star',
-    )}<b>${this.progress.coins}</b> 🪙 · ⭐ ${this.progress.econStars}/${COIN_STARS}</span>`;
+    )} ${this.progress.econStars}/${COIN_STARS}</span>`;
   }
 
   /** Компактная подсказка о звёздах за выученную букву. */
@@ -5182,7 +5187,7 @@ export class App {
         </button>
         <button type="button" class="ha-btn secondary" data-action="redball"><strong>Уровни</strong></button>
         <span class="ha-price">${
-          this.settings.debugMode ? 'отладка' : '5 🪙 за вход'
+          this.settings.debugMode ? 'отладка' : '5 🪙 за 3 сердечка'
         }</span>
       </div>
     `;
@@ -5268,7 +5273,7 @@ export class App {
             redEnabled
               ? this.homeRowTemplate('ball', open, {
                   name: 'Красный шарик',
-                  meta: `${redBallDone} из ${RED_BALL_LEVEL_COUNT} · вход 5 🪙`,
+                  meta: `${redBallDone} из ${RED_BALL_LEVEL_COUNT} · 5 🪙 = 3 сердечка`,
                   tag: 'Бонус',
                   tagClass: 'bonus',
                   spine: '★',
