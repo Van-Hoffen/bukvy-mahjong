@@ -337,18 +337,21 @@ describe('mahjong pair adapters', () => {
       kind: 'letter',
       activity: 'letter-pair',
       outcome: 'success',
+      mastery: 'none',
     });
     expect(mahjongPairEvidence('ма', 'token', 'token')).toEqual({
       token: 'МА',
       kind: 'syllable',
       activity: 'syllable-pair',
       outcome: 'success',
+      mastery: 'none',
     });
     expect(mahjongPairEvidence('мак', 'token', 'token')).toEqual({
       token: 'МАК',
       kind: 'word',
       activity: 'word-pair',
       outcome: 'success',
+      mastery: 'hard',
     });
   });
 
@@ -358,6 +361,7 @@ describe('mahjong pair adapters', () => {
       kind: 'word',
       activity: 'word-picture-match',
       outcome: 'success',
+      mastery: 'hard',
     });
     expect(mahjongPairEvidence('мак', 'picture', 'token')).toMatchObject({
       kind: 'word',
@@ -368,6 +372,7 @@ describe('mahjong pair adapters', () => {
       kind: 'word',
       activity: 'picture-match',
       outcome: 'success',
+      mastery: 'none',
     });
   });
 
@@ -384,6 +389,7 @@ describe('mahjong pair adapters', () => {
       kind: 'word',
       activity: 'picture-match',
       outcome: 'success',
+      mastery: 'none',
     });
   });
 

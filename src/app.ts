@@ -192,6 +192,7 @@ export function recordAlphabetLetterAnswer(
       source: 'alphabet',
       activity,
       outcome,
+      mastery: 'direct',
       occurredAt,
     }),
   };
@@ -279,7 +280,10 @@ export function mahjongPairEvidence(
   token: string,
   faceA: Tile['face'],
   faceB: Tile['face'],
-): Pick<LearningEvidence, 'token' | 'kind' | 'activity' | 'outcome'> | null {
+): Pick<
+  LearningEvidence,
+  'token' | 'kind' | 'activity' | 'outcome' | 'mastery'
+> | null {
   const normalized = token.trim().toLocaleUpperCase('ru-RU');
   if (!normalized) return null;
   if (faceA === 'picture' && faceB === 'picture') {
@@ -288,18 +292,43 @@ export function mahjongPairEvidence(
       kind: 'word',
       activity: 'picture-match',
       outcome: 'success',
+      mastery: 'none',
     };
   }
   if (faceA === 'picture' || faceB === 'picture') {
-    return { token: normalized, kind: 'word', activity: 'word-picture-match', outcome: 'success' };
+    return {
+      token: normalized,
+      kind: 'word',
+      activity: 'word-picture-match',
+      outcome: 'success',
+      mastery: 'hard',
+    };
   }
   if (normalized.length === 1) {
-    return { token: normalized, kind: 'letter', activity: 'letter-pair', outcome: 'success' };
+    return {
+      token: normalized,
+      kind: 'letter',
+      activity: 'letter-pair',
+      outcome: 'success',
+      mastery: 'none',
+    };
   }
   if (normalized.length === 2) {
-    return { token: normalized, kind: 'syllable', activity: 'syllable-pair', outcome: 'success' };
+    return {
+      token: normalized,
+      kind: 'syllable',
+      activity: 'syllable-pair',
+      outcome: 'success',
+      mastery: 'none',
+    };
   }
-  return { token: normalized, kind: 'word', activity: 'word-pair', outcome: 'success' };
+  return {
+    token: normalized,
+    kind: 'word',
+    activity: 'word-pair',
+    outcome: 'success',
+    mastery: 'hard',
+  };
 }
 
 const ALPHABET_ORDINALS = new Map(
@@ -4856,8 +4885,6 @@ export class App {
   private dotsHubTemplate(): string {
     const configured = this.dotsConfiguredCount();
     const clean = countCleanDotsLetters(this.progress);
-    const nextStar = 3 - (clean % 3);
-    const earned = Math.floor(clean / 3);
     return `
       <section class="screen dots-screen dots-hub-screen">
         <header class="topbar">
@@ -4878,8 +4905,6 @@ export class App {
           <div class="dots-hub-stats">
             <span>${configured} букв готово</span>
             <span>${clean} чистых</span>
-            <span>${earned} ★ заработано</span>
-            <span>до звезды: ${nextStar}</span>
           </div>
           <div class="dots-hub-actions">
             <button type="button" class="primary-btn" data-action="dots-play" ${configured ? '' : 'disabled'}>Играть</button>
@@ -4951,12 +4976,8 @@ export class App {
                    <div class="win-stars">${this.starsMarkup(this.dotsResult.stars)}</div>
                    <p class="dots-win-rating">Оценка буквы</p>
                    <h2>Это буква ${letter}!</h2>
-                   <p class="win-text">Ошибок: ${this.dotsMistakes}${
-                     this.dotsResult.walletAdded
-                       ? ` · +${this.dotsResult.walletAdded} ★ в копилку!`
-                       : ''
-                   }</p>
-                   <p class="dots-win-clean">Чистых букв: ${this.dotsResult.cleanCount} · до звезды: ${this.dotsResult.cleanToNextStar}</p>
+                   <p class="win-text">Ошибок: ${this.dotsMistakes}</p>
+                   <p class="dots-win-clean">Чистых букв: ${this.dotsResult.cleanCount}</p>
                    <div class="win-actions">
                      <button type="button" class="primary-btn" data-action="dots-next">Дальше</button>
                      <button type="button" class="pill-btn" data-action="dots">К точкам</button>
@@ -5140,7 +5161,6 @@ export class App {
 
     const dotsConfigured = this.dotsConfiguredCount();
     const dotsClean = countCleanDotsLetters(this.progress);
-    const dotsToNext = 3 - (dotsClean % 3);
     const dotsBody = `
       ${meter(`${dotsClean} из 33 чистых`, Math.round((dotsClean / 33) * 100))}
       <div class="ha-actions">
@@ -5149,7 +5169,7 @@ export class App {
         </button>
         <button type="button" class="ha-btn secondary" data-action="dots"><strong>О игре</strong></button>
       </div>
-      <p class="ha-note">${dotsConfigured ? `Настроено ${dotsConfigured} букв · ${dotsClean} чистых · до ★ ${dotsToNext}` : 'Родитель настраивает буквы в разделе «Точки»'} </p>
+      <p class="ha-note">${dotsConfigured ? `Настроено ${dotsConfigured} букв · ${dotsClean} чистых` : 'Родитель настраивает буквы в разделе «Точки»'} </p>
     `;
 
     return `
@@ -5333,10 +5353,15 @@ export class App {
         </header>
         <div class="mode-tabs" role="tablist" aria-label="Режим">${tabs}</div>
         <p class="mode-subtitle">${info.subtitle}${
+          this.settings.debugMode ? ' · режим отладки: все уровни открыты' : ''
+        }</p>
+        ${
           this.mode === 'reading'
-            ? ' · за уровни со словами дают очки азбуки'
+            ? this.starRuleTemplate(
+                'Сложное чтение помогает выучить буквы. Выученная буква = 5 звёзд',
+              )
             : ''
-        }${this.settings.debugMode ? ' · режим отладки: все уровни открыты' : ''}</p>
+        }
         <div class="level-grid">${cards}</div>
         <p class="screen-note">Кубик можно взять, только если сверху ничего нет и хотя бы одна длинная сторона свободна. За уровень даётся 3 сердца, а подсказки зарабатываются звёздами.</p>
       </section>
@@ -5459,6 +5484,9 @@ export class App {
           </div>
         </header>
         <p class="hub-lead">Собери буквы по алфавиту. Нажми две буквы, чтобы поменять их местами. Правильные буквы золотеют и защёлкиваются.</p>
+        ${this.starRuleTemplate(
+          'На уровнях 3–4 правильно поставленная буква помогает выучить её. Выученная буква = 5 звёзд',
+        )}
         <div class="order-levels-grid">${cards}</div>
         <p class="screen-note">Все уровни открыты. Ошибок на попытку — не больше пяти.</p>
       </section>
