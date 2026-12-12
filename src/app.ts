@@ -276,7 +276,14 @@ export function mahjongPairEvidence(
 ): Pick<LearningEvidence, 'token' | 'kind' | 'activity' | 'outcome'> | null {
   const normalized = token.trim().toLocaleUpperCase('ru-RU');
   if (!normalized) return null;
-  if (faceA === 'picture' && faceB === 'picture') return null;
+  if (faceA === 'picture' && faceB === 'picture') {
+    return {
+      token: normalized,
+      kind: 'word',
+      activity: 'picture-match',
+      outcome: 'success',
+    };
+  }
   if (faceA === 'picture' || faceB === 'picture') {
     return { token: normalized, kind: 'word', activity: 'word-picture-match', outcome: 'success' };
   }

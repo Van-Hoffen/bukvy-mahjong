@@ -335,7 +335,12 @@ describe('mahjong pair adapters', () => {
       kind: 'word',
       activity: 'word-picture-match',
     });
-    expect(mahjongPairEvidence('мак', 'picture', 'picture')).toBeNull();
+    expect(mahjongPairEvidence('мак', 'picture', 'picture')).toEqual({
+      token: 'МАК',
+      kind: 'word',
+      activity: 'picture-match',
+      outcome: 'success',
+    });
   });
 
   it('normalizes the token and rejects empty tokens', () => {
@@ -346,7 +351,12 @@ describe('mahjong pair adapters', () => {
   it('uses faces, not the level mode, for mixed levels', () => {
     // В mixed первая половина пар — слово+картинка, вторая — картинка+картинка.
     expect(mahjongPairEvidence('мак', 'token', 'picture')?.activity).toBe('word-picture-match');
-    expect(mahjongPairEvidence('мак', 'picture', 'picture')).toBeNull();
+    expect(mahjongPairEvidence('мак', 'picture', 'picture')).toEqual({
+      token: 'МАК',
+      kind: 'word',
+      activity: 'picture-match',
+      outcome: 'success',
+    });
   });
 
   it('counts word-pair and word-picture-match as reading successes', () => {
