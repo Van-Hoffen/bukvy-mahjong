@@ -210,7 +210,12 @@ export function getLetterStatus(progress: LearningProgress, letter: string): Let
   const normalized = normalizedToken(letter);
   if (!/^[А-ЯЁ]$/u.test(normalized)) return 'не знакомится';
   const direct = safeProgress.tokens[learningTokenKey(normalized, 'letter')];
-  const contexts = Object.values(safeProgress.tokens).filter((token) => token.kind !== 'letter' && Array.from(token.token).includes(normalized));
+  const contexts = Object.values(safeProgress.tokens).filter(
+    (token) =>
+      token.kind !== 'letter' &&
+      Array.from(token.token).includes(normalized) &&
+      (token.kind !== 'word' || token.readingSuccesses > 0),
+  );
   const attempts = (direct?.attempts ?? 0) + contexts.reduce((sum, token) => sum + token.attempts, 0);
   const directSuccesses = direct?.directSuccesses ?? 0;
   const sources = new Set([

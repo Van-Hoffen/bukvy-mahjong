@@ -378,3 +378,22 @@ describe('mahjong pair adapters', () => {
     expect(letter.successfulWordPictureMatches).toEqual([]);
   });
 });
+
+describe('picture-match does not confirm letter status', () => {
+  it('does not promote a direct letter with picture-pair context', () => {
+    let progress = recordLearningEvidence(
+      empty,
+      evidence({ token: 'м', source: 'alphabet', activity: 'letter-recognition' }),
+    );
+    progress = recordLearningEvidence(
+      progress,
+      evidence({
+        token: 'мак',
+        kind: 'word',
+        source: 'mahjong',
+        activity: 'picture-match',
+      }),
+    );
+    expect(getLetterStatus(progress, 'м')).toBe('узнаёт');
+  });
+});
