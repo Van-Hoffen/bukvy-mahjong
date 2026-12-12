@@ -126,6 +126,7 @@ type Screen =
   | 'levels'
   | 'game'
   | 'settings'
+  | 'parent-child'
   | 'rules'
   | 'run'
   | 'alphabet'
@@ -536,6 +537,22 @@ export class App {
     saveProfiles(this.profiles);
   }
 
+  private openParentChild(id: string): void {
+    const child = this.profiles.children.find((item) => item.id === id);
+    if (!child) return;
+    this.renameChildId = null;
+    this.renameChildName = '';
+    this.activeChild = child;
+    this.progress = child.progress;
+    this.profiles = setActiveProfile(this.profiles, id);
+    saveProfiles(this.profiles);
+    this.resetParentProgressState();
+    this.sfx.select();
+    this.screen = 'parent-child';
+    window.scrollTo(0, 0);
+    this.render();
+  }
+
   private switchProfile(id: string): void {
     this.renameChildId = null;
     this.renameChildName = '';
@@ -641,6 +658,7 @@ export class App {
     this.progress = this.activeChild.progress;
     saveProfiles(this.profiles);
     this.sfx.click();
+    if (this.screen === 'parent-child') this.screen = 'settings';
     this.render();
     this.showToast('Профиль удалён');
   }
@@ -1939,6 +1957,11 @@ export class App {
         this.resetParentProgressState();
         this.show('settings');
         break;
+      case 'parent-child': {
+        const id = target.dataset.id;
+        if (id) this.openParentChild(id);
+        break;
+      }
       case 'home':
       case 'back':
         this.clearRun();
@@ -2345,6 +2368,9 @@ export class App {
         break;
       case 'settings':
         this.root.innerHTML = this.settingsTemplate();
+        break;
+      case 'parent-child':
+        this.root.innerHTML = this.parentChildTemplate();
         break;
       case 'rules':
         this.root.innerHTML = this.rulesTemplate();
@@ -5914,65 +5940,118 @@ export class App {
   }
 
   private settingsTemplate(): string {
+    const children = this.profiles.children
+      .map((child) => {
+        const cards = buildLetterCards(child.progress.learning);
+        const counts = countLetterStatuses(cards);
+        const learned = cards.length - counts['не знакомится'];
+        const strong = counts['закрепляет'] + counts['уверенно знает'];
+        const active = child.id === this.activeChild.id;
+        return `
+          <button type="button" class="parent-child-card ${active ? 'is-active' : ''}"
+            data-action="parent-child" data-id="${child.id}"
+            aria-label="Анкета ребёнка ${this.escapeHtml(child.name)}">
+            <span class="parent-child-avatar" aria-hidden="true">${child.avatar}</span>
+            <span class="parent-child-copy">
+              <strong>${this.escapeHtml(child.name)}</strong>
+              <small>${learned} из 33 букв · ${strong} закрепляет</small>
+            </span>
+            <span class="parent-child-stars">${icon('star')} ${child.progress.alphabet.points}</span>
+            ${active ? '<span class="parent-child-now">сейчас</span>' : ''}
+            <span class="parent-child-chevron" aria-hidden="true">${icon('next')}</span>
+          </button>
+        `;
+      })
+      .join('');
+
     return `
-      <section class="screen settings-screen">
+      <section class="screen settings-screen parent-home-screen">
         <header class="topbar">
-          <button type="button" class="icon-btn" data-action="home" aria-label="Назад">${icon('back')}</button>
+          <button type="button" class="icon-btn" data-action="home" aria-label="Домой">${icon('home')}</button>
           <div class="topbar-title">
             <h2>Родителям</h2>
-            <span>настройки и прогресс</span>
+            <span>дети и учебный прогресс</span>
           </div>
-          <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
-          <button type="button" class="icon-btn" data-action="force-update" aria-label="Обновить игру" title="Обновить игру">${icon('replay')}</button>
+          <div class="alphabet-top-actions">
+            <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
+            <button type="button" class="icon-btn" data-action="force-update" aria-label="Обновить игру" title="Обновить игру">${icon('replay')}</button>
+          </div>
+        </header>
+
+        <div class="settings-card parent-home-card">
+          <div class="parent-home-head">
+            <div>
+              <span class="parent-kicker">Дети</span>
+              <h3>Анкеты детей</h3>
+            </div>
+            <span class="parent-home-count">${this.profiles.children.length} / ${MAX_PROFILES}</span>
+          </div>
+          <p class="parent-home-lead">Учебный прогресс, буквы, слоги и настройки живут в анкете каждого ребёнка отдельно.</p>
+          <div class="parent-child-grid">${children}</div>
+
+          <div class="profile-add parent-add-child">
+            <h4>Добавить ребёнка</h4>
+            <input type="text" data-setting="newChildName" maxlength="20" value="${this.escapeHtml(this.newChildName)}" placeholder="Имя ребёнка">
+            <div class="avatar-picker">
+              ${PROFILE_AVATARS.map(
+                (avatar) =>
+                  `<button type="button" class="avatar-choice ${this.newChildAvatar === avatar ? 'is-active' : ''}" data-action="new-child-avatar" data-avatar="${avatar}" aria-label="Аватар ${avatar}">${avatar}</button>`,
+              ).join('')}
+            </div>
+            <button type="button" class="mini-btn" data-action="add-child" ${this.profiles.children.length >= MAX_PROFILES ? 'disabled' : ''}>Добавить ребёнка</button>
+          </div>
+
+          <details class="settings-section">
+            <summary><span>Приложение</span><small>версия и обновление</small></summary>
+            <div class="update-zone">
+              <button type="button" class="mini-btn" data-action="force-update">Обновить игру</button>
+              <span class="version-label">Версия ${APP_VERSION}</span>
+              <p class="setting-note">Если открылась старая версия — нажмите «Обновить игру». Нужен интернет; прогресс сохранится.</p>
+            </div>
+            <div class="about">
+              <h3>Про голос</h3>
+              <p>Игра использует локальные записи букв и слогов. Поощрение можно записать своим голосом — оно останется на устройстве. Системный голос зависит от планшета.</p>
+              <p>Распознавания речи пока нет: игра не проверяет произношение, а даёт время сказать вслух. Следующий шаг — локальное распознавание речи.</p>
+              <p>Версия ${APP_VERSION} · работает офлайн после установки.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+    `;
+  }
+
+  private parentChildTemplate(): string {
+    const child = this.activeChild;
+    const renaming = this.renameChildId === child.id;
+    return `
+      <section class="screen settings-screen parent-child-screen">
+        <header class="topbar">
+          <button type="button" class="icon-btn" data-action="settings" aria-label="К родителям">${icon('back')}</button>
+          <div class="topbar-title">
+            <h2>${child.avatar} ${this.escapeHtml(child.name)}</h2>
+            <span>учебный прогресс и настройки ребёнка</span>
+          </div>
+          <div class="alphabet-top-actions">
+            <span class="star-pill" aria-label="Звёздочки">${icon('star')} ${this.progress.alphabet.points}</span>
+            <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
+          </div>
         </header>
 
         <div class="settings-card">
+          <div class="parent-child-tools">
+            <button type="button" class="mini-btn" data-action="rename-child" data-id="${child.id}">Переименовать</button>
+            <button type="button" class="mini-btn mini-btn-danger" data-action="delete-child" data-id="${child.id}" ${this.profiles.children.length <= 1 ? 'disabled' : ''}>${this.deleteChildId === child.id ? 'Точно удалить?' : 'Удалить ребёнка'}</button>
+          </div>
+          ${
+            renaming
+              ? `<div class="profile-rename-row parent-rename-row">
+                   <input type="text" data-setting="renameChildName" maxlength="20" value="${this.escapeHtml(this.renameChildName)}" placeholder="Новое имя" aria-label="Новое имя ребёнка">
+                   <button type="button" class="mini-btn" data-action="save-child-name">Сохранить</button>
+                   <button type="button" class="mini-btn" data-action="cancel-child-name">Отмена</button>
+                 </div>`
+              : ''
+          }
           ${this.parentProgressTemplate()}
-
-          <details class="settings-section" open>
-            <summary><span>Дети</span><small>профили и очки</small></summary>
-            <div class="profiles-admin">
-            <h3>Дети</h3>
-            <div class="profile-admin-list">
-              ${this.profiles.children
-                .map((child) => {
-                  const active = child.id === this.activeChild.id;
-                  const renaming = this.renameChildId === child.id;
-                  return `
-                    <div class="profile-admin-row ${active ? 'is-active' : ''}">
-                      <span class="profile-admin-avatar" aria-hidden="true">${child.avatar}</span>
-                      <span class="profile-admin-name">${this.escapeHtml(child.name)}</span>
-                      <span class="profile-admin-points">${icon('star')} ${child.progress.alphabet.points}</span>
-                      <button type="button" class="mini-btn" data-action="rename-child" data-id="${child.id}" aria-label="Переименовать ${this.escapeHtml(child.name)}" title="Переименовать">✎</button>
-                      <button type="button" class="mini-btn" data-action="select-profile" data-id="${child.id}">${active ? 'Сейчас' : 'Играть'}</button>
-                      <button type="button" class="mini-btn mini-btn-danger" data-action="delete-child" data-id="${child.id}" ${this.profiles.children.length <= 1 ? 'disabled' : ''}>${this.deleteChildId === child.id ? 'Точно?' : 'Удалить'}</button>
-                    </div>
-                    ${
-                      renaming
-                        ? `<div class="profile-rename-row">
-                             <input type="text" data-setting="renameChildName" maxlength="20" value="${this.escapeHtml(this.renameChildName)}" placeholder="Новое имя" aria-label="Новое имя ребёнка">
-                             <button type="button" class="mini-btn" data-action="save-child-name">Сохранить</button>
-                             <button type="button" class="mini-btn" data-action="cancel-child-name">Отмена</button>
-                           </div>`
-                        : ''
-                    }
-                  `;
-                })
-                .join('')}
-            </div>
-            <div class="profile-add">
-              <input type="text" data-setting="newChildName" maxlength="20" value="${this.escapeHtml(this.newChildName)}" placeholder="Имя ребёнка">
-              <div class="avatar-picker">
-                ${PROFILE_AVATARS.map(
-                  (avatar) =>
-                    `<button type="button" class="avatar-choice ${this.newChildAvatar === avatar ? 'is-active' : ''}" data-action="new-child-avatar" data-avatar="${avatar}" aria-label="Аватар ${avatar}">${avatar}</button>`,
-                ).join('')}
-              </div>
-              <button type="button" class="mini-btn" data-action="add-child" ${this.profiles.children.length >= MAX_PROFILES ? 'disabled' : ''}>Добавить ребёнка</button>
-            </div>
-            <p class="setting-note">Профилей: ${this.profiles.children.length} / ${MAX_PROFILES}. У каждого свои очки, статистика и прогресс.</p>
-            </div>
-          </details>
 
           <details class="settings-section" open>
             <summary><span>Обучение и звук</span><small>переключатели</small></summary>
