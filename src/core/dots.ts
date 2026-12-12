@@ -262,8 +262,8 @@ export interface DotsWinResult {
   bestStars: number;
   cleanCount: number;
   cleanToNextStar: number;
-  /** Сколько звёзд уходит в общий кошелёк за третью чистую букву. */
-  walletAdded: number;
+  /** Прирост лучшей оценки буквы (0..2): сколько экономических звёзд начислить. */
+  improvement: number;
 }
 
 export function countCleanDotsLetters(progress: Progress): number {
@@ -276,16 +276,15 @@ export function recordDotsWin(
   stars: number,
 ): DotsWinResult {
   const previous = progress.dots[letter] ?? 0;
-  const cleanBefore = countCleanDotsLetters(progress);
   const best = Math.max(previous, Math.max(1, Math.min(3, stars)));
   progress.dots[letter] = best;
-  const cleanAfter = countCleanDotsLetters(progress);
-  const cleanToNextStar = 3 - (cleanAfter % 3);
+  const cleanCount = countCleanDotsLetters(progress);
+  const cleanToNextStar = 3 - (cleanCount % 3);
   return {
     bestStars: best,
-    cleanCount: cleanAfter,
+    cleanCount,
     cleanToNextStar,
-    walletAdded: Math.floor(cleanAfter / 3) - Math.floor(cleanBefore / 3),
+    improvement: best - previous,
   };
 }
 

@@ -169,6 +169,27 @@ export function loadProfiles(): ProfilesState {
   };
 }
 
+/** Списывает монетки у активного профиля. null — монеток не хватило. */
+export function spendCoins(
+  state: ProfilesState,
+  amount: number,
+): ProfilesState | null {
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const child = activeProfile(state);
+  const coins = child.progress.coins;
+  if (coins < amount) return null;
+  const progress: Progress = {
+    ...child.progress,
+    coins: coins - amount,
+  };
+  return {
+    ...state,
+    children: state.children.map((item) =>
+      item.id === child.id ? { ...item, progress } : item,
+    ),
+  };
+}
+
 /** Списывает очки азбуки у активного профиля. null — очков не хватило. */
 export function spendPoints(
   state: ProfilesState,

@@ -8,11 +8,12 @@ import {
 } from './core/alphabet';
 import { Game } from './core/game';
 import { RedBallGame, type RedBallHud } from './games/redball/game';
-import { RED_BALL_COST, type RedBallLevel } from './games/redball/level';
+import { RED_BALL_COINS, type RedBallLevel } from './games/redball/level';
 import {
   RED_BALL_LEVELS,
   RED_BALL_LEVEL_COUNT,
 } from './games/redball/levels';
+import { addEconStars, COIN_STARS, starsToNextCoin } from './core/coins';
 import { letterAccent, letterKind } from './core/letters';
 import {
   DIFFICULTIES,
@@ -37,7 +38,7 @@ import {
 import {
   activeProfile,
   addProfile,
-  spendPoints,
+  spendCoins,
   deleteProfile,
   loadProfiles,
   MAX_PROFILES,
@@ -85,9 +86,7 @@ import {
   type OrderLevelConfig,
 } from './core/order';
 import {
-  awardMasteredLetters,
   learningTokenKey,
-  MASTERY_POLICY,
   recordLearningEvidence,
 } from './core/learning-progress';
 import {
@@ -116,7 +115,7 @@ import {
   totalRedBallStars,
   totalStars,
 } from './core/storage';
-import type { AlphabetLetterStats, LearningEvidence, LearningTokenKind, LevelDef, Progress, Tile } from './core/types';
+import type { AlphabetLetterStats, LearningEvidence, LevelDef, Progress, Tile } from './core/types';
 import { Voice } from './core/voice';
 import { pickWordHint, type WordHint } from './core/words';
 import { BoardView } from './ui/board';
@@ -463,7 +462,7 @@ export class App {
   private dotsHints = true;
   private dotsResult: {
     stars: number;
-    walletAdded: number;
+    improvement: number;
     cleanCount: number;
     cleanToNextStar: number;
   } | null = null;
@@ -1071,15 +1070,11 @@ export class App {
         new Date().toISOString(),
         this.orderLevelIndex,
       );
-      const awarded = placedLetters.flatMap((placed) =>
-        this.awardMastery(placed, 'letter'),
-      );
       this.sfx.knock();
       this.sfx.match();
       this.renderAlphabetOrderGrid();
       this.celebrateAlphabetOrder(newlyPlaced);
       this.saveOrderResumeState();
-      this.announceMastery(awarded);
       if (after === target.length) this.finishAlphabetOrder();
       return;
     }
@@ -1129,7 +1124,10 @@ export class App {
 
   private finishAlphabetOrder(): void {
     const stars = orderStarsForMistakes(this.alphabetOrderMistakes);
-    recordOrderWin(this.progress, this.orderLevel.id, stars);
+    const added = recordOrderWin(this.progress, this.orderLevel.id, stars);
+    if (this.orderLevelIndex <= 1 && added > 0) {
+      this.announceCoins(this.awardEconStars(1));
+    }
     this.progress.order.current = null;
     this.progress.lastGame = 'order';
     this.persistProgress();
@@ -1307,9 +1305,9 @@ export class App {
     }
     if (
       !this.settings.debugMode &&
-      this.progress.alphabet.points < RED_BALL_COST
+      this.progress.coins < RED_BALL_COINS
     ) {
-      this.showToast(`Нужно ${RED_BALL_COST} звёздочек. Собери их в азбуке`);
+      this.showToast(`Нужно ${RED_BALL_COINS} монеток. Заработай их в играх`);
       this.openRedBallLevels();
       return;
     }
@@ -1424,6 +1422,21 @@ export class App {
     }
   }
 
+  private advanceCoinStreak(): void {
+    if (this.alphabetMode !== 2 && this.alphabetMode !== 3) return;
+    if (this.settings.alphabetHints) return;
+    this.progress.coinStreak += 1;
+    if (this.progress.coinStreak >= COIN_STARS) {
+      const gained = this.awardEconStars(COIN_STARS);
+      this.progress.coinStreak = 0;
+      this.announceCoins(gained);
+    }
+  }
+
+  private resetCoinStreak(): void {
+    this.progress.coinStreak = 0;
+  }
+
   private updateAlphabetScore(): void {
     const score = this.root.querySelector<HTMLElement>('#alphabet-score');
     if (score) score.textContent = String(this.progress.alphabet.points);
@@ -1453,6 +1466,9 @@ export class App {
     if (stats) this.progress.alphabet.stats[target.letter] = stats;
 
     if (!correct) {
+      if (this.alphabetMode === 2 || this.alphabetMode === 3) {
+        this.resetCoinStreak();
+      }
       this.persistProgress();
       this.shakeAlphabetCard(letter);
       this.sfx.blocked();
@@ -1461,17 +1477,13 @@ export class App {
     }
 
     this.progress.alphabet.bonusProgress += 1;
-    const awarded =
-      this.alphabetMode === 2 || this.alphabetMode === 3
-        ? this.awardMastery(target.letter, 'letter')
-        : [];
+    this.advanceCoinStreak();
     this.persistProgress();
     this.alphabetLocked = true;
     this.clearAlphabetTimers();
     this.markAlphabetCorrect(letter);
     this.sfx.match();
     this.updateAlphabetScore();
-    this.announceMastery(awarded);
 
     if (this.progress.alphabet.bonusProgress >= 10) {
       this.awardAlphabetBonus();
@@ -1494,6 +1506,9 @@ export class App {
     if (stats) this.progress.alphabet.stats[target.letter] = stats;
 
     if (!correct) {
+      if (this.alphabetMode === 2 || this.alphabetMode === 3) {
+        this.resetCoinStreak();
+      }
       this.persistProgress();
       const wrong = this.root.querySelector<HTMLElement>(
         `.alphabet-picture-card[data-word="${word}"]`,
@@ -1506,10 +1521,7 @@ export class App {
     }
 
     this.progress.alphabet.bonusProgress += 1;
-    const awarded =
-      this.alphabetMode === 2 || this.alphabetMode === 3
-        ? this.awardMastery(target.letter, 'letter')
-        : [];
+    this.advanceCoinStreak();
     this.persistProgress();
     this.alphabetLocked = true;
     this.clearAlphabetTimers();
@@ -1520,7 +1532,6 @@ export class App {
       ?.classList.add('is-correct');
     this.sfx.match();
     this.updateAlphabetScore();
-    this.announceMastery(awarded);
 
     if (this.progress.alphabet.bonusProgress >= 10) {
       this.awardAlphabetBonus();
@@ -1767,6 +1778,13 @@ export class App {
         this.setLastGame('alphabet');
         this.prepareAlphabet();
         this.show('alphabet');
+        break;
+      case 'alphabet-hints':
+        this.settings.alphabetHints = !this.settings.alphabetHints;
+        if (this.settings.alphabetHints) this.resetCoinStreak();
+        this.persistProgress();
+        this.sfx.select();
+        this.render();
         break;
       case 'alphabet-mode': {
         const mode = Number(target.dataset.mode);
@@ -2530,14 +2548,14 @@ export class App {
 
   private chargeRedBall(): boolean {
     if (this.settings.debugMode) return true;
-    if (this.progress.alphabet.points < RED_BALL_COST) {
+    if (this.progress.coins < RED_BALL_COINS) {
       this.sfx.blocked();
       this.showToast(
-        `Нужно ${RED_BALL_COST} звёздочек. Собери их в азбуке`,
+        `Нужно ${RED_BALL_COINS} монеток. Заработай их в играх`,
       );
       return false;
     }
-    const next = spendPoints(this.profiles, RED_BALL_COST);
+    const next = spendCoins(this.profiles, RED_BALL_COINS);
     if (!next) return false;
     this.profiles = next;
     this.activeChild = activeProfile(next);
@@ -2657,7 +2675,7 @@ export class App {
     overlay.classList.remove('is-hidden');
     const level = RED_BALL_LEVELS[this.redBallLevelIndex];
     const nextLevel = RED_BALL_LEVELS[this.redBallLevelIndex + 1];
-    const points = this.progress.alphabet.points;
+    const coins = this.progress.coins;
     const free = this.settings.debugMode;
     const number = this.redBallLevelIndex + 1;
 
@@ -2670,7 +2688,7 @@ export class App {
           <p class="rb-note">${
             free
               ? 'Режим отладки: вход бесплатно.'
-              : `Попытка стоила ${RED_BALL_COST} ${icon('star')}. Осталось ${points}.`
+              : `Попытка стоила ${RED_BALL_COINS} 🪙. Осталось ${coins}.`
           }</p>
           <div class="rb-card-actions">
             <button type="button" class="rb-primary" data-action="redball-start">Поехали</button>
@@ -2731,7 +2749,7 @@ export class App {
           nextLevel
             ? free
               ? 'Следующий уровень бесплатно (отладка).'
-              : `Следующий уровень — ${RED_BALL_COST} ${icon('star')}. У тебя ${points}.`
+              : `Следующий уровень — ${RED_BALL_COINS} 🪙. У тебя ${coins}.`
             : 'Это был последний уровень.'
         }</p>
         <div class="rb-card-actions">
@@ -2768,7 +2786,6 @@ export class App {
   };
 
   private redBallLevelsTemplate(): string {
-    const points = this.progress.alphabet.points;
     const free = this.settings.debugMode;
     const best = totalRedBallStars(RED_BALL_LEVELS, this.progress);
     const cards = RED_BALL_LEVELS.map((level, index) => {
@@ -2804,12 +2821,12 @@ export class App {
               RED_BALL_LEVEL_COUNT * 3
             } звёзд</span>
           </div>
-          <div class="star-pill" aria-label="Очки азбуки">${icon('star')} ${points}</div>
+          ${this.walletPill()}
         </header>
         <p class="rb-levels-note">${
           free
             ? 'Режим отладки: все уровни открыты, вход бесплатный.'
-            : `Одна попытка — ${RED_BALL_COST} ${icon('star')} из азбуки. Сердечки не пополняются: закончились — возвращайся в азбуку.`
+            : `Одна попытка — ${RED_BALL_COINS} 🪙. Сердечки не пополняются: закончились — заработай монетки в играх.`
         }</p>
         <div class="rb-levels-grid">${cards}</div>
         <p class="screen-note">Проходи уровень, собирай звёзды и открывай следующий. Прогресс сохраняется у каждого ребёнка.</p>
@@ -2946,10 +2963,8 @@ export class App {
           occurredAt: new Date().toISOString(),
         }),
       };
-      const awarded = this.awardMastery(pairEvidence.token, pairEvidence.kind);
       this.persistProgress();
-      this.announceMastery(awarded);
-    }
+      }
     const kind = this.speechKind(token);
     const hint = pickWordHint(token);
 
@@ -3092,6 +3107,12 @@ export class App {
       : 0;
     const points = 0;
     this.progress = recordWin(this.progress, level.id, stars);
+    if (
+      this.mode === 'reading' &&
+      (level.faceMode === 'mixed' || level.faceMode === 'word-picture')
+    ) {
+      this.announceCoins(this.awardEconStars(stars));
+    }
     const added = addHints(this.progress, reward);
     this.persistProgress();
     this.sfx.win();
@@ -3154,6 +3175,8 @@ export class App {
       }
     }
     this.runLast = { score, stars, bonus };
+    this.announceCoins(this.awardEconStars(stars));
+    this.persistProgress();
     this.updateHintCount();
     this.updateBonusCounts();
     this.sfx.win();
@@ -4206,25 +4229,19 @@ export class App {
     window.setTimeout(() => toast.remove(), 1900);
   }
 
-  /** Начисляет звёзды за новые выученные буквы; возвращает их список. */
-  private awardMastery(token: string, kind: LearningTokenKind): string[] {
-    const result = awardMasteredLetters(this.progress, token, kind);
-    this.progress = result.progress;
-    return result.awarded;
+  /** Добавляет экономические звёзды и возвращает число полученных монеток. */
+  private awardEconStars(amount: number): number {
+    const before = this.progress.coins;
+    this.progress = addEconStars(this.progress, amount);
+    return this.progress.coins - before;
   }
 
-  private announceMastery(awarded: readonly string[]): void {
-    if (awarded.length === 0) return;
-    if (awarded.length === 1) {
-      this.showToast(
-        `Буква ${awarded[0]} выучена! +${MASTERY_POLICY.reward} ★`,
-      );
-      return;
-    }
+  private announceCoins(gained: number): void {
+    if (gained <= 0) return;
     this.showToast(
-      `Буквы ${awarded.join(', ')} выучены! +${
-        awarded.length * MASTERY_POLICY.reward
-      } ★`,
+      gained === 1
+        ? 'Монетка заработана! +1 🪙'
+        : `Монетки заработаны! +${gained} 🪙`,
     );
   }
 
@@ -4311,6 +4328,13 @@ export class App {
           )}</span>`,
       )
       .join('')}</span>`;
+  }
+
+  /** Монетки и накопительные звёзды для шапок экранов. */
+  private walletPill(): string {
+    return `<span class="wallet-pill" aria-label="Монетки и звёзды">${icon(
+      'star',
+    )}<b>${this.progress.coins}</b> 🪙 · ⭐ ${this.progress.econStars}/${COIN_STARS}</span>`;
   }
 
   /** Компактная подсказка о звёздах за выученную букву. */
@@ -4462,13 +4486,14 @@ export class App {
     if (!template || !letter) return;
     const stars = dotsStarsForMistakes(this.dotsMistakes);
     const win = recordDotsWin(this.progress, letter, stars);
+    this.announceCoins(this.awardEconStars(win.improvement));
     this.progress = recordDotsLetterDrawing(this.progress, letter, stars);
     this.progress.lastGame = 'dots';
     this.homeOpen = 'dots';
     this.persistProgress();
     this.dotsResult = {
       stars,
-      walletAdded: 0,
+      improvement: win.improvement,
       cleanCount: win.cleanCount,
       cleanToNextStar: win.cleanToNextStar,
     };
@@ -4894,7 +4919,7 @@ export class App {
             <span>${configured} из 33 букв · ${clean} чистых</span>
           </div>
           <div class="alphabet-top-actions">
-            <span class="star-pill" aria-label="Звёздочки">${icon('star')} ${this.progress.alphabet.points}</span>
+            ${this.walletPill()}
             <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран">${icon('expand')}</button>
           </div>
         </header>
@@ -4956,7 +4981,7 @@ export class App {
             <button type="button" class="dots-hint-toggle" data-action="dots-hints" aria-pressed="${this.dotsHints}" aria-label="Подсказки: номера точек ${this.dotsHints ? 'включены' : 'выключены'}" title="Подсказки">
               ${icon('bulb')}
             </button>
-            <span class="star-pill" aria-label="Звёздочки">${icon('star')} ${this.progress.alphabet.points}</span>
+            ${this.walletPill()}
             <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран">${icon('expand')}</button>
           </div>
         </header>
@@ -4976,8 +5001,12 @@ export class App {
                    <div class="win-stars">${this.starsMarkup(this.dotsResult.stars)}</div>
                    <p class="dots-win-rating">Оценка буквы</p>
                    <h2>Это буква ${letter}!</h2>
-                   <p class="win-text">Ошибок: ${this.dotsMistakes}</p>
-                   <p class="dots-win-clean">Чистых букв: ${this.dotsResult.cleanCount}</p>
+                   <p class="win-text">Ошибок: ${this.dotsMistakes}${
+                     this.dotsResult.improvement > 0
+                       ? ` · +${this.dotsResult.improvement} ⭐ в монетку`
+                       : ''
+                   }</p>
+                   <p class="dots-win-clean">Чистых букв: ${this.dotsResult.cleanCount} · до монетки: ${starsToNextCoin(this.progress)} ⭐</p>
                    <div class="win-actions">
                      <button type="button" class="primary-btn" data-action="dots-next">Дальше</button>
                      <button type="button" class="pill-btn" data-action="dots">К точкам</button>
@@ -5037,7 +5066,6 @@ export class App {
   }
 
   private homeTemplate(): string {
-    const points = this.progress.alphabet.points;
     const totalLevels = (['letters', 'syllables', 'reading'] as Mode[]).reduce(
       (count, mode) => count + levelsFor(mode).length,
       0,
@@ -5154,7 +5182,7 @@ export class App {
         </button>
         <button type="button" class="ha-btn secondary" data-action="redball"><strong>Уровни</strong></button>
         <span class="ha-price">${
-          this.settings.debugMode ? 'отладка' : '5 ★ за вход'
+          this.settings.debugMode ? 'отладка' : '5 🪙 за вход'
         }</span>
       </div>
     `;
@@ -5186,9 +5214,7 @@ export class App {
             <span>игры с буквами</span>
           </div>
           <div class="hub-actions">
-            <span class="star-pill" aria-label="Звёздочки: ${points}">${icon(
-              'star',
-            )}<span>${points}</span></span>
+            ${this.walletPill()}
             <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon(
               'expand',
             )}</button>
@@ -5242,7 +5268,7 @@ export class App {
             redEnabled
               ? this.homeRowTemplate('ball', open, {
                   name: 'Красный шарик',
-                  meta: `${redBallDone} из ${RED_BALL_LEVEL_COUNT} · вход 5 ★`,
+                  meta: `${redBallDone} из ${RED_BALL_LEVEL_COUNT} · вход 5 🪙`,
                   tag: 'Бонус',
                   tagClass: 'bonus',
                   spine: '★',
@@ -5358,7 +5384,7 @@ export class App {
         ${
           this.mode === 'reading'
             ? this.starRuleTemplate(
-                'Сложное чтение помогает выучить буквы. Выученная буква = 5 звёзд',
+                '3 звезды = 1 монетка. Читай слова и получай монетки',
               )
             : ''
         }
@@ -5376,7 +5402,7 @@ export class App {
           <button type="button" class="profile-card ${active ? 'is-active' : ''}" data-action="select-profile" data-id="${child.id}" aria-label="Играть за ${child.name}">
             <span class="profile-avatar" aria-hidden="true">${child.avatar}</span>
             <span class="profile-name">${this.escapeHtml(child.name)}</span>
-            <span class="profile-points">${icon('star')} ${child.progress.alphabet.points}</span>
+            <span class="profile-points">🪙 ${child.progress.coins}</span>
             ${active ? '<span class="profile-now">сейчас</span>' : ''}
           </button>
         `;
@@ -5420,7 +5446,7 @@ export class App {
             <span>${done} из ${total} уровней · ${stars} звёзд</span>
           </div>
           <div class="alphabet-top-actions">
-            <span class="star-pill" aria-label="Звёздочки">${icon('star')} ${this.progress.alphabet.points}</span>
+            ${this.walletPill()}
             <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран">${icon('expand')}</button>
           </div>
         </header>
@@ -5479,13 +5505,13 @@ export class App {
             <span>${totalStars} из ${ORDER_LEVEL_COUNT * 3} звёзд</span>
           </div>
           <div class="alphabet-top-actions">
-            <span class="star-pill" aria-label="Звёздочки">${icon('star')} ${this.progress.alphabet.points}</span>
+            ${this.walletPill()}
             <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран">${icon('expand')}</button>
           </div>
         </header>
         <p class="hub-lead">Собери буквы по алфавиту. Нажми две буквы, чтобы поменять их местами. Правильные буквы золотеют и защёлкиваются.</p>
         ${this.starRuleTemplate(
-          'На уровнях 3–4 правильно поставленная буква помогает выучить её. Выученная буква = 5 звёзд',
+          'На уровнях 3–4 монетки пока не даются',
         )}
         <div class="order-levels-grid">${cards}</div>
         <p class="screen-note">Все уровни открыты. Ошибок на попытку — не больше пяти.</p>
@@ -5510,14 +5536,14 @@ export class App {
             <span>${level.title} · уровень ${this.orderLevelIndex + 1} из ${ORDER_LEVEL_COUNT}</span>
           </div>
           <div class="alphabet-top-actions">
-            <span class="star-pill" aria-label="Звёздочки">${icon('star')} ${this.progress.alphabet.points}</span>
+            ${this.walletPill()}
             <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран">${icon('expand')}</button>
           </div>
         </header>
         ${
           this.orderLevelIndex >= 2
             ? this.starRuleTemplate(
-                'Правильно поставленная буква помогает выучить её. Выученная буква = 5 звёзд',
+                'Первое прохождение уровня 1–2 даёт звезду в монетку. 3 звезды = 1 монетка',
               )
             : ''
         }
@@ -5670,7 +5696,16 @@ export class App {
             <span>${labels.find((item) => item.id === mode)?.title ?? ''}</span>
           </div>
           <div class="alphabet-top-actions">
-            <span class="alphabet-score-pill" aria-label="Очки">${icon('star')}<b id="alphabet-score">${this.progress.alphabet.points}</b></span>
+            ${this.walletPill()}
+            ${
+              mode === 2 || mode === 3
+                ? `<button type="button" class="hints-toggle ${
+                    this.settings.alphabetHints ? 'is-on' : ''
+                  }" data-action="alphabet-hints" aria-pressed="${this.settings.alphabetHints}" title="Подсказки">
+                    ${icon('bulb')}<span>${this.settings.alphabetHints ? 'Подсказки вкл' : 'Подсказки выкл'}</span>
+                  </button>`
+                : ''
+            }
             <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
           </div>
         </header>
@@ -5681,7 +5716,9 @@ export class App {
         ${
           mode === 2 || mode === 3
             ? this.starRuleTemplate(
-                '3 правильных узнавания + 1 сложная игра = 5 звёзд за выученную букву',
+                this.settings.alphabetHints
+                  ? 'С подсказками монетки не зарабатываются. Выключи подсказки, чтобы начать серию из 3 букв.'
+                  : `Серия монетки: ${this.progress.coinStreak} / ${COIN_STARS}. Три правильных подряд — монетка.`,
               )
             : ''
         }
@@ -5893,7 +5930,7 @@ export class App {
           <span class="parent-detail-glyph">${card.letter}</span>
           <div class="parent-detail-title">
             <h4>Буква ${card.letter}</h4>
-            <span>Статус: ${card.status}${card.mastered ? ' · выучена' : ''}</span>
+            <span>Статус: ${card.status}</span>
           </div>
           <button type="button" class="parent-detail-close" data-action="parent-letter-close" aria-label="Закрыть карточку буквы ${card.letter}">×</button>
         </div>
@@ -6075,7 +6112,6 @@ export class App {
         const counts = countLetterStatuses(cards);
         const learned = cards.length - counts['не знакомится'];
         const strong = counts['закрепляет'] + counts['уверенно знает'];
-        const mastered = cards.filter((card) => card.mastered).length;
         const active = child.id === this.activeChild.id;
         return `
           <button type="button" class="parent-child-card ${active ? 'is-active' : ''}"
@@ -6085,9 +6121,9 @@ export class App {
             <span class="parent-child-copy">
               <strong>${this.escapeHtml(child.name)}</strong>
               <small>${learned} из 33 букв · ${strong} закрепляет</small>
-              <small>Выучено букв: ${mastered} · +5★ за букву</small>
+              <small>🪙 ${child.progress.coins} · до монетки ${starsToNextCoin(child.progress)} ⭐</small>
             </span>
-            <span class="parent-child-stars">${icon('star')} ${child.progress.alphabet.points}</span>
+            <span class="parent-child-stars">🪙 ${child.progress.coins}</span>
             ${active ? '<span class="parent-child-now">сейчас</span>' : ''}
             <span class="parent-child-chevron" aria-hidden="true">${icon('next')}</span>
           </button>
@@ -6359,7 +6395,7 @@ export class App {
             <span>учебный прогресс ребёнка</span>
           </div>
           <div class="alphabet-top-actions">
-            <span class="star-pill" aria-label="Звёздочки">${icon('star')} ${this.progress.alphabet.points}</span>
+            ${this.walletPill()}
             <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
           </div>
         </header>
@@ -6434,7 +6470,7 @@ export class App {
         ${
           level.faceMode === 'mixed' || level.faceMode === 'word-picture'
             ? this.starRuleTemplate(
-                'Сложное чтение помогает выучить буквы. Выученная буква = 5 звёзд',
+                '3 звезды = 1 монетка. Читай слова и получай монетки',
               )
             : ''
         }

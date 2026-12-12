@@ -1,3 +1,4 @@
+import { COIN_STARS } from './coins';
 import {
   learningTokenKey,
   normalizeLearningProgress,
@@ -34,6 +35,9 @@ export const DEFAULT_PROGRESS: Progress = {
   },
   redball: {},
   dots: {},
+  coins: 0,
+  econStars: 0,
+  coinStreak: 0,
   order: {
     bestStars: {},
     current: null,
@@ -79,6 +83,9 @@ function cloneDefault(): Progress {
     },
     redball: {},
     dots: {},
+    coins: 0,
+    econStars: 0,
+    coinStreak: 0,
     order: {
       bestStars: {},
       current: null,
@@ -326,6 +333,9 @@ export function normalizeProgress(value: unknown): Progress {
     learning: loadLearning(parsed.learning, alphabet.stats),
     redball: loadRedBall(parsed.redball),
     dots: loadDotsStars(parsed.dots),
+    coins: clampInt(parsed.coins, 0, 999999),
+    econStars: clampInt(parsed.econStars, 0, COIN_STARS - 1),
+    coinStreak: clampInt(parsed.coinStreak, 0, COIN_STARS),
     order: loadOrder(parsed.order),
     lastGame: loadLastGame(parsed.lastGame),
     lastMahjongLevel: loadLastMahjongLevel(parsed.lastMahjongLevel),

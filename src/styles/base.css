@@ -3755,3 +3755,54 @@ label {
   height: 100%;
   object-fit: contain;
 }
+
+/* Монетки и накопительные звёзды */
+
+.wallet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 182, 74, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.wallet-pill .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--gold);
+}
+
+.hints-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 182, 74, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hints-toggle .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.hints-toggle.is-on {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}

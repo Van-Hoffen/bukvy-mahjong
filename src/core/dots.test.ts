@@ -96,27 +96,17 @@ describe('«Точки»: данные и правила', () => {
     expect(progress.dots.А).toBe(3);
   });
 
-  it('одна звезда в копилку за каждые три чистые буквы', () => {
+  it('даёт экономические звёзды за улучшение лучшей оценки буквы', () => {
     const progress = createDefaultProgress();
-    const first = recordDotsWin(progress, 'А', 3);
-    expect(first).toMatchObject({
+    expect(recordDotsWin(progress, 'А', 3)).toMatchObject({
+      bestStars: 3,
       cleanCount: 1,
-      cleanToNextStar: 2,
-      walletAdded: 0,
+      improvement: 3,
     });
-    expect(recordDotsWin(progress, 'Б', 3).walletAdded).toBe(0);
-    expect(recordDotsWin(progress, 'В', 3)).toMatchObject({
-      cleanCount: 3,
-      cleanToNextStar: 3,
-      walletAdded: 1,
-    });
-    expect(recordDotsWin(progress, 'А', 3).walletAdded).toBe(0);
-    expect(recordDotsWin(progress, 'Г', 2).walletAdded).toBe(0);
-    expect(recordDotsWin(progress, 'Г', 3)).toMatchObject({
-      cleanCount: 4,
-      cleanToNextStar: 2,
-      walletAdded: 0,
-    });
+    expect(recordDotsWin(progress, 'Б', 3).improvement).toBe(3);
+    expect(recordDotsWin(progress, 'А', 3).improvement).toBe(0);
+    expect(recordDotsWin(progress, 'Г', 2).improvement).toBe(2);
+    expect(recordDotsWin(progress, 'Г', 3).improvement).toBe(1);
   });
 
   it('сериализует и читает набор букв без потерь', () => {

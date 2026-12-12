@@ -7,7 +7,7 @@
 | [[STATUS]] | current truth (version, stage, evidence) |
 | [[log]] | append-only event log |
 | [[PIPELINE]] | approved agent pipeline (hybrid, L1) |
-| [[star-contract]] | звёзды за выученную букву: 3 прямых + 1 сложный шаг = 5 ★ |
+| [[star-contract]] | монетки: 3 экономические звезды = 1 монетка, «Красный шарик» = 5 монеток |
 | [[learning-progress]] | учебный прогресс: контракт, источники, статусы, миграция, родительский экран |
 | [[words]] | word/variant tables and audio links |
 | [[minigames]] | five mini-games and rules |
