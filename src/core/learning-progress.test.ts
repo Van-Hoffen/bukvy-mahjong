@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   alphabetLearningActivity,
   alphabetLetterStats,
+  mahjongPairEvidence,
   recordAlphabetLetterAnswer,
 } from '../app';
 import {
@@ -188,5 +189,63 @@ describe('alphabet mode adapters', () => {
       expect(progress.learning.tokens).toEqual({});
       expect(alphabetLetterStats(progress, 'м')).toBeNull();
     }
+  });
+});
+
+describe('mahjong pair adapters', () => {
+  it('classifies token pairs by the actual token length', () => {
+    expect(mahjongPairEvidence('м', 'token', 'token')).toEqual({
+      token: 'М',
+      kind: 'letter',
+      activity: 'letter-pair',
+      outcome: 'success',
+    });
+    expect(mahjongPairEvidence('ма', 'token', 'token')).toEqual({
+      token: 'МА',
+      kind: 'syllable',
+      activity: 'syllable-pair',
+      outcome: 'success',
+    });
+    expect(mahjongPairEvidence('мак', 'token', 'token')).toEqual({
+      token: 'МАК',
+      kind: 'word',
+      activity: 'word-pair',
+      outcome: 'success',
+    });
+  });
+
+  it('keeps word-picture reading and picture-picture non-learning', () => {
+    expect(mahjongPairEvidence('мак', 'token', 'picture')).toEqual({
+      token: 'МАК',
+      kind: 'word',
+      activity: 'word-picture-match',
+      outcome: 'success',
+    });
+    expect(mahjongPairEvidence('мак', 'picture', 'token')).toMatchObject({
+      kind: 'word',
+      activity: 'word-picture-match',
+    });
+    expect(mahjongPairEvidence('мак', 'picture', 'picture')).toBeNull();
+  });
+
+  it('normalizes the token and rejects empty tokens', () => {
+    expect(mahjongPairEvidence('  мак ', 'token', 'picture')?.token).toBe('МАК');
+    expect(mahjongPairEvidence('   ', 'token', 'token')).toBeNull();
+  });
+
+  it('uses faces, not the level mode, for mixed levels', () => {
+    // В mixed первая половина пар — слово+картинка, вторая — картинка+картинка.
+    expect(mahjongPairEvidence('мак', 'token', 'picture')?.activity).toBe('word-picture-match');
+    expect(mahjongPairEvidence('мак', 'picture', 'picture')).toBeNull();
+  });
+
+  it('counts word-pair and word-picture-match as reading successes', () => {
+    const wordPair = recordLearningEvidence(empty, evidence({ token: 'мак', kind: 'word', source: 'mahjong', activity: 'word-pair' }));
+    const wordPicture = recordLearningEvidence(empty, evidence({ token: 'мак', kind: 'word', source: 'mahjong', activity: 'word-picture-match' }));
+    const picturePair = recordLearningEvidence(empty, evidence({ token: 'мак', kind: 'word', source: 'mahjong', activity: 'picture-match' }));
+    expect(wordPair.tokens[learningTokenKey('мак', 'word')].readingSuccesses).toBe(1);
+    expect(wordPair.successfulWordPictureMatches).toEqual([]);
+    expect(wordPicture.tokens[learningTokenKey('мак', 'word')].readingSuccesses).toBe(1);
+    expect(picturePair.tokens[learningTokenKey('мак', 'word')].readingSuccesses).toBe(0);
   });
 });

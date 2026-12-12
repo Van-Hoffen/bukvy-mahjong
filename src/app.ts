@@ -103,7 +103,7 @@ import {
   totalRedBallStars,
   totalStars,
 } from './core/storage';
-import type { AlphabetLetterStats, LevelDef, Progress, Tile } from './core/types';
+import type { AlphabetLetterStats, LearningEvidence, LevelDef, Progress, Tile } from './core/types';
 import { Voice } from './core/voice';
 import { pickWordHint, type WordHint } from './core/words';
 import { BoardView } from './ui/board';
@@ -199,6 +199,32 @@ export function alphabetLetterStats(
     correct: source.successes,
     lastSeen: source.lastSeen ? source.lastSeen.slice(0, 10) : '',
   };
+}
+
+/**
+ * Классифицирует фактическую пару маджонга по лицам кубиков, а не по режиму
+ * уровня: в `mixed` соседствуют слово+картинка и картинка+картинка.
+ * Картинка+картинка не даёт учебного события; всё остальное — успех чтения
+ * или игровое подтверждение буквы/слога.
+ */
+export function mahjongPairEvidence(
+  token: string,
+  faceA: Tile['face'],
+  faceB: Tile['face'],
+): Pick<LearningEvidence, 'token' | 'kind' | 'activity' | 'outcome'> | null {
+  const normalized = token.trim().toLocaleUpperCase('ru-RU');
+  if (!normalized) return null;
+  if (faceA === 'picture' && faceB === 'picture') return null;
+  if (faceA === 'picture' || faceB === 'picture') {
+    return { token: normalized, kind: 'word', activity: 'word-picture-match', outcome: 'success' };
+  }
+  if (normalized.length === 1) {
+    return { token: normalized, kind: 'letter', activity: 'letter-pair', outcome: 'success' };
+  }
+  if (normalized.length === 2) {
+    return { token: normalized, kind: 'syllable', activity: 'syllable-pair', outcome: 'success' };
+  }
+  return { token: normalized, kind: 'word', activity: 'word-pair', outcome: 'success' };
 }
 
 const ALPHABET_ORDINALS = new Map(
@@ -2667,6 +2693,18 @@ export class App {
   /** После пары: произнести букву/слог и, если включено, попросить повторить. */
   private async afterMatch(pair: [Tile, Tile]): Promise<void> {
     const token = pair[0].letter;
+    const pairEvidence = mahjongPairEvidence(token, pair[0].face, pair[1].face);
+    if (pairEvidence) {
+      this.progress = {
+        ...this.progress,
+        learning: recordLearningEvidence(this.progress.learning, {
+          ...pairEvidence,
+          source: 'mahjong',
+          occurredAt: new Date().toISOString(),
+        }),
+      };
+      this.persistProgress();
+    }
     const kind = this.speechKind(token);
     const hint = pickWordHint(token);
 

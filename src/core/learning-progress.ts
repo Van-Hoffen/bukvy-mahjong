@@ -12,6 +12,16 @@ export const LEARNING_STATUS_POLICY = {
   reinforcedSources: 2,
 } as const;
 
+/**
+ * Активности, которые подтверждают чтение слова. `picture-match` (картинка +
+ * картинка) сюда не входит: образ без слова чтением не считается.
+ */
+export const READING_ACTIVITIES = ['word-pair', 'word-picture-match'] as const;
+
+export function isReadingActivity(activity: string): boolean {
+  return (READING_ACTIVITIES as readonly string[]).includes(activity);
+}
+
 export const LEARNING_LIMITS = {
   maxTokens: 512,
   maxSourcesPerToken: 32,
@@ -146,7 +156,7 @@ export function recordLearningEvidence(
     bestQuality: Math.max(current.bestQuality, quality),
     lastSeen: laterDate(current.lastSeen, occurredAt),
     bySource,
-    readingSuccesses: current.readingSuccesses + (evidence.activity === 'word-picture-match' && evidence.outcome === 'success' ? 1 : 0),
+    readingSuccesses: current.readingSuccesses + (isReadingActivity(evidence.activity) && evidence.outcome === 'success' ? 1 : 0),
   };
   const matches = evidence.activity === 'word-picture-match' && evidence.outcome === 'success' && evidence.kind === 'word'
     ? Array.from(new Set([...safeProgress.successfulWordPictureMatches, token])).slice(0, LEARNING_LIMITS.maxWordPictureMatches)
