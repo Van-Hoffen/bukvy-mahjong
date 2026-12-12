@@ -85,6 +85,10 @@ import {
   type OrderLevelConfig,
 } from './core/order';
 import {
+  learningTokenKey,
+  recordLearningEvidence,
+} from './core/learning-progress';
+import {
   addHints,
   firstUnfinishedIndex,
   hintReward,
@@ -99,7 +103,7 @@ import {
   totalRedBallStars,
   totalStars,
 } from './core/storage';
-import type { LevelDef, Progress, Tile } from './core/types';
+import type { AlphabetLetterStats, LevelDef, Progress, Tile } from './core/types';
 import { Voice } from './core/voice';
 import { pickWordHint, type WordHint } from './core/words';
 import { BoardView } from './ui/board';
@@ -136,6 +140,66 @@ type AlphabetMode = 1 | 2 | 3 | 4;
 
 /** Режим «Найди картинку» временно скрыт: слишком простой заработок очков. */
 const ALPHABET_FIND_PICTURE_ENABLED = false;
+
+type AlphabetLearningActivity =
+  | 'letter-recognition'
+  | 'picture-letter-recognition';
+
+/**
+ * Режим 1 — просмотр, режим 4 — подбор картинки: прямое узнавание буквы не
+ * подтверждают. Только режимы 2 и 3 дают evidence прямого узнавания.
+ */
+export function alphabetLearningActivity(
+  mode: AlphabetMode,
+): AlphabetLearningActivity | null {
+  if (mode === 2) return 'letter-recognition';
+  if (mode === 3) return 'picture-letter-recognition';
+  return null;
+}
+
+/**
+ * Записывает ответ азбуки в центральный агрегатор. Очки, бонусы и звёзды
+ * остаются в `alphabet` и меняются вызывающим кодом как раньше.
+ */
+export function recordAlphabetLetterAnswer(
+  progress: Progress,
+  mode: AlphabetMode,
+  letter: string,
+  outcome: 'success' | 'mistake',
+  occurredAt = new Date().toISOString(),
+): Progress {
+  const activity = alphabetLearningActivity(mode);
+  if (!activity) return progress;
+  return {
+    ...progress,
+    learning: recordLearningEvidence(progress.learning, {
+      token: letter,
+      kind: 'letter',
+      source: 'alphabet',
+      activity,
+      outcome,
+      occurredAt,
+    }),
+  };
+}
+
+/**
+ * Старая таблица `alphabet.stats` выводится только из источника `alphabet`,
+ * чтобы будущие игры не искажали статистику упражнений азбуки.
+ */
+export function alphabetLetterStats(
+  progress: Progress,
+  letter: string,
+): AlphabetLetterStats | null {
+  const token = progress.learning?.tokens[learningTokenKey(letter, 'letter')];
+  const source = token?.bySource.alphabet;
+  if (!source) return null;
+  return {
+    attempts: source.attempts,
+    correct: source.successes,
+    lastSeen: source.lastSeen ? source.lastSeen.slice(0, 10) : '',
+  };
+}
 
 const ALPHABET_ORDINALS = new Map(
   ALPHABET_DATA.map((item, index) => [item.letter, index + 1]),
@@ -1189,16 +1253,17 @@ export class App {
     }
     if (!this.alphabetTarget || this.alphabetLocked) return;
     const target = this.alphabetTarget;
-    const stats = this.progress.alphabet.stats[target.letter] ?? {
-      attempts: 0,
-      correct: 0,
-      lastSeen: '',
-    };
-    stats.attempts += 1;
-    stats.lastSeen = new Date().toISOString().slice(0, 10);
-    this.progress.alphabet.stats[target.letter] = stats;
+    const correct = letter === target.letter;
+    this.progress = recordAlphabetLetterAnswer(
+      this.progress,
+      this.alphabetMode,
+      target.letter,
+      correct ? 'success' : 'mistake',
+    );
+    const stats = alphabetLetterStats(this.progress, target.letter);
+    if (stats) this.progress.alphabet.stats[target.letter] = stats;
 
-    if (letter !== target.letter) {
+    if (!correct) {
       this.persistProgress();
       this.shakeAlphabetCard(letter);
       this.sfx.blocked();
@@ -1206,7 +1271,6 @@ export class App {
       return;
     }
 
-    stats.correct += 1;
     this.progress.alphabet.points += 1;
     this.progress.alphabet.bonusProgress += 1;
     this.persistProgress();

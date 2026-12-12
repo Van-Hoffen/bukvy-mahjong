@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alphabetLearningActivity,
+  alphabetLetterStats,
+  recordAlphabetLetterAnswer,
+} from '../app';
+import {
   deriveLetterContext,
   getLetterStatus,
   getLearningOverview,
@@ -9,6 +14,7 @@ import {
   normalizeLearningProgress,
   type LetterStatus,
 } from './learning-progress';
+import { createDefaultProgress } from './storage';
 import type { LearningEvidence, LearningProgress } from './types';
 
 const empty: LearningProgress = { tokens: {}, successfulWordPictureMatches: [] };
@@ -139,5 +145,48 @@ describe('learning progress contract', () => {
       progress = recordLearningEvidence(progress, evidence({ token: `слово-${i}`, kind: 'word', activity: 'word-picture-match' }));
     }
     expect(progress.successfulWordPictureMatches).toHaveLength(LEARNING_LIMITS.maxWordPictureMatches);
+  });
+});
+
+describe('alphabet mode adapters', () => {
+  it('maps only direct-recognition modes to evidence activities', () => {
+    expect(alphabetLearningActivity(1)).toBeNull();
+    expect(alphabetLearningActivity(2)).toBe('letter-recognition');
+    expect(alphabetLearningActivity(3)).toBe('picture-letter-recognition');
+    expect(alphabetLearningActivity(4)).toBeNull();
+  });
+
+  it('records success and mistake for modes 2 and 3 without touching points', () => {
+    let progress = createDefaultProgress();
+    progress = recordAlphabetLetterAnswer(progress, 2, 'м', 'success', '2026-01-01T10:00:00Z');
+    progress = recordAlphabetLetterAnswer(progress, 2, 'м', 'mistake', '2026-01-02T10:00:00Z');
+    progress = recordAlphabetLetterAnswer(progress, 3, 'а', 'success', '2026-01-03T10:00:00Z');
+    expect(progress.alphabet.points).toBe(0);
+    expect(progress.alphabet.bonusProgress).toBe(0);
+    expect(alphabetLetterStats(progress, 'м')).toEqual({
+      attempts: 2,
+      correct: 1,
+      lastSeen: '2026-01-02',
+    });
+    expect(alphabetLetterStats(progress, 'а')).toEqual({
+      attempts: 1,
+      correct: 1,
+      lastSeen: '2026-01-03',
+    });
+    expect(progress.learning.tokens[learningTokenKey('м', 'letter')].bySource.alphabet).toMatchObject({
+      attempts: 2,
+      successes: 1,
+      mistakes: 1,
+    });
+  });
+
+  it('does not record view or picture-match modes as direct recognition', () => {
+    const base = createDefaultProgress();
+    for (const mode of [1, 4] as const) {
+      const progress = recordAlphabetLetterAnswer(base, mode, 'м', 'success', '2026-01-01T00:00:00Z');
+      expect(progress).toBe(base);
+      expect(progress.learning.tokens).toEqual({});
+      expect(alphabetLetterStats(progress, 'м')).toBeNull();
+    }
   });
 });
