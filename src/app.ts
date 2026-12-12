@@ -256,7 +256,7 @@ export function recordDotsLetterDrawing(
       kind: 'letter',
       source: 'dots',
       activity: 'letter-drawing',
-      outcome: 'success',
+      outcome: stars >= 3 ? 'success' : 'attempt',
       quality: dotsDrawingQuality(stars),
       occurredAt,
     }),

@@ -143,13 +143,14 @@ describe('learning progress contract', () => {
     expect(getLetterStatus(progress, 'м')).toBe('закрепляет');
   });
 
-  it('requires enough successes and sources for уверенно знает', () => {
-    let progress = recordLearningEvidence(empty, evidence({ source: 'alphabet', activity: 'letter-recognition', outcome: 'success' }));
-    for (let i = 0; i < 3; i += 1) {
-      progress = recordLearningEvidence(progress, evidence({ token: 'ма', kind: 'syllable', source: i === 0 ? 's1' : 's2', activity: 'syllable-pair', outcome: 'success' }));
+  it('requires enough direct successes and sources for уверенно знает', () => {
+    let progress = empty;
+    for (let i = 0; i < 4; i += 1) {
+      progress = recordLearningEvidence(progress, evidence({ source: 'alphabet', activity: 'letter-recognition', outcome: 'success' }));
     }
+    progress = recordLearningEvidence(progress, evidence({ token: 'ма', kind: 'syllable', source: 'mahjong', activity: 'syllable-pair', outcome: 'success' }));
     expect(getLetterStatus(progress, 'м')).toBe('закрепляет');
-    progress = recordLearningEvidence(progress, evidence({ token: 'ма', kind: 'syllable', source: 's2', activity: 'syllable-pair', outcome: 'success' }));
+    progress = recordLearningEvidence(progress, evidence({ source: 'alphabet', activity: 'letter-recognition', outcome: 'success' }));
     expect(getLetterStatus(progress, 'м')).toBe('уверенно знает');
   });
 
@@ -283,7 +284,7 @@ describe('order and dots adapters', () => {
   it('records dots drawing quality without changing stars or wallet', () => {
     let progress = recordDotsLetterDrawing(createDefaultProgress(), 'а', 2, '2026-02-01T10:00:00Z');
     const source = progress.learning.tokens[learningTokenKey('а', 'letter')].bySource.dots;
-    expect(source).toMatchObject({ attempts: 1, successes: 1 });
+    expect(source).toMatchObject({ attempts: 1, successes: 0 });
     expect(source.bestQuality).toBeCloseTo(2 / 3);
     expect(progress.dots).toEqual({});
     expect(progress.alphabet.points).toBe(0);
@@ -293,7 +294,7 @@ describe('order and dots adapters', () => {
     let progress = recordDotsLetterDrawing(createDefaultProgress(), 'а', 1, '2026-02-01T10:00:00Z');
     progress = recordDotsLetterDrawing(progress, 'а', 3, '2026-02-02T10:00:00Z');
     const token = progress.learning.tokens[learningTokenKey('а', 'letter')];
-    expect(token.bySource.dots).toMatchObject({ attempts: 2, successes: 2 });
+    expect(token.bySource.dots).toMatchObject({ attempts: 2, successes: 1 });
     expect(token.bestQuality).toBe(1);
     expect(token.lastSeen).toBe('2026-02-02T10:00:00.000Z');
     expect(progress.dots).toEqual({});

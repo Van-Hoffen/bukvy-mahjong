@@ -97,12 +97,15 @@ describe('parent progress letter cards', () => {
     expect(byLetter.get('О')).toMatchObject({ status: 'знакомится' });
   });
 
-  it('promotes a letter with enough successes and sources to уверенно знает', () => {
-    let progress = recordLearningEvidence(
-      empty,
-      evidence({ token: 'а', source: 'alphabet' }),
-    );
-    for (const source of ['mahjong', 's1', 's2', 's3']) {
+  it('promotes a letter with enough direct successes and sources to уверенно знает', () => {
+    let progress = empty;
+    for (let i = 0; i < 5; i += 1) {
+      progress = recordLearningEvidence(
+        progress,
+        evidence({ token: 'а', source: 'alphabet' }),
+      );
+    }
+    for (const source of ['mahjong', 's1']) {
       progress = recordLearningEvidence(
         progress,
         evidence({
@@ -295,5 +298,24 @@ describe('picture-match is not reading', () => {
     expect(learnedTokens(progress)).toEqual([]);
     const card = buildLetterCards(progress).find((item) => item.letter === 'М');
     expect(card?.contexts).toEqual([]);
+  });
+});
+
+describe('parent direct attempts', () => {
+  it('counts only alphabet attempts as direct, not order or dots', () => {
+    let progress = recordLearningEvidence(
+      empty,
+      evidence({ token: 'м', source: 'order', activity: 'alphabet-sequence' }),
+    );
+    progress = recordLearningEvidence(
+      progress,
+      evidence({ token: 'м', source: 'dots', activity: 'letter-drawing' }),
+    );
+    progress = recordLearningEvidence(
+      progress,
+      evidence({ token: 'м', source: 'alphabet' }),
+    );
+    const card = buildLetterCards(progress).find((item) => item.letter === 'М');
+    expect(card).toMatchObject({ directSuccesses: 1, directAttempts: 1 });
   });
 });

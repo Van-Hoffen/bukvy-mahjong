@@ -212,7 +212,6 @@ export function getLetterStatus(progress: LearningProgress, letter: string): Let
   const direct = safeProgress.tokens[learningTokenKey(normalized, 'letter')];
   const contexts = Object.values(safeProgress.tokens).filter((token) => token.kind !== 'letter' && Array.from(token.token).includes(normalized));
   const attempts = (direct?.attempts ?? 0) + contexts.reduce((sum, token) => sum + token.attempts, 0);
-  const successes = (direct?.successes ?? 0) + contexts.reduce((sum, token) => sum + token.successes, 0);
   const directSuccesses = direct?.directSuccesses ?? 0;
   const sources = new Set([
     ...Object.entries(direct?.bySource ?? {}).filter(([, source]) => source.successes > 0).map(([source]) => source),
@@ -220,7 +219,7 @@ export function getLetterStatus(progress: LearningProgress, letter: string): Let
   ]);
   if (attempts === 0) return 'не знакомится';
   if (directSuccesses === 0) return 'знакомится';
-  if (successes >= LEARNING_STATUS_POLICY.confidentSuccesses && sources.size >= LEARNING_STATUS_POLICY.confidentSources) return 'уверенно знает';
+  if (directSuccesses >= LEARNING_STATUS_POLICY.confidentSuccesses && sources.size >= LEARNING_STATUS_POLICY.confidentSources) return 'уверенно знает';
   if (sources.size >= LEARNING_STATUS_POLICY.reinforcedSources) return 'закрепляет';
   return 'узнаёт';
 }

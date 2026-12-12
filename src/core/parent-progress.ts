@@ -126,7 +126,7 @@ export function buildLetterCards(progress: LearningProgress): LetterProgressCard
       letter,
       status: getLetterStatus(progress, letter),
       directSuccesses: direct?.directSuccesses ?? 0,
-      directAttempts: direct?.attempts ?? 0,
+      directAttempts: direct?.bySource.alphabet?.attempts ?? 0,
       successes,
       attempts,
       lastSeen,
