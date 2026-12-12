@@ -1,4 +1,13 @@
-import type { LevelDef, Progress } from './types';
+import {
+  learningTokenKey,
+  normalizeLearningProgress,
+} from './learning-progress';
+import type {
+  LearningProgress,
+  LearningTokenProgress,
+  LevelDef,
+  Progress,
+} from './types';
 
 const STORAGE_KEY = 'bukvy.progress.v1';
 
@@ -17,6 +26,10 @@ export const DEFAULT_PROGRESS: Progress = {
     bonusProgress: 0,
     bonusesEarned: 0,
     stats: {},
+  },
+  learning: {
+    tokens: {},
+    successfulWordPictureMatches: [],
   },
   redball: {},
   dots: {},
@@ -58,6 +71,10 @@ function cloneDefault(): Progress {
       ...DEFAULT_PROGRESS.alphabet,
       stats: {},
     },
+    learning: {
+      tokens: {},
+      successfulWordPictureMatches: [],
+    },
     redball: {},
     dots: {},
     order: {
@@ -97,6 +114,57 @@ function loadAlphabet(value: unknown): Progress['alphabet'] {
     bonusesEarned: clampInt(raw.bonusesEarned, 0, 999999),
     stats,
   };
+}
+
+/**
+ * Seeds direct letter-recognition aggregates from the legacy alphabet table.
+ * Only `letter` tokens are created: old attempts/correct never become syllable
+ * or word evidence.
+ */
+function migrateLegacyLearning(
+  stats: Progress['alphabet']['stats'],
+): LearningProgress {
+  const tokens: Record<string, LearningTokenProgress> = {};
+  for (const [rawLetter, item] of Object.entries(stats)) {
+    const letter = rawLetter.trim().toLocaleUpperCase('ru-RU');
+    if (!/^[А-ЯЁ]$/u.test(letter)) continue;
+    const attempts = Math.max(0, Math.floor(item.attempts));
+    if (attempts === 0) continue;
+    const successes = Math.min(attempts, Math.max(0, Math.floor(item.correct)));
+    const mistakes = attempts - successes;
+    tokens[learningTokenKey(letter, 'letter')] = {
+      token: letter,
+      kind: 'letter',
+      attempts,
+      successes,
+      mistakes,
+      bestQuality: 0,
+      lastSeen: item.lastSeen,
+      bySource: {
+        alphabet: {
+          attempts,
+          successes,
+          mistakes,
+          bestQuality: 0,
+          lastSeen: item.lastSeen,
+        },
+      },
+      readingSuccesses: 0,
+    };
+  }
+  return normalizeLearningProgress({
+    tokens,
+    successfulWordPictureMatches: [],
+  });
+}
+
+function loadLearning(
+  value: unknown,
+  stats: Progress['alphabet']['stats'],
+): LearningProgress {
+  const normalized = normalizeLearningProgress(value);
+  if (Object.keys(normalized.tokens).length > 0) return normalized;
+  return migrateLegacyLearning(stats);
 }
 
 function loadOrder(value: unknown): Progress['order'] {
@@ -214,6 +282,8 @@ export function normalizeProgress(value: unknown): Progress {
     }
   }
 
+  const alphabet = loadAlphabet(parsed.alphabet);
+
   const rawRate = parsed.settings?.voiceRate;
   const voiceRate =
     typeof rawRate === 'number' && Number.isFinite(rawRate)
@@ -237,7 +307,8 @@ export function normalizeProgress(value: unknown): Progress {
       returnTile: clampInt(parsed.runBonuses?.returnTile, 0, 3),
       shuffle: clampInt(parsed.runBonuses?.shuffle, 0, 3),
     },
-    alphabet: loadAlphabet(parsed.alphabet),
+    alphabet,
+    learning: loadLearning(parsed.learning, alphabet.stats),
     redball: loadRedBall(parsed.redball),
     dots: loadDotsStars(parsed.dots),
     order: loadOrder(parsed.order),
