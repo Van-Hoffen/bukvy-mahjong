@@ -12,6 +12,12 @@ export const LEARNING_STATUS_POLICY = {
   reinforcedSources: 2,
 } as const;
 
+export const LEARNING_LIMITS = {
+  maxTokens: 512,
+  maxSourcesPerToken: 32,
+  maxWordPictureMatches: 512,
+} as const;
+
 export type LetterStatus = 'не знакомится' | 'знакомится' | 'узнаёт' | 'закрепляет' | 'уверенно знает';
 
 export interface LetterContext {
@@ -29,13 +35,23 @@ export interface LearningOverview {
   wordPictureMatches: string[];
 }
 
-function tokenKey(token: string): string {
+function normalizedToken(token: string): string {
   return token.trim().toLocaleUpperCase('ru-RU');
+}
+
+export function learningTokenKey(token: string, kind: LearningTokenKind): string {
+  return `${kind}:${normalizedToken(token)}`;
 }
 
 function dateValue(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+}
+
+function laterDate(previous: string, next: string): string {
+  if (!next) return previous;
+  if (!previous) return next;
+  return new Date(next).getTime() >= new Date(previous).getTime() ? next : previous;
 }
 
 function qualityValue(value: number | undefined): number {
@@ -52,17 +68,65 @@ function emptyToken(token: string, kind: LearningTokenKind): LearningTokenProgre
   return { token, kind, attempts: 0, successes: 0, mistakes: 0, bestQuality: 0, lastSeen: '', bySource: {}, readingSuccesses: 0 };
 }
 
+function nonNegative(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+}
+
+function validKind(value: unknown): LearningTokenKind {
+  return value === 'syllable' || value === 'word' ? value : 'letter';
+}
+
+/** Makes persisted/legacy state safe before it is read or extended. */
+export function normalizeLearningProgress(input: unknown): LearningProgress {
+  const raw = input && typeof input === 'object' ? input as Partial<LearningProgress> : {};
+  const tokens: Record<string, LearningTokenProgress> = {};
+  const rawTokens = raw.tokens && typeof raw.tokens === 'object' ? raw.tokens : {};
+  for (const rawValue of Object.values(rawTokens).slice(0, LEARNING_LIMITS.maxTokens)) {
+    if (!rawValue || typeof rawValue !== 'object') continue;
+    const value = rawValue as Partial<LearningTokenProgress>;
+    const kind = validKind(value.kind);
+    const token = normalizedToken(typeof value.token === 'string' ? value.token : '');
+    if (!token) continue;
+    const bySource: Record<string, LearningSourceProgress> = {};
+    const rawSources = value.bySource && typeof value.bySource === 'object' ? value.bySource : {};
+    for (const [sourceKey, rawSource] of Object.entries(rawSources).slice(0, LEARNING_LIMITS.maxSourcesPerToken)) {
+      if (!rawSource || typeof rawSource !== 'object') continue;
+      const source = sourceKey.trim() || 'unknown';
+      const sourceValue = rawSource as Partial<LearningSourceProgress>;
+      bySource[source] = {
+        attempts: nonNegative(sourceValue.attempts), successes: nonNegative(sourceValue.successes),
+        mistakes: nonNegative(sourceValue.mistakes), bestQuality: qualityValue(sourceValue.bestQuality),
+        lastSeen: dateValue(typeof sourceValue.lastSeen === 'string' ? sourceValue.lastSeen : ''),
+      };
+    }
+    const normalized: LearningTokenProgress = {
+      token, kind, attempts: nonNegative(value.attempts), successes: nonNegative(value.successes),
+      mistakes: nonNegative(value.mistakes), bestQuality: qualityValue(value.bestQuality),
+      lastSeen: dateValue(typeof value.lastSeen === 'string' ? value.lastSeen : ''), bySource,
+      readingSuccesses: nonNegative(value.readingSuccesses),
+    };
+    tokens[learningTokenKey(token, kind)] = normalized;
+  }
+  const matches = Array.isArray(raw.successfulWordPictureMatches)
+    ? Array.from(new Set(raw.successfulWordPictureMatches.filter((value): value is string => typeof value === 'string').map(normalizedToken).filter(Boolean))).slice(0, LEARNING_LIMITS.maxWordPictureMatches)
+    : [];
+  return { tokens, successfulWordPictureMatches: matches };
+}
+
 export function recordLearningEvidence(
   progress: LearningProgress,
   evidence: LearningEvidence,
 ): LearningProgress {
-  const token = tokenKey(evidence.token);
+  const safeProgress = normalizeLearningProgress(progress);
+  const token = normalizedToken(evidence.token);
   if (!token) return progress;
   const source = evidence.source.trim() || 'unknown';
   const occurredAt = dateValue(evidence.occurredAt);
   const quality = qualityValue(evidence.quality);
-  const current = progress.tokens[token] ?? emptyToken(token, evidence.kind);
+  const key = learningTokenKey(token, evidence.kind);
+  const current = safeProgress.tokens[key] ?? emptyToken(token, evidence.kind);
   const bySource = { ...current.bySource };
+  if (!bySource[source] && Object.keys(bySource).length >= LEARNING_LIMITS.maxSourcesPerToken) return safeProgress;
   const sourceProgress = bySource[source] ?? emptySource();
   const nextSource = {
     ...sourceProgress,
@@ -70,24 +134,25 @@ export function recordLearningEvidence(
     successes: sourceProgress.successes + (evidence.outcome === 'success' ? 1 : 0),
     mistakes: sourceProgress.mistakes + (evidence.outcome === 'mistake' ? 1 : 0),
     bestQuality: Math.max(sourceProgress.bestQuality, quality),
-    lastSeen: occurredAt || sourceProgress.lastSeen,
+    lastSeen: laterDate(sourceProgress.lastSeen, occurredAt),
   };
   bySource[source] = nextSource;
   const next = {
     ...current,
-    kind: evidence.kind,
     attempts: current.attempts + 1,
     successes: current.successes + (evidence.outcome === 'success' ? 1 : 0),
     mistakes: current.mistakes + (evidence.outcome === 'mistake' ? 1 : 0),
     bestQuality: Math.max(current.bestQuality, quality),
-    lastSeen: occurredAt || current.lastSeen,
+    lastSeen: laterDate(current.lastSeen, occurredAt),
     bySource,
     readingSuccesses: current.readingSuccesses + (evidence.activity === 'word-picture-match' && evidence.outcome === 'success' ? 1 : 0),
   };
   const matches = evidence.activity === 'word-picture-match' && evidence.outcome === 'success' && evidence.kind === 'word'
-    ? Array.from(new Set([...progress.successfulWordPictureMatches, token]))
-    : progress.successfulWordPictureMatches;
-  return { tokens: { ...progress.tokens, [token]: next }, successfulWordPictureMatches: matches };
+    ? Array.from(new Set([...safeProgress.successfulWordPictureMatches, token])).slice(0, LEARNING_LIMITS.maxWordPictureMatches)
+    : safeProgress.successfulWordPictureMatches;
+  const tokenEntries = Object.entries(safeProgress.tokens);
+  if (!safeProgress.tokens[key] && tokenEntries.length >= LEARNING_LIMITS.maxTokens) return safeProgress;
+  return { tokens: { ...safeProgress.tokens, [key]: next }, successfulWordPictureMatches: matches };
 }
 
 export function deriveLetterContext(
@@ -96,8 +161,8 @@ export function deriveLetterContext(
   kind: LearningTokenKind,
 ): LetterContext[] {
   if (kind === 'letter') return [];
-  const normalized = tokenKey(token);
-  const aggregate = progress.tokens[normalized];
+  const normalized = normalizedToken(token);
+  const aggregate = progress.tokens[learningTokenKey(normalized, kind)];
   if (!aggregate) return [];
   return Array.from(new Set(Array.from(normalized).filter((letter) => /[А-ЯЁ]/u.test(letter)))).map((letter) => ({
     letter,
@@ -110,12 +175,20 @@ export function deriveLetterContext(
 }
 
 export function getLetterStatus(progress: LearningProgress, letter: string): LetterStatus {
-  const aggregate = progress.tokens[tokenKey(letter)];
-  if (!aggregate || aggregate.attempts === 0) return 'не знакомится';
-  const directSources = Object.values(aggregate.bySource).filter((source) => source.successes > 0).length;
-  if (aggregate.successes >= LEARNING_STATUS_POLICY.confidentSuccesses && directSources >= LEARNING_STATUS_POLICY.confidentSources) return 'уверенно знает';
-  if (directSources >= LEARNING_STATUS_POLICY.reinforcedSources) return 'закрепляет';
-  if (aggregate.successes > 0) return 'узнаёт';
+  const normalized = normalizedToken(letter);
+  if (!/^[А-ЯЁ]$/u.test(normalized)) return 'не знакомится';
+  const direct = progress.tokens[learningTokenKey(normalized, 'letter')];
+  const contexts = Object.values(progress.tokens).filter((token) => token.kind !== 'letter' && Array.from(token.token).includes(normalized));
+  const attempts = (direct?.attempts ?? 0) + contexts.reduce((sum, token) => sum + token.attempts, 0);
+  const successes = (direct?.successes ?? 0) + contexts.reduce((sum, token) => sum + token.successes, 0);
+  const sources = new Set([
+    ...Object.entries(direct?.bySource ?? {}).filter(([, source]) => source.successes > 0).map(([source]) => source),
+    ...contexts.flatMap((token) => Object.entries(token.bySource).filter(([, source]) => source.successes > 0).map(([source]) => source)),
+  ]);
+  if (attempts === 0) return 'не знакомится';
+  if (successes >= LEARNING_STATUS_POLICY.confidentSuccesses && sources.size >= LEARNING_STATUS_POLICY.confidentSources) return 'уверенно знает';
+  if (sources.size >= LEARNING_STATUS_POLICY.reinforcedSources) return 'закрепляет';
+  if (successes > 0) return 'узнаёт';
   return 'знакомится';
 }
 

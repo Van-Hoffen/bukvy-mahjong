@@ -37,6 +37,7 @@ export interface LearningTokenProgress {
 }
 
 export interface LearningProgress {
+  /** Kind-aware keys (`letter:М`, `syllable:МА`, `word:МА`). */
   tokens: Record<string, LearningTokenProgress>;
   successfulWordPictureMatches: string[];
 }
