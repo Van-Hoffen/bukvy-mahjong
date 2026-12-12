@@ -6,7 +6,11 @@ import {
   normalizeProgress,
 } from './storage';
 
-const emptyLearning = { tokens: {}, successfulWordPictureMatches: [] };
+const emptyLearning = {
+  tokens: {},
+  successfulWordPictureMatches: [],
+  rewardedLetters: [],
+};
 
 describe('storage learning progress normalization', () => {
   it('adds an empty learning state when it is missing', () => {

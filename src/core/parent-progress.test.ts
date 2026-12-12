@@ -12,7 +12,11 @@ import {
 import { recordLearningEvidence } from './learning-progress';
 import type { LearningEvidence, LearningProgress } from './types';
 
-const empty: LearningProgress = { tokens: {}, successfulWordPictureMatches: [] };
+const empty: LearningProgress = {
+  tokens: {},
+  successfulWordPictureMatches: [],
+  rewardedLetters: [],
+};
 
 function evidence(overrides: Partial<LearningEvidence>): LearningEvidence {
   return {
@@ -30,6 +34,7 @@ function card(letter: string, status: LetterProgressCard['status']): LetterProgr
   return {
     letter,
     status,
+    mastered: false,
     directSuccesses: 0,
     directAttempts: 0,
     successes: 0,

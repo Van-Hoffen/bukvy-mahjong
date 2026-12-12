@@ -30,6 +30,7 @@ export const DEFAULT_PROGRESS: Progress = {
   learning: {
     tokens: {},
     successfulWordPictureMatches: [],
+    rewardedLetters: [],
   },
   redball: {},
   dots: {},
@@ -74,6 +75,7 @@ function cloneDefault(): Progress {
     learning: {
       tokens: {},
       successfulWordPictureMatches: [],
+      rewardedLetters: [],
     },
     redball: {},
     dots: {},
@@ -151,11 +153,13 @@ function migrateLegacyLearning(
       },
       readingSuccesses: 0,
       directSuccesses: successes,
+      hardSuccesses: 0,
     };
   }
   return normalizeLearningProgress({
     tokens,
     successfulWordPictureMatches: [],
+    rewardedLetters: [],
   });
 }
 
@@ -172,6 +176,7 @@ function loadLearning(
     return {
       tokens: migrateLegacyLearning(stats).tokens,
       successfulWordPictureMatches: matches,
+      rewardedLetters: normalized.rewardedLetters,
     };
   }
   return migrateLegacyLearning(stats);

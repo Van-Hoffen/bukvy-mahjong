@@ -4,6 +4,7 @@ export type FaceCase = 'upper' | 'lower';
 
 export type LearningTokenKind = 'letter' | 'syllable' | 'word';
 export type LearningOutcome = 'success' | 'mistake' | 'attempt';
+export type LearningMastery = 'none' | 'direct' | 'hard';
 
 export interface LearningEvidence {
   token: string;
@@ -11,6 +12,8 @@ export interface LearningEvidence {
   source: string;
   activity: string;
   outcome: LearningOutcome;
+  /** Вклад события в освоение буквы. Без поля выводится из activity. */
+  mastery?: LearningMastery;
   quality?: number;
   metadata?: Record<string, string | number | boolean>;
   occurredAt: string;
@@ -36,12 +39,16 @@ export interface LearningTokenProgress {
   readingSuccesses: number;
   /** Успехи прямого узнавания буквы (только letter + direct activity). */
   directSuccesses: number;
+  /** Сложные успехи: чтение слова и «Порядок» уровней 3–4. */
+  hardSuccesses: number;
 }
 
 export interface LearningProgress {
   /** Kind-aware keys (`letter:М`, `syllable:МА`, `word:МА`). */
   tokens: Record<string, LearningTokenProgress>;
   successfulWordPictureMatches: string[];
+  /** Буквы, за которые уже начислены +5 звёзд; не больше 33. */
+  rewardedLetters: string[];
 }
 
 /** Позиция кубика на сетке. Кубик занимает квадрат [x, x+1] × [y, y+1]. */

@@ -49,7 +49,6 @@ import {
   type ProfilesState,
 } from './core/profiles';
 import { LAYOUTS, floorsOf } from './core/layouts';
-import { readingPointReward as readingReward } from './core/rewards';
 import {
   orderNextIndex,
   orderPlacedCount,
@@ -86,7 +85,9 @@ import {
   type OrderLevelConfig,
 } from './core/order';
 import {
+  awardMasteredLetters,
   learningTokenKey,
+  MASTERY_POLICY,
   recordLearningEvidence,
 } from './core/learning-progress';
 import {
@@ -115,7 +116,7 @@ import {
   totalRedBallStars,
   totalStars,
 } from './core/storage';
-import type { AlphabetLetterStats, LearningEvidence, LevelDef, Progress, Tile } from './core/types';
+import type { AlphabetLetterStats, LearningEvidence, LearningTokenKind, LevelDef, Progress, Tile } from './core/types';
 import { Voice } from './core/voice';
 import { pickWordHint, type WordHint } from './core/words';
 import { BoardView } from './ui/board';
@@ -215,16 +216,18 @@ export function alphabetLetterStats(
 }
 
 /**
- * Записывает успешное размещение букв в «Порядке». Это доказательство знания
- * последовательности, а не прямое узнавание буквы, поэтому источник `order`,
- * активность `alphabet-sequence`. Очки и звёзды игры не меняются.
+ * Записывает успешное размещение букв в «Порядке». Уровни 3–4 (индекс 2–3)
+ * дают сложный успех; уровни 1–2 — только контекст. Очки и звёзды игры
+ * здесь не меняются.
  */
 export function recordAlphabetOrderPlacement(
   progress: Progress,
   letters: readonly string[],
   occurredAt = new Date().toISOString(),
+  levelIndex = 0,
 ): Progress {
   let learning = progress.learning;
+  const mastery = levelIndex >= 2 ? 'hard' : 'none';
   for (const letter of letters) {
     const token = letter.trim();
     if (!token) continue;
@@ -234,6 +237,7 @@ export function recordAlphabetOrderPlacement(
       source: 'order',
       activity: 'alphabet-sequence',
       outcome: 'success',
+      mastery,
       occurredAt,
     });
   }
@@ -258,6 +262,7 @@ export function recordDotsLetterDrawing(
       source: 'dots',
       activity: 'letter-drawing',
       outcome: stars >= 3 ? 'success' : 'attempt',
+      mastery: 'none',
       quality: dotsDrawingQuality(stars),
       occurredAt,
     }),
@@ -1028,15 +1033,24 @@ export class App {
       const newlyPlaced = [first, index].filter(
         (position) => this.alphabetOrder[position] === target[position],
       );
+      const placedLetters = newlyPlaced.map(
+        (position) => this.alphabetOrder[position]!,
+      );
       this.progress = recordAlphabetOrderPlacement(
         this.progress,
-        newlyPlaced.map((position) => this.alphabetOrder[position]!),
+        placedLetters,
+        new Date().toISOString(),
+        this.orderLevelIndex,
+      );
+      const awarded = placedLetters.flatMap((placed) =>
+        this.awardMastery(placed, 'letter'),
       );
       this.sfx.knock();
       this.sfx.match();
       this.renderAlphabetOrderGrid();
       this.celebrateAlphabetOrder(newlyPlaced);
       this.saveOrderResumeState();
+      this.announceMastery(awarded);
       if (after === target.length) this.finishAlphabetOrder();
       return;
     }
@@ -1086,15 +1100,14 @@ export class App {
 
   private finishAlphabetOrder(): void {
     const stars = orderStarsForMistakes(this.alphabetOrderMistakes);
-    const added = recordOrderWin(this.progress, this.orderLevel.id, stars);
-    this.progress.alphabet.points += added;
+    recordOrderWin(this.progress, this.orderLevel.id, stars);
     this.progress.order.current = null;
     this.progress.lastGame = 'order';
     this.persistProgress();
     this.alphabetOrderDone = true;
     this.alphabetOrderFailed = false;
     this.alphabetOrderSelected = null;
-    this.orderResult = { stars, added, moves: this.alphabetOrderMoves };
+    this.orderResult = { stars, added: 0, moves: this.alphabetOrderMoves };
     window.clearTimeout(this.alphabetOrderHintTimer);
     this.alphabetOrderHintTimer = 0;
     this.sfx.win();
@@ -1418,14 +1431,18 @@ export class App {
       return;
     }
 
-    this.progress.alphabet.points += 1;
     this.progress.alphabet.bonusProgress += 1;
+    const awarded =
+      this.alphabetMode === 2 || this.alphabetMode === 3
+        ? this.awardMastery(target.letter, 'letter')
+        : [];
     this.persistProgress();
     this.alphabetLocked = true;
     this.clearAlphabetTimers();
     this.markAlphabetCorrect(letter);
     this.sfx.match();
     this.updateAlphabetScore();
+    this.announceMastery(awarded);
 
     if (this.progress.alphabet.bonusProgress >= 10) {
       this.awardAlphabetBonus();
@@ -1437,16 +1454,17 @@ export class App {
   private answerAlphabetPicture(word: string): void {
     if (!this.alphabetTarget || this.alphabetLocked) return;
     const target = this.alphabetTarget;
-    const stats = this.progress.alphabet.stats[target.letter] ?? {
-      attempts: 0,
-      correct: 0,
-      lastSeen: '',
-    };
-    stats.attempts += 1;
-    stats.lastSeen = new Date().toISOString().slice(0, 10);
-    this.progress.alphabet.stats[target.letter] = stats;
+    const correct = word === target.word.word;
+    this.progress = recordAlphabetLetterAnswer(
+      this.progress,
+      this.alphabetMode,
+      target.letter,
+      correct ? 'success' : 'mistake',
+    );
+    const stats = alphabetLetterStats(this.progress, target.letter);
+    if (stats) this.progress.alphabet.stats[target.letter] = stats;
 
-    if (word !== target.word.word) {
+    if (!correct) {
       this.persistProgress();
       const wrong = this.root.querySelector<HTMLElement>(
         `.alphabet-picture-card[data-word="${word}"]`,
@@ -1458,9 +1476,11 @@ export class App {
       return;
     }
 
-    stats.correct += 1;
-    this.progress.alphabet.points += 1;
     this.progress.alphabet.bonusProgress += 1;
+    const awarded =
+      this.alphabetMode === 2 || this.alphabetMode === 3
+        ? this.awardMastery(target.letter, 'letter')
+        : [];
     this.persistProgress();
     this.alphabetLocked = true;
     this.clearAlphabetTimers();
@@ -1471,6 +1491,7 @@ export class App {
       ?.classList.add('is-correct');
     this.sfx.match();
     this.updateAlphabetScore();
+    this.announceMastery(awarded);
 
     if (this.progress.alphabet.bonusProgress >= 10) {
       this.awardAlphabetBonus();
@@ -2896,7 +2917,9 @@ export class App {
           occurredAt: new Date().toISOString(),
         }),
       };
+      const awarded = this.awardMastery(pairEvidence.token, pairEvidence.kind);
       this.persistProgress();
+      this.announceMastery(awarded);
     }
     const kind = this.speechKind(token);
     const hint = pickWordHint(token);
@@ -3023,19 +3046,6 @@ export class App {
     resolve?.();
   }
 
-  /**
-   * Очки азбуки за чтение: только уровни, где слово нужно сопоставить
-   * с картинкой. Награда — за улучшение рекорда звёзд, без фарма.
-   */
-  private readingPointReward(
-    level: LevelDef,
-    previousStars: number,
-    stars: number,
-  ): number {
-    if (this.mode !== 'reading') return 0;
-    return readingReward(level.faceMode, previousStars, stars);
-  }
-
   private finishLevel(): void {
     if (!this.game) return;
     if (this.run) {
@@ -3051,8 +3061,7 @@ export class App {
     const reward = this.settings.earnHintsInMahjong
       ? hintReward(previous, stars)
       : 0;
-    const points = this.readingPointReward(level, previous, stars);
-    this.progress.alphabet.points += points;
+    const points = 0;
     this.progress = recordWin(this.progress, level.id, stars);
     const added = addHints(this.progress, reward);
     this.persistProgress();
@@ -4168,6 +4177,28 @@ export class App {
     window.setTimeout(() => toast.remove(), 1900);
   }
 
+  /** Начисляет звёзды за новые выученные буквы; возвращает их список. */
+  private awardMastery(token: string, kind: LearningTokenKind): string[] {
+    const result = awardMasteredLetters(this.progress, token, kind);
+    this.progress = result.progress;
+    return result.awarded;
+  }
+
+  private announceMastery(awarded: readonly string[]): void {
+    if (awarded.length === 0) return;
+    if (awarded.length === 1) {
+      this.showToast(
+        `Буква ${awarded[0]} выучена! +${MASTERY_POLICY.reward} ★`,
+      );
+      return;
+    }
+    this.showToast(
+      `Буквы ${awarded.join(', ')} выучены! +${
+        awarded.length * MASTERY_POLICY.reward
+      } ★`,
+    );
+  }
+
   private showWinOverlay(
     level: LevelDef,
     stars: number,
@@ -4251,6 +4282,11 @@ export class App {
           )}</span>`,
       )
       .join('')}</span>`;
+  }
+
+  /** Компактная подсказка о звёздах за выученную букву. */
+  private starRuleTemplate(text: string): string {
+    return `<p class="star-rule">${icon('star')}<span>${text}</span></p>`;
   }
 
   private layoutPreview(level: LevelDef): string {
@@ -4397,14 +4433,13 @@ export class App {
     if (!template || !letter) return;
     const stars = dotsStarsForMistakes(this.dotsMistakes);
     const win = recordDotsWin(this.progress, letter, stars);
-    this.progress.alphabet.points += win.walletAdded;
     this.progress = recordDotsLetterDrawing(this.progress, letter, stars);
     this.progress.lastGame = 'dots';
     this.homeOpen = 'dots';
     this.persistProgress();
     this.dotsResult = {
       stars,
-      walletAdded: win.walletAdded,
+      walletAdded: 0,
       cleanCount: win.cleanCount,
       cleanToNextStar: win.cleanToNextStar,
     };
@@ -5451,6 +5486,13 @@ export class App {
             <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран">${icon('expand')}</button>
           </div>
         </header>
+        ${
+          this.orderLevelIndex >= 2
+            ? this.starRuleTemplate(
+                'Правильно поставленная буква помогает выучить её. Выученная буква = 5 звёзд',
+              )
+            : ''
+        }
         <div class="alphabet-question alphabet-order-question">
           <span class="alphabet-q-kicker">${level.description}</span>
           ${hint}
@@ -5608,6 +5650,13 @@ export class App {
           <div class="alphabet-tabs" role="tablist" aria-label="Режим азбуки">${tabs}</div>
           <span class="alphabet-bonus-progress">Бонус: <b id="alphabet-bonus-progress">${this.progress.alphabet.bonusProgress} / 10</b></span>
         </div>
+        ${
+          mode === 2 || mode === 3
+            ? this.starRuleTemplate(
+                '3 правильных узнавания + 1 сложная игра = 5 звёзд за выученную букву',
+              )
+            : ''
+        }
         ${question}
         ${mode === 4 ? pictureOptions : `<div class="alphabet-grid">${cards}</div>`}
         <p class="alphabet-note">${
@@ -5816,7 +5865,7 @@ export class App {
           <span class="parent-detail-glyph">${card.letter}</span>
           <div class="parent-detail-title">
             <h4>Буква ${card.letter}</h4>
-            <span>Статус: ${card.status}</span>
+            <span>Статус: ${card.status}${card.mastered ? ' · выучена' : ''}</span>
           </div>
           <button type="button" class="parent-detail-close" data-action="parent-letter-close" aria-label="Закрыть карточку буквы ${card.letter}">×</button>
         </div>
@@ -5998,6 +6047,7 @@ export class App {
         const counts = countLetterStatuses(cards);
         const learned = cards.length - counts['не знакомится'];
         const strong = counts['закрепляет'] + counts['уверенно знает'];
+        const mastered = cards.filter((card) => card.mastered).length;
         const active = child.id === this.activeChild.id;
         return `
           <button type="button" class="parent-child-card ${active ? 'is-active' : ''}"
@@ -6007,6 +6057,7 @@ export class App {
             <span class="parent-child-copy">
               <strong>${this.escapeHtml(child.name)}</strong>
               <small>${learned} из 33 букв · ${strong} закрепляет</small>
+              <small>Выучено букв: ${mastered} · +5★ за букву</small>
             </span>
             <span class="parent-child-stars">${icon('star')} ${child.progress.alphabet.points}</span>
             ${active ? '<span class="parent-child-now">сейчас</span>' : ''}
@@ -6351,6 +6402,14 @@ export class App {
             <button type="button" class="icon-btn" data-action="sound" aria-label="${this.settings.sound ? 'Выключить звук' : 'Включить звук'}">${this.settings.sound ? icon('sound') : icon('soundOff')}</button>
           </div>
         </header>
+
+        ${
+          level.faceMode === 'mixed' || level.faceMode === 'word-picture'
+            ? this.starRuleTemplate(
+                'Сложное чтение помогает выучить буквы. Выученная буква = 5 звёзд',
+              )
+            : ''
+        }
 
         ${
           run

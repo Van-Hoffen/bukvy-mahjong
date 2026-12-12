@@ -8,21 +8,45 @@ import {
   recordDotsLetterDrawing,
 } from '../app';
 import {
+  awardMasteredLetters,
   DIRECT_LETTER_ACTIVITIES,
   deriveLetterContext,
+  deriveLetterHardSuccesses,
   getLetterStatus,
   getLearningOverview,
   isDirectLetterActivity,
+  isLetterMastered,
   LEARNING_LIMITS,
+  MASTERY_POLICY,
   recordLearningEvidence,
   learningTokenKey,
   normalizeLearningProgress,
   type LetterStatus,
 } from './learning-progress';
 import { createDefaultProgress } from './storage';
-import type { LearningEvidence, LearningProgress } from './types';
+import type { LearningEvidence, LearningProgress, Progress } from './types';
 
-const empty: LearningProgress = { tokens: {}, successfulWordPictureMatches: [] };
+const empty: LearningProgress = {
+  tokens: {},
+  successfulWordPictureMatches: [],
+  rewardedLetters: [],
+};
+
+function recordWordPair(
+  progress: Progress,
+  token: string,
+  activity: 'word-pair' | 'word-picture-match' | 'picture-match',
+): Progress {
+  return {
+    ...progress,
+    learning: recordLearningEvidence(progress.learning, evidence({
+      token,
+      kind: 'word',
+      source: 'mahjong',
+      activity,
+    })),
+  };
+}
 
 function evidence(overrides: Partial<LearningEvidence>): LearningEvidence {
   return {
@@ -163,7 +187,11 @@ describe('learning progress contract', () => {
   it('normalizes partial legacy progress and bounds collections', () => {
     const normalized = normalizeLearningProgress({ tokens: { old: { token: ' м ', kind: 'letter', attempts: 2 } } });
     expect(normalized.tokens[learningTokenKey('м', 'letter')]).toMatchObject({ attempts: 2, bySource: {} });
-    expect(normalizeLearningProgress(null)).toEqual({ tokens: {}, successfulWordPictureMatches: [] });
+    expect(normalizeLearningProgress(null)).toEqual({
+      tokens: {},
+      successfulWordPictureMatches: [],
+      rewardedLetters: [],
+    });
   });
 
   it('does not derive context for non-Cyrillic or mismatched tokens', () => {
@@ -395,5 +423,181 @@ describe('picture-match does not confirm letter status', () => {
       }),
     );
     expect(getLetterStatus(progress, 'м')).toBe('узнаёт');
+  });
+});
+
+describe('mastery thresholds and one-time star award', () => {
+  function threeDirect(progress: Progress = createDefaultProgress()): Progress {
+    let next = progress;
+    for (const mode of [2, 2, 3] as const) {
+      next = recordAlphabetLetterAnswer(
+        next,
+        mode,
+        'м',
+        'success',
+        '2026-03-01T10:00:00Z',
+      );
+    }
+    return next;
+  }
+
+  it('learns a letter only after three direct and one hard success', () => {
+    expect(MASTERY_POLICY).toMatchObject({
+      directSuccesses: 3,
+      hardSuccesses: 1,
+      reward: 5,
+    });
+    let progress = threeDirect();
+    expect(isLetterMastered(progress.learning, 'м')).toBe(false);
+    expect(awardMasteredLetters(progress, 'м', 'letter')).toMatchObject({
+      awarded: [],
+    });
+
+    progress = recordWordPair(progress, 'мак', 'word-pair');
+    expect(deriveLetterHardSuccesses(progress.learning, 'м')).toBe(1);
+    expect(isLetterMastered(progress.learning, 'м')).toBe(true);
+
+    const result = awardMasteredLetters(progress, 'мак', 'word');
+    expect(result.awarded).toEqual(['М']);
+    expect(result.progress.alphabet.points).toBe(5);
+    expect(result.progress.learning.rewardedLetters).toEqual(['М']);
+  });
+
+  it('awards a learned letter exactly once', () => {
+    let progress = recordWordPair(threeDirect(), 'мак', 'word-pair');
+    const first = awardMasteredLetters(progress, 'м', 'letter');
+    const second = awardMasteredLetters(first.progress, 'м', 'letter');
+    const third = awardMasteredLetters(second.progress, 'мак', 'word');
+    expect(first.awarded).toEqual(['М']);
+    expect(second.awarded).toEqual([]);
+    expect(third.awarded).toEqual([]);
+    expect(third.progress.alphabet.points).toBe(5);
+    expect(third.progress.learning.rewardedLetters).toEqual(['М']);
+  });
+
+  it('does not award a direct-only letter', () => {
+    const result = awardMasteredLetters(threeDirect(), 'м', 'letter');
+    expect(result.awarded).toEqual([]);
+    expect(result.progress.alphabet.points).toBe(0);
+  });
+
+  it('does not award a hard-only letter without direct recognition', () => {
+    const progress = recordWordPair(createDefaultProgress(), 'мак', 'word-pair');
+    const result = awardMasteredLetters(progress, 'мак', 'word');
+    expect(result.awarded).toEqual([]);
+    expect(result.progress.alphabet.points).toBe(0);
+  });
+
+  it('does not award from picture-match or word-picture alone for a letter', () => {
+    const picture = recordWordPair(threeDirect(), 'мак', 'picture-match');
+    expect(awardMasteredLetters(picture, 'мак', 'word').awarded).toEqual([]);
+
+    const wordPicture = recordWordPair(createDefaultProgress(), 'мак', 'word-picture-match');
+    expect(awardMasteredLetters(wordPicture, 'мак', 'word').awarded).toEqual([]);
+  });
+
+  it('counts order hard only on levels 3 and 4', () => {
+    const early = recordAlphabetOrderPlacement(
+      threeDirect(),
+      ['м'],
+      '2026-03-02T10:00:00Z',
+      1,
+    );
+    expect(
+      awardMasteredLetters(early, 'м', 'letter').awarded,
+    ).toEqual([]);
+
+    for (const levelIndex of [2, 3]) {
+      const late = recordAlphabetOrderPlacement(
+        threeDirect(),
+        ['м'],
+        '2026-03-02T10:00:00Z',
+        levelIndex,
+      );
+      const result = awardMasteredLetters(late, 'м', 'letter');
+      expect(result.awarded).toEqual(['М']);
+      expect(result.progress.alphabet.points).toBe(5);
+    }
+  });
+
+  it('does not count dots as hard evidence', () => {
+    const progress = recordDotsLetterDrawing(
+      threeDirect(),
+      'м',
+      3,
+      '2026-03-02T10:00:00Z',
+    );
+    expect(awardMasteredLetters(progress, 'м', 'letter').awarded).toEqual([]);
+  });
+
+  it('derives hard success from word letters and ignores unrelated tokens', () => {
+    const progress = recordWordPair(threeDirect(), 'мак', 'word-pair');
+    expect(deriveLetterHardSuccesses(progress.learning, 'м')).toBe(1);
+    expect(deriveLetterHardSuccesses(progress.learning, 'а')).toBe(1);
+    expect(deriveLetterHardSuccesses(progress.learning, 'к')).toBe(1);
+    expect(deriveLetterHardSuccesses(progress.learning, 'я')).toBe(0);
+    expect(isLetterMastered(progress.learning, 'а')).toBe(false);
+  });
+
+  it('keeps old per-answer wallet awards removed', () => {
+    const answered = recordAlphabetLetterAnswer(
+      createDefaultProgress(),
+      2,
+      'м',
+      'success',
+      '2026-03-01T10:00:00Z',
+    );
+    const ordered = recordAlphabetOrderPlacement(
+      answered,
+      ['м'],
+      '2026-03-01T10:00:00Z',
+      3,
+    );
+    const drawn = recordDotsLetterDrawing(
+      ordered,
+      'м',
+      3,
+      '2026-03-01T10:00:00Z',
+    );
+    // Only a complete mastery award may grow the common wallet.
+    expect(answered.alphabet.points).toBe(0);
+    expect(ordered.alphabet.points).toBe(0);
+    expect(drawn.alphabet.points).toBe(0);
+    expect(drawn.alphabet.bonusProgress).toBe(0);
+  });
+
+  it('accepts an explicit future mastery source', () => {
+    let progress: LearningProgress = threeDirect().learning;
+    progress = recordLearningEvidence(
+      progress,
+      evidence({
+        source: 'future-game',
+        activity: 'new-hard-exercise',
+        mastery: 'hard',
+      }),
+    );
+    const withFuture: Progress = { ...createDefaultProgress(), learning: progress };
+    const result = awardMasteredLetters(withFuture, 'м', 'letter');
+    expect(result.awarded).toEqual(['М']);
+    expect(result.progress.alphabet.points).toBe(5);
+  });
+
+  it('normalizes and bounds rewarded letters without retroactive awards', () => {
+    const normalized = normalizeLearningProgress({
+      rewardedLetters: ['м', ' М ', 'я', 42, 'м'],
+    });
+    expect(normalized.rewardedLetters).toEqual(['М', 'Я']);
+    expect(normalizeLearningProgress({ tokens: {} }).rewardedLetters).toEqual([]);
+
+    const many = [
+      ...Array.from({ length: 32 }, (_, index) =>
+        String.fromCharCode(0x410 + index),
+      ),
+      'Ё',
+      'А',
+    ];
+    expect(
+      normalizeLearningProgress({ rewardedLetters: many }).rewardedLetters.length,
+    ).toBe(MASTERY_POLICY.maxRewardedLetters);
   });
 });

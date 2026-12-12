@@ -1,10 +1,23 @@
 import type {
   LearningEvidence,
+  LearningMastery,
   LearningProgress,
   LearningSourceProgress,
   LearningTokenKind,
   LearningTokenProgress,
+  Progress,
 } from './types';
+
+/**
+ * Порог выученной буквы: 3 прямых узнавания и хотя бы одна сложная игра.
+ * Награда начисляется один раз за букву.
+ */
+export const MASTERY_POLICY = {
+  directSuccesses: 3,
+  hardSuccesses: 1,
+  reward: 5,
+  maxRewardedLetters: 33,
+} as const;
 
 export const LEARNING_STATUS_POLICY = {
   confidentSuccesses: 5,
@@ -35,10 +48,40 @@ export function isDirectLetterActivity(activity: string): boolean {
   return (DIRECT_LETTER_ACTIVITIES as readonly string[]).includes(activity);
 }
 
+/**
+ * Сложные источники: чтение слова (слово+слово, слово+картинка). «Порядок»
+ * уровней 3–4 помечает mastery явно, потому что activity у него общая.
+ */
+export function isHardTokenActivity(activity: string): boolean {
+  return isReadingActivity(activity);
+}
+
+/** Вклад события в освоение: явный mastery важнее вывода из activity. */
+export function evidenceMastery(evidence: LearningEvidence): LearningMastery {
+  if (
+    evidence.mastery === 'none' ||
+    evidence.mastery === 'direct' ||
+    evidence.mastery === 'hard'
+  ) {
+    return evidence.mastery;
+  }
+  if (evidence.kind === 'letter' && isDirectLetterActivity(evidence.activity)) {
+    return 'direct';
+  }
+  if (evidence.kind === 'letter' && evidence.activity === 'alphabet-sequence') {
+    return 'none';
+  }
+  if (evidence.kind !== 'letter' && isHardTokenActivity(evidence.activity)) {
+    return 'hard';
+  }
+  return 'none';
+}
+
 export const LEARNING_LIMITS = {
   maxTokens: 512,
   maxSourcesPerToken: 32,
   maxWordPictureMatches: 512,
+  maxRewardedLetters: MASTERY_POLICY.maxRewardedLetters,
 } as const;
 
 export type LetterStatus = 'не знакомится' | 'знакомится' | 'узнаёт' | 'закрепляет' | 'уверенно знает';
@@ -50,6 +93,7 @@ export interface LetterContext {
   successes: number;
   attempts: number;
   readingSuccesses: number;
+  hardSuccesses: number;
 }
 
 export interface LearningOverview {
@@ -88,7 +132,7 @@ function emptySource(): LearningSourceProgress {
 }
 
 function emptyToken(token: string, kind: LearningTokenKind): LearningTokenProgress {
-  return { token, kind, attempts: 0, successes: 0, mistakes: 0, bestQuality: 0, lastSeen: '', bySource: {}, readingSuccesses: 0, directSuccesses: 0 };
+  return { token, kind, attempts: 0, successes: 0, mistakes: 0, bestQuality: 0, lastSeen: '', bySource: {}, readingSuccesses: 0, directSuccesses: 0, hardSuccesses: 0 };
 }
 
 function nonNegative(value: unknown): number {
@@ -129,13 +173,17 @@ export function normalizeLearningProgress(input: unknown): LearningProgress {
       lastSeen: dateValue(typeof value.lastSeen === 'string' ? value.lastSeen : ''), bySource,
       readingSuccesses: nonNegative(value.readingSuccesses),
       directSuccesses: nonNegative(value.directSuccesses),
+      hardSuccesses: nonNegative(value.hardSuccesses),
     };
     tokens[learningTokenKey(token, kind)] = normalized;
   }
   const matches = Array.isArray(raw.successfulWordPictureMatches)
     ? Array.from(new Set(raw.successfulWordPictureMatches.filter((value): value is string => typeof value === 'string').map(normalizedToken).filter(Boolean))).slice(0, LEARNING_LIMITS.maxWordPictureMatches)
     : [];
-  return { tokens, successfulWordPictureMatches: matches };
+  const rewardedLetters = Array.isArray(raw.rewardedLetters)
+    ? Array.from(new Set(raw.rewardedLetters.filter((value): value is string => typeof value === 'string').map(normalizedToken).filter((value) => /^[А-ЯЁ]$/u.test(value)))).slice(0, LEARNING_LIMITS.maxRewardedLetters)
+    : [];
+  return { tokens, successfulWordPictureMatches: matches, rewardedLetters };
 }
 
 export function recordLearningEvidence(
@@ -148,6 +196,7 @@ export function recordLearningEvidence(
   const source = evidence.source.trim() || 'unknown';
   const occurredAt = dateValue(evidence.occurredAt);
   const quality = qualityValue(evidence.quality);
+  const mastery = evidenceMastery(evidence);
   const key = learningTokenKey(token, evidence.kind);
   const current = safeProgress.tokens[key] ?? emptyToken(token, evidence.kind);
   const bySource = { ...current.bySource };
@@ -174,7 +223,10 @@ export function recordLearningEvidence(
       evidence.kind === 'word' && isReadingActivity(evidence.activity) && evidence.outcome === 'success' ? 1 : 0
     ),
     directSuccesses: current.directSuccesses + (
-      evidence.kind === 'letter' && evidence.outcome === 'success' && isDirectLetterActivity(evidence.activity) ? 1 : 0
+      evidence.outcome === 'success' && mastery === 'direct' ? 1 : 0
+    ),
+    hardSuccesses: current.hardSuccesses + (
+      evidence.outcome === 'success' && mastery === 'hard' ? 1 : 0
     ),
   };
   const matches = evidence.activity === 'word-picture-match' && evidence.outcome === 'success' && evidence.kind === 'word'
@@ -182,7 +234,11 @@ export function recordLearningEvidence(
     : safeProgress.successfulWordPictureMatches;
   const tokenEntries = Object.entries(safeProgress.tokens);
   if (!safeProgress.tokens[key] && tokenEntries.length >= LEARNING_LIMITS.maxTokens) return safeProgress;
-  return { tokens: { ...safeProgress.tokens, [key]: next }, successfulWordPictureMatches: matches };
+  return {
+    tokens: { ...safeProgress.tokens, [key]: next },
+    successfulWordPictureMatches: matches,
+    rewardedLetters: safeProgress.rewardedLetters,
+  };
 }
 
 export function deriveLetterContext(
@@ -202,7 +258,106 @@ export function deriveLetterContext(
     successes: aggregate.successes,
     attempts: aggregate.attempts,
     readingSuccesses: aggregate.readingSuccesses,
+    hardSuccesses: aggregate.hardSuccesses,
   }));
+}
+
+/**
+ * Сложные успехи буквы: собственные (Порядок 3–4) плюс успехи слогов и слов,
+ * в которых буква встречается. Слог/слово считается один раз.
+ */
+export function deriveLetterHardSuccesses(
+  progress: LearningProgress,
+  letter: string,
+): number {
+  const safeProgress = normalizeLearningProgress(progress);
+  const normalized = normalizedToken(letter);
+  if (!/^[А-ЯЁ]$/u.test(normalized)) return 0;
+  let total =
+    safeProgress.tokens[learningTokenKey(normalized, 'letter')]?.hardSuccesses ??
+    0;
+  for (const token of Object.values(safeProgress.tokens)) {
+    if (token.kind === 'letter') continue;
+    if (!Array.from(token.token).includes(normalized)) continue;
+    total += token.hardSuccesses;
+  }
+  return total;
+}
+
+/** Выучена ли буква: 3 прямых узнавания и хотя бы один сложный успех. */
+export function isLetterMastered(
+  progress: LearningProgress,
+  letter: string,
+): boolean {
+  const safeProgress = normalizeLearningProgress(progress);
+  const normalized = normalizedToken(letter);
+  if (!/^[А-ЯЁ]$/u.test(normalized)) return false;
+  const direct = safeProgress.tokens[learningTokenKey(normalized, 'letter')]
+    ?.directSuccesses ?? 0;
+  return (
+    direct >= MASTERY_POLICY.directSuccesses &&
+    deriveLetterHardSuccesses(safeProgress, normalized) >=
+      MASTERY_POLICY.hardSuccesses
+  );
+}
+
+function lettersOfToken(token: string, kind: LearningTokenKind): string[] {
+  if (kind === 'letter') {
+    const normalized = normalizedToken(token);
+    return /^[А-ЯЁ]$/u.test(normalized) ? [normalized] : [];
+  }
+  return Array.from(
+    new Set(
+      Array.from(normalizedToken(token)).filter((letter) =>
+        /[А-ЯЁ]/u.test(letter),
+      ),
+    ),
+  );
+}
+
+export interface MasteryAwardResult {
+  progress: Progress;
+  /** Буквы, за которые начислены звёзды именно этим вызовом. */
+  awarded: string[];
+}
+
+/**
+ * Начисляет +5 звёзд в общий кошелёк за каждую новую выученную букву.
+ * Повторный вызов для той же буквы ничего не добавляет.
+ */
+export function awardMasteredLetters(
+  progress: Progress,
+  token: string,
+  kind: LearningTokenKind,
+): MasteryAwardResult {
+  const learning = normalizeLearningProgress(progress.learning);
+  const rewarded = new Set(learning.rewardedLetters);
+  const awarded: string[] = [];
+  for (const letter of lettersOfToken(token, kind)) {
+    if (rewarded.has(letter)) continue;
+    if (!isLetterMastered(learning, letter)) continue;
+    rewarded.add(letter);
+    awarded.push(letter);
+  }
+  if (awarded.length === 0) return { progress, awarded: [] };
+  return {
+    progress: {
+      ...progress,
+      alphabet: {
+        ...progress.alphabet,
+        points:
+          progress.alphabet.points + awarded.length * MASTERY_POLICY.reward,
+      },
+      learning: {
+        ...learning,
+        rewardedLetters: [...rewarded].slice(
+          0,
+          LEARNING_LIMITS.maxRewardedLetters,
+        ),
+      },
+    },
+    awarded,
+  };
 }
 
 export function getLetterStatus(progress: LearningProgress, letter: string): LetterStatus {

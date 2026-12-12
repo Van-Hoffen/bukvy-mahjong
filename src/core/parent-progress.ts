@@ -3,6 +3,7 @@ import {
   deriveLetterContext,
   getLearningOverview,
   getLetterStatus,
+  isLetterMastered,
   learningTokenKey,
   type LetterContext,
   type LetterStatus,
@@ -32,6 +33,8 @@ export type LearnedTokenKind = Exclude<LearningTokenKind, 'letter'>;
 export interface LetterProgressCard {
   letter: string;
   status: LetterStatus;
+  /** Буква достигла порога и уже принесла +5 звёзд. */
+  mastered: boolean;
   /** Успехи прямого узнавания (азбука, режимы 2 и 3). */
   directSuccesses: number;
   directAttempts: number;
@@ -125,6 +128,7 @@ export function buildLetterCards(progress: LearningProgress): LetterProgressCard
     return {
       letter,
       status: getLetterStatus(progress, letter),
+      mastered: isLetterMastered(progress, letter),
       directSuccesses: direct?.directSuccesses ?? 0,
       directAttempts: direct?.bySource.alphabet?.attempts ?? 0,
       successes,
