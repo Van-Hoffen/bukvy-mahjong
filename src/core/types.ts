@@ -2,6 +2,45 @@
 
 export type FaceCase = 'upper' | 'lower';
 
+export type LearningTokenKind = 'letter' | 'syllable' | 'word';
+export type LearningOutcome = 'success' | 'mistake' | 'attempt';
+
+export interface LearningEvidence {
+  token: string;
+  kind: LearningTokenKind;
+  source: string;
+  activity: string;
+  outcome: LearningOutcome;
+  quality?: number;
+  metadata?: Record<string, string | number | boolean>;
+  occurredAt: string;
+}
+
+export interface LearningSourceProgress {
+  attempts: number;
+  successes: number;
+  mistakes: number;
+  bestQuality: number;
+  lastSeen: string;
+}
+
+export interface LearningTokenProgress {
+  token: string;
+  kind: LearningTokenKind;
+  attempts: number;
+  successes: number;
+  mistakes: number;
+  bestQuality: number;
+  lastSeen: string;
+  bySource: Record<string, LearningSourceProgress>;
+  readingSuccesses: number;
+}
+
+export interface LearningProgress {
+  tokens: Record<string, LearningTokenProgress>;
+  successfulWordPictureMatches: string[];
+}
+
 /** Позиция кубика на сетке. Кубик занимает квадрат [x, x+1] × [y, y+1]. */
 export interface Position {
   x: number;
