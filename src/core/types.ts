@@ -2,6 +2,55 @@
 
 export type FaceCase = 'upper' | 'lower';
 
+export type LearningTokenKind = 'letter' | 'syllable' | 'word';
+export type LearningOutcome = 'success' | 'mistake' | 'attempt';
+export type LearningMastery = 'none' | 'direct' | 'hard';
+
+export interface LearningEvidence {
+  token: string;
+  kind: LearningTokenKind;
+  source: string;
+  activity: string;
+  outcome: LearningOutcome;
+  /** Вклад события в освоение буквы. Без поля выводится из activity. */
+  mastery?: LearningMastery;
+  quality?: number;
+  metadata?: Record<string, string | number | boolean>;
+  occurredAt: string;
+}
+
+export interface LearningSourceProgress {
+  attempts: number;
+  successes: number;
+  mistakes: number;
+  bestQuality: number;
+  lastSeen: string;
+}
+
+export interface LearningTokenProgress {
+  token: string;
+  kind: LearningTokenKind;
+  attempts: number;
+  successes: number;
+  mistakes: number;
+  bestQuality: number;
+  lastSeen: string;
+  bySource: Record<string, LearningSourceProgress>;
+  readingSuccesses: number;
+  /** Успехи прямого узнавания буквы (только letter + direct activity). */
+  directSuccesses: number;
+  /** Сложные успехи: чтение слова и «Порядок» уровней 3–4. */
+  hardSuccesses: number;
+}
+
+export interface LearningProgress {
+  /** Kind-aware keys (`letter:М`, `syllable:МА`, `word:МА`). */
+  tokens: Record<string, LearningTokenProgress>;
+  successfulWordPictureMatches: string[];
+  /** Буквы, за которые уже начислены +5 звёзд; не больше 33. */
+  rewardedLetters: string[];
+}
+
 /** Позиция кубика на сетке. Кубик занимает квадрат [x, x+1] × [y, y+1]. */
 export interface Position {
   x: number;
@@ -112,10 +161,21 @@ export interface Progress {
   };
   /** Очки и статистика азбуки (пока один профиль). */
   alphabet: AlphabetProgress;
+  /** Центральный агрегат учебного прогресса по буквам, слогам и словам. */
+  learning: LearningProgress;
   /** Звёзды по уровням игры-награды «Красный шарик»: id уровня → 1–3. */
   redball: Record<string, number>;
+  /** Оставшиеся сердечки (жизни) текущего забега «Красного шарика», 0..3.
+   *  Покупаются за 5 монеток; пока есть сердечки, уровни открываются бесплатно. */
+  redBallHearts: number;
   /** Звёзды «Точек» по буквам: буква → 1–3. */
   dots: Record<string, number>;
+  /** Монетки — валюта для входа в «Красный шарик». */
+  coins: number;
+  /** Остаток накопленных экономических звёзд (0..2). */
+  econStars: number;
+  /** Текущая серия правильных ответов азбуки без подсказок. */
+  coinStreak: number;
   /** Прогресс игры «Порядок»: рекорд звёзд и сохранённая партия. */
   order: OrderProgress;
   /** Последняя открытая игра — для аккордеона главного экрана. */

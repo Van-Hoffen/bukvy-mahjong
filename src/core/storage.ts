@@ -1,4 +1,14 @@
-import type { LevelDef, Progress } from './types';
+import { COIN_STARS } from './coins';
+import {
+  learningTokenKey,
+  normalizeLearningProgress,
+} from './learning-progress';
+import type {
+  LearningProgress,
+  LearningTokenProgress,
+  LevelDef,
+  Progress,
+} from './types';
 
 const STORAGE_KEY = 'bukvy.progress.v1';
 
@@ -18,8 +28,17 @@ export const DEFAULT_PROGRESS: Progress = {
     bonusesEarned: 0,
     stats: {},
   },
+  learning: {
+    tokens: {},
+    successfulWordPictureMatches: [],
+    rewardedLetters: [],
+  },
   redball: {},
+  redBallHearts: 0,
   dots: {},
+  coins: 0,
+  econStars: 0,
+  coinStreak: 0,
   order: {
     bestStars: {},
     current: null,
@@ -58,8 +77,17 @@ function cloneDefault(): Progress {
       ...DEFAULT_PROGRESS.alphabet,
       stats: {},
     },
+    learning: {
+      tokens: {},
+      successfulWordPictureMatches: [],
+      rewardedLetters: [],
+    },
     redball: {},
+    redBallHearts: 0,
     dots: {},
+    coins: 0,
+    econStars: 0,
+    coinStreak: 0,
     order: {
       bestStars: {},
       current: null,
@@ -97,6 +125,70 @@ function loadAlphabet(value: unknown): Progress['alphabet'] {
     bonusesEarned: clampInt(raw.bonusesEarned, 0, 999999),
     stats,
   };
+}
+
+/**
+ * Seeds direct letter-recognition aggregates from the legacy alphabet table.
+ * Only `letter` tokens are created: old attempts/correct never become syllable
+ * or word evidence.
+ */
+function migrateLegacyLearning(
+  stats: Progress['alphabet']['stats'],
+): LearningProgress {
+  const tokens: Record<string, LearningTokenProgress> = {};
+  for (const [rawLetter, item] of Object.entries(stats)) {
+    const letter = rawLetter.trim().toLocaleUpperCase('ru-RU');
+    if (!/^[А-ЯЁ]$/u.test(letter)) continue;
+    const attempts = Math.max(0, Math.floor(item.attempts));
+    if (attempts === 0) continue;
+    const successes = Math.min(attempts, Math.max(0, Math.floor(item.correct)));
+    const mistakes = attempts - successes;
+    tokens[learningTokenKey(letter, 'letter')] = {
+      token: letter,
+      kind: 'letter',
+      attempts,
+      successes,
+      mistakes,
+      bestQuality: 0,
+      lastSeen: item.lastSeen,
+      bySource: {
+        alphabet: {
+          attempts,
+          successes,
+          mistakes,
+          bestQuality: 0,
+          lastSeen: item.lastSeen,
+        },
+      },
+      readingSuccesses: 0,
+      directSuccesses: successes,
+      hardSuccesses: 0,
+    };
+  }
+  return normalizeLearningProgress({
+    tokens,
+    successfulWordPictureMatches: [],
+    rewardedLetters: [],
+  });
+}
+
+function loadLearning(
+  value: unknown,
+  stats: Progress['alphabet']['stats'],
+): LearningProgress {
+  const normalized = normalizeLearningProgress(value);
+  if (Object.keys(normalized.tokens).length > 0) return normalized;
+  const matches = normalized.successfulWordPictureMatches;
+  if (matches.length > 0) {
+    // Matches are reading evidence on their own: seed the legacy letter table,
+    // but never drop them just because no token aggregates were persisted.
+    return {
+      tokens: migrateLegacyLearning(stats).tokens,
+      successfulWordPictureMatches: matches,
+      rewardedLetters: normalized.rewardedLetters,
+    };
+  }
+  return migrateLegacyLearning(stats);
 }
 
 function loadOrder(value: unknown): Progress['order'] {
@@ -214,6 +306,8 @@ export function normalizeProgress(value: unknown): Progress {
     }
   }
 
+  const alphabet = loadAlphabet(parsed.alphabet);
+
   const rawRate = parsed.settings?.voiceRate;
   const voiceRate =
     typeof rawRate === 'number' && Number.isFinite(rawRate)
@@ -237,9 +331,14 @@ export function normalizeProgress(value: unknown): Progress {
       returnTile: clampInt(parsed.runBonuses?.returnTile, 0, 3),
       shuffle: clampInt(parsed.runBonuses?.shuffle, 0, 3),
     },
-    alphabet: loadAlphabet(parsed.alphabet),
+    alphabet,
+    learning: loadLearning(parsed.learning, alphabet.stats),
     redball: loadRedBall(parsed.redball),
+    redBallHearts: clampInt(parsed.redBallHearts, 0, 3),
     dots: loadDotsStars(parsed.dots),
+    coins: clampInt(parsed.coins, 0, 999999),
+    econStars: clampInt(parsed.econStars, 0, COIN_STARS - 1),
+    coinStreak: clampInt(parsed.coinStreak, 0, COIN_STARS),
     order: loadOrder(parsed.order),
     lastGame: loadLastGame(parsed.lastGame),
     lastMahjongLevel: loadLastMahjongLevel(parsed.lastMahjongLevel),

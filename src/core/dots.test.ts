@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DOTS_DEMOS,
+  dotsDrawingQuality,
   dotsStarsForMistakes,
   edgeKey,
   mergeDotsTemplates,
@@ -39,6 +40,15 @@ describe('«Точки»: данные и правила', () => {
     expect(dotsStarsForMistakes(1)).toBe(2);
     expect(dotsStarsForMistakes(2)).toBe(2);
     expect(dotsStarsForMistakes(3)).toBe(1);
+  });
+
+  it('качество начертания — звёзды / 3 с ограничением 0..1', () => {
+    expect(dotsDrawingQuality(3)).toBe(1);
+    expect(dotsDrawingQuality(2)).toBeCloseTo(2 / 3);
+    expect(dotsDrawingQuality(1)).toBeCloseTo(1 / 3);
+    expect(dotsDrawingQuality(0)).toBe(0);
+    expect(dotsDrawingQuality(4)).toBe(1);
+    expect(dotsDrawingQuality(Number.NaN)).toBe(0);
   });
 
   it('не принимает одну точку, петлю, дубликат и точку без линии', () => {
@@ -86,27 +96,17 @@ describe('«Точки»: данные и правила', () => {
     expect(progress.dots.А).toBe(3);
   });
 
-  it('одна звезда в копилку за каждые три чистые буквы', () => {
+  it('даёт экономические звёзды за улучшение лучшей оценки буквы', () => {
     const progress = createDefaultProgress();
-    const first = recordDotsWin(progress, 'А', 3);
-    expect(first).toMatchObject({
+    expect(recordDotsWin(progress, 'А', 3)).toMatchObject({
+      bestStars: 3,
       cleanCount: 1,
-      cleanToNextStar: 2,
-      walletAdded: 0,
+      improvement: 3,
     });
-    expect(recordDotsWin(progress, 'Б', 3).walletAdded).toBe(0);
-    expect(recordDotsWin(progress, 'В', 3)).toMatchObject({
-      cleanCount: 3,
-      cleanToNextStar: 3,
-      walletAdded: 1,
-    });
-    expect(recordDotsWin(progress, 'А', 3).walletAdded).toBe(0);
-    expect(recordDotsWin(progress, 'Г', 2).walletAdded).toBe(0);
-    expect(recordDotsWin(progress, 'Г', 3)).toMatchObject({
-      cleanCount: 4,
-      cleanToNextStar: 2,
-      walletAdded: 0,
-    });
+    expect(recordDotsWin(progress, 'Б', 3).improvement).toBe(3);
+    expect(recordDotsWin(progress, 'А', 3).improvement).toBe(0);
+    expect(recordDotsWin(progress, 'Г', 2).improvement).toBe(2);
+    expect(recordDotsWin(progress, 'Г', 3).improvement).toBe(1);
   });
 
   it('сериализует и читает набор букв без потерь', () => {

@@ -36,6 +36,7 @@ export interface RedBallLevel {
 }
 
 export const RED_BALL_COST = 5;
+export const RED_BALL_COINS = 5;
 
 /** 1 тайл = 64px. */
 export const RED_BALL_TILE = 64;

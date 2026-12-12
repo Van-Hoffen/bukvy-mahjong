@@ -31,6 +31,8 @@ export interface ProfilesState {
   version: 1;
   activeChildId: string;
   children: ChildProfile[];
+  /** Настройки устройства/родителя, общие для всех детей. */
+  settings?: Progress['settings'];
 }
 
 const PROFILES_KEY = 'bukvy.profiles.v1';
@@ -146,7 +148,11 @@ export function loadProfiles(): ProfilesState {
           )
             ? (parsed.activeChildId as string)
             : children[0].id;
-          return { version: 1, activeChildId, children };
+          const settings =
+            parsed.settings && typeof parsed.settings === 'object'
+              ? normalizeProgress({ settings: parsed.settings }).settings
+              : children[0]?.progress.settings;
+          return { version: 1, activeChildId, children, settings };
         }
       }
     }
@@ -159,6 +165,28 @@ export function loadProfiles(): ProfilesState {
     version: 1,
     activeChildId: child.id,
     children: [child],
+    settings: child.progress.settings,
+  };
+}
+
+/** Списывает монетки у активного профиля. null — монеток не хватило. */
+export function spendCoins(
+  state: ProfilesState,
+  amount: number,
+): ProfilesState | null {
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const child = activeProfile(state);
+  const coins = child.progress.coins;
+  if (coins < amount) return null;
+  const progress: Progress = {
+    ...child.progress,
+    coins: coins - amount,
+  };
+  return {
+    ...state,
+    children: state.children.map((item) =>
+      item.id === child.id ? { ...item, progress } : item,
+    ),
   };
 }
 

@@ -32,6 +32,15 @@ export function dotsStarsForMistakes(mistakes: number): number {
   return 1;
 }
 
+/**
+ * Качество начертания для учебного прогресса: 1 звезда — 1/3, 2 — 2/3,
+ * 3 — 1. Это отдельная величина от кошелька звёзд «Точек».
+ */
+export function dotsDrawingQuality(stars: number): number {
+  if (!Number.isFinite(stars)) return 0;
+  return Math.max(0, Math.min(1, stars / 3));
+}
+
 export function validateDotsLetter(letter: DotsLetter): string | null {
   if (letter.points.length < 2) return 'Нужно хотя бы две точки';
   if (letter.edges.length < 1) return 'Нужна хотя бы одна линия';
@@ -253,8 +262,8 @@ export interface DotsWinResult {
   bestStars: number;
   cleanCount: number;
   cleanToNextStar: number;
-  /** Сколько звёзд уходит в общий кошелёк за третью чистую букву. */
-  walletAdded: number;
+  /** Прирост лучшей оценки буквы (0..2): сколько экономических звёзд начислить. */
+  improvement: number;
 }
 
 export function countCleanDotsLetters(progress: Progress): number {
@@ -267,16 +276,15 @@ export function recordDotsWin(
   stars: number,
 ): DotsWinResult {
   const previous = progress.dots[letter] ?? 0;
-  const cleanBefore = countCleanDotsLetters(progress);
   const best = Math.max(previous, Math.max(1, Math.min(3, stars)));
   progress.dots[letter] = best;
-  const cleanAfter = countCleanDotsLetters(progress);
-  const cleanToNextStar = 3 - (cleanAfter % 3);
+  const cleanCount = countCleanDotsLetters(progress);
+  const cleanToNextStar = 3 - (cleanCount % 3);
   return {
     bestStars: best,
-    cleanCount: cleanAfter,
+    cleanCount,
     cleanToNextStar,
-    walletAdded: Math.floor(cleanAfter / 3) - Math.floor(cleanBefore / 3),
+    improvement: best - previous,
   };
 }
 
