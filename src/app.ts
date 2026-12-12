@@ -90,6 +90,17 @@ import {
   recordLearningEvidence,
 } from './core/learning-progress';
 import {
+  buildLetterCards,
+  countLetterStatuses,
+  filterLetterCards,
+  learnedTokens,
+  learningTotals,
+  LETTER_STATUS_ORDER,
+  orderedLetterSources,
+  type LetterFilter,
+  type LetterProgressCard,
+} from './core/parent-progress';
+import {
   addHints,
   firstUnfinishedIndex,
   hintReward,
@@ -282,6 +293,22 @@ const ALPHABET_ORDINALS = new Map(
   ALPHABET_DATA.map((item, index) => [item.letter, index + 1]),
 );
 
+/** CSS-тон для статуса буквы в родительском экране. */
+const PARENT_STATUS_TONE: Record<LetterProgressCard['status'], string> = {
+  'не знакомится': 'new',
+  'знакомится': 'intro',
+  'узнаёт': 'recognizes',
+  'закрепляет': 'reinforces',
+  'уверенно знает': 'confident',
+};
+
+const PARENT_SOURCE_LABELS: Record<string, string> = {
+  alphabet: 'Азбука',
+  mahjong: 'Маджонг',
+  order: 'Порядок',
+  dots: 'Точки',
+};
+
 const APP_VERSION = '0.20.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
@@ -417,6 +444,10 @@ export class App {
 
   private resetArmed = false;
   private resetTimer = 0;
+
+  /** Экран «Родителям»: выбранный фильтр и открытая буква. */
+  private parentFilter: LetterFilter = 'all';
+  private parentLetter: string | null = null;
 
   private miniTimer = 0;
   private miniBag: MiniGameId[] = [];
@@ -1898,6 +1929,7 @@ export class App {
         break;
       case 'settings':
         this.clearRun();
+        this.resetParentProgressState();
         this.show('settings');
         break;
       case 'home':
@@ -2030,6 +2062,37 @@ export class App {
       }
       case 'reset':
         this.handleReset();
+        break;
+      case 'parent-filter': {
+        const filter = target.dataset.filter as LetterFilter | undefined;
+        if (
+          !filter ||
+          (filter !== 'all' && !LETTER_STATUS_ORDER.includes(filter))
+        ) {
+          return;
+        }
+        this.parentFilter = filter;
+        this.sfx.select();
+        this.render();
+        break;
+      }
+      case 'parent-letter': {
+        const letter = target.dataset.letter;
+        if (!letter) break;
+        this.parentLetter = this.parentLetter === letter ? null : letter;
+        this.sfx.select();
+        this.render();
+        window.setTimeout(() => {
+          this.root
+            .querySelector<HTMLElement>('.parent-letter-detail')
+            ?.scrollIntoView({ block: 'nearest' });
+        }, 30);
+        break;
+      }
+      case 'parent-letter-close':
+        this.parentLetter = null;
+        this.sfx.click();
+        this.render();
         break;
       default:
         break;
@@ -2206,10 +2269,16 @@ export class App {
     if (screen !== 'settings') {
       this.renameChildId = null;
       this.renameChildName = '';
+      this.resetParentProgressState();
     }
     this.screen = screen;
     window.scrollTo(0, 0);
     this.render();
+  }
+
+  private resetParentProgressState(): void {
+    this.parentFilter = 'all';
+    this.parentLetter = null;
   }
 
   private scrollToCurrentLevel(): void {
@@ -5632,6 +5701,208 @@ export class App {
     `;
   }
 
+  private formatParentDate(value: string): string {
+    if (!value) return 'ещё не было';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'ещё не было';
+    return date.toLocaleDateString('ru-RU', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+  }
+
+  private parentLetterDetailTemplate(card: LetterProgressCard): string {
+    const sources = orderedLetterSources(card).map((source) => {
+      const sourceProgress = card.sources[source];
+      return `
+        <div class="parent-source-cell">
+          <span>${this.escapeHtml(
+            PARENT_SOURCE_LABELS[source] ?? source,
+          )}</span>
+          <b>${sourceProgress?.successes ?? 0}</b>
+          <small>из ${sourceProgress?.attempts ?? 0}</small>
+        </div>
+      `;
+    }).join('');
+    const contexts = card.contexts.length
+      ? card.contexts
+          .map(
+            (context) => `
+              <span class="parent-context-chip">
+                ${this.escapeHtml(context.token)}
+                <b>${context.successes}</b>
+                <small>${context.kind === 'syllable' ? 'слог' : 'слово'}</small>
+              </span>
+            `,
+          )
+          .join('')
+      : '<span class="parent-detail-empty">Пока нет слогов и слов с этой буквой.</span>';
+    return `
+      <div class="parent-letter-detail is-${PARENT_STATUS_TONE[card.status]}" role="region" aria-label="Буква ${card.letter}">
+        <div class="parent-detail-head">
+          <span class="parent-detail-glyph">${card.letter}</span>
+          <div class="parent-detail-title">
+            <h4>Буква ${card.letter}</h4>
+            <span>Статус: ${card.status}</span>
+          </div>
+          <button type="button" class="parent-detail-close" data-action="parent-letter-close" aria-label="Закрыть карточку буквы ${card.letter}">×</button>
+        </div>
+
+        <div class="parent-detail-block">
+          <div class="parent-detail-row">
+            <span>Прямое узнавание</span>
+            <b>${card.directSuccesses}</b>
+            <small>из ${card.directAttempts} попыток</small>
+          </div>
+          <div class="parent-source-grid">${sources}</div>
+        </div>
+
+        <div class="parent-detail-block">
+          <span class="parent-detail-caption">Слоги и слова с этой буквой</span>
+          <div class="parent-context-list">${contexts}</div>
+        </div>
+
+        <p class="parent-detail-seen">Последний раз: ${this.formatParentDate(card.lastSeen)}</p>
+      </div>
+    `;
+  }
+
+  private parentTokensTemplate(): string {
+    const tokens = learnedTokens(this.progress.learning);
+    const body = tokens.length
+      ? `<div class="parent-token-list">${tokens
+          .map(
+            (token) => `
+              <div class="parent-token-row is-${token.kind}">
+                <span class="parent-token-word">${this.escapeHtml(token.token)}</span>
+                <span class="parent-token-kind">${token.kind === 'syllable' ? 'слог' : 'слово'}</span>
+                <span class="parent-token-success">успехов: ${token.successes}</span>
+                ${
+                  token.wordPicture
+                    ? '<span class="parent-token-flag">слово + картинка</span>'
+                    : ''
+                }
+              </div>
+            `,
+          )
+          .join('')}</div>`
+      : '<p class="parent-detail-empty">Пока нет освоенных слогов и слов. Они появятся после пар в маджонге и чтения с картинкой.</p>';
+    return `
+      <section class="parent-tokens" aria-labelledby="parent-tokens-title">
+        <div class="parent-section-head">
+          <h4 id="parent-tokens-title">Слоги и слова</h4>
+          <span>${tokens.length}</span>
+        </div>
+        ${body}
+      </section>
+    `;
+  }
+
+  private parentProgressTemplate(): string {
+    const cards = buildLetterCards(this.progress.learning);
+    const counts = countLetterStatuses(cards);
+    const totals = learningTotals(this.progress.learning);
+    const visible = filterLetterCards(cards, this.parentFilter);
+    const selected = this.parentLetter
+      ? cards.find((card) => card.letter === this.parentLetter) ?? null
+      : null;
+    const learnedLetters = cards.length - counts['не знакомится'];
+    const totalCards = [
+      ['Прямое узнавание', totals.directRecognition, 'буква по звуку или картинке'],
+      ['Слоги', totals.syllables, 'успешных чтений'],
+      ['Слова', totals.words, 'успешных чтений'],
+      ['Слово + картинка', totals.wordPicture, 'прочитано с картинкой'],
+      ['Порядок', totals.order, 'мест в последовательности'],
+      ['Точки', totals.dots, 'начертаний'],
+    ] as const;
+
+    return `
+      <section class="parent-progress" aria-labelledby="parent-progress-title">
+        <div class="parent-progress-head">
+          <div>
+            <span class="parent-kicker">Учебный прогресс</span>
+            <h3 id="parent-progress-title">Что уже получается</h3>
+          </div>
+          <span class="parent-learned">${learnedLetters} из ${cards.length} букв</span>
+        </div>
+
+        <div class="parent-status-summary">
+          ${LETTER_STATUS_ORDER.map(
+            (status) => `
+              <div class="parent-status-stat is-${PARENT_STATUS_TONE[status]}">
+                <span>${status}</span>
+                <b>${counts[status]}</b>
+              </div>
+            `,
+          ).join('')}
+        </div>
+
+        <div class="parent-totals">
+          ${totalCards
+            .map(
+              ([label, value, note]) => `
+                <div class="parent-total-cell">
+                  <span>${label}</span>
+                  <b>${value}</b>
+                  <small>${note}</small>
+                </div>
+              `,
+            )
+            .join('')}
+        </div>
+
+        <div class="parent-filters" role="group" aria-label="Фильтр букв по статусу">
+          <button type="button" class="parent-chip ${
+            this.parentFilter === 'all' ? 'is-active' : ''
+          }" data-action="parent-filter" data-filter="all" aria-pressed="${
+            this.parentFilter === 'all'
+          }">Все <b>${cards.length}</b></button>
+          ${LETTER_STATUS_ORDER.map(
+            (status) => `
+              <button type="button" class="parent-chip is-${PARENT_STATUS_TONE[status]} ${
+                this.parentFilter === status ? 'is-active' : ''
+              }" data-action="parent-filter" data-filter="${status}" aria-pressed="${
+                this.parentFilter === status
+              }">${status} <b>${counts[status]}</b></button>
+            `,
+          ).join('')}
+        </div>
+
+        <div class="parent-letter-grid">
+          ${visible
+            .map(
+              (card) => `
+                <button type="button" class="parent-letter-card is-${
+                  PARENT_STATUS_TONE[card.status]
+                } ${this.parentLetter === card.letter ? 'is-selected' : ''}"
+                  data-action="parent-letter" data-letter="${card.letter}"
+                  aria-pressed="${this.parentLetter === card.letter}"
+                  aria-label="Буква ${card.letter}, статус ${card.status}, прямое узнавание ${card.directSuccesses}, контекст ${card.contexts.length}">
+                  <span class="parent-letter-glyph">${card.letter}</span>
+                  <span class="parent-letter-status">${card.status}</span>
+                  <span class="parent-letter-counts">
+                    <span>прямо ${card.directSuccesses}</span>
+                    <span>контекст ${card.contexts.length}</span>
+                  </span>
+                </button>
+              `,
+            )
+            .join('')}
+        </div>
+        ${
+          visible.length === 0
+            ? '<p class="parent-detail-empty">В этом статусе пока нет букв.</p>'
+            : ''
+        }
+
+        ${selected ? this.parentLetterDetailTemplate(selected) : ''}
+
+        ${this.parentTokensTemplate()}
+      </section>
+    `;
+  }
+
   private settingsTemplate(): string {
     return `
       <section class="screen settings-screen">
@@ -5646,7 +5917,11 @@ export class App {
         </header>
 
         <div class="settings-card">
-          <div class="profiles-admin">
+          ${this.parentProgressTemplate()}
+
+          <details class="settings-section" open>
+            <summary><span>Дети</span><small>профили и очки</small></summary>
+            <div class="profiles-admin">
             <h3>Дети</h3>
             <div class="profile-admin-list">
               ${this.profiles.children
@@ -5686,7 +5961,11 @@ export class App {
               <button type="button" class="mini-btn" data-action="add-child" ${this.profiles.children.length >= MAX_PROFILES ? 'disabled' : ''}>Добавить ребёнка</button>
             </div>
             <p class="setting-note">Профилей: ${this.profiles.children.length} / ${MAX_PROFILES}. У каждого свои очки, статистика и прогресс.</p>
-          </div>
+            </div>
+          </details>
+
+          <details class="settings-section" open>
+            <summary><span>Обучение и звук</span><small>переключатели</small></summary>
 
           <label class="setting-row">
             <span class="setting-copy">
@@ -5786,7 +6065,10 @@ export class App {
               <span class="switch" aria-hidden="true"></span>
             </span>
           </label>
+          </details>
 
+          <details class="settings-section">
+            <summary><span>Голос и запись</span><small>своё поощрение</small></summary>
           <div class="voice-lab">
             <h3>Голос и поощрение</h3>
 
@@ -5843,7 +6125,10 @@ export class App {
               </span>
             </label>
           </div>
+          </details>
 
+          <details class="settings-section">
+            <summary><span>Как играть</span><small>правила кратко</small></summary>
           <div class="howto">
             <h3>Как играть</h3>
             <p>Кубик можно взять, если сверху на нём ничего не лежит и хотя бы одна длинная (левая или правая) сторона свободна. Свободные кубики яркие, закрытые — тусклые.</p>
@@ -5851,7 +6136,10 @@ export class App {
             <p>Подсказки зарабатываются звёздами: 3 звезды — +3, 2 звезды — +2, 1 звезда — +1. Одна подсказка стоит 1. Больше ${MAX_HINTS} не копится.</p>
             <p>Подробные правила — на главном экране, кнопка «Правила».</p>
           </div>
+          </details>
 
+          <details class="settings-section">
+            <summary><span>Азбука</span><small>очки и бонусы</small></summary>
           <div class="alphabet-stats">
             <h3>Азбука</h3>
             <div class="alphabet-stats-top">
@@ -5859,25 +6147,12 @@ export class App {
               <span>Бонусы: <b>${this.progress.alphabet.bonusesEarned}</b></span>
               <span>До бонуса: <b>${this.progress.alphabet.bonusProgress} / 10</b></span>
             </div>
-            <details>
-              <summary>Успеваемость по буквам</summary>
-              <table class="alphabet-stats-table">
-                <thead><tr><th>Буква</th><th>Попытки</th><th>Верно</th><th>Статус</th></tr></thead>
-                <tbody>
-                  ${ALPHABET_DATA.map((item) => {
-                    const stats = this.progress.alphabet.stats[item.letter];
-                    const attempts = stats?.attempts ?? 0;
-                    const correct = stats?.correct ?? 0;
-                    const status =
-                      correct >= 3 ? 'знаю' : attempts > 0 ? 'учим' : '—';
-                    return `<tr><td>${item.letter}</td><td>${attempts}</td><td>${correct}</td><td>${status}</td></tr>`;
-                  }).join('')}
-                </tbody>
-              </table>
-            </details>
-            <p class="setting-note">Пока один профиль. Несколько детей — следующий шаг.</p>
+            <p class="setting-note">Учебные статусы букв и освоенные слоги — в блоке «Учебный прогресс» выше.</p>
           </div>
+          </details>
 
+          <details class="settings-section">
+            <summary><span>Сброс и обновление</span><small>осторожно</small></summary>
           <div class="danger-zone">
             <button type="button" class="text-btn" data-action="reset">
               ${this.resetArmed ? 'Точно сбросить? Нажми ещё раз' : 'Сбросить прогресс'}
@@ -5889,13 +6164,17 @@ export class App {
             <span class="version-label">Версия ${APP_VERSION}</span>
             <p class="setting-note">Если открылась старая версия — нажмите «Обновить игру». Нужен интернет; прогресс сохранится.</p>
           </div>
+          </details>
 
+          <details class="settings-section">
+            <summary><span>Про голос</span><small>офлайн и локально</small></summary>
           <div class="about">
             <h3>Про голос</h3>
             <p>Игра использует локальные записи букв и слогов. Поощрение можно записать своим голосом — оно останется на устройстве. Системный голос зависит от планшета.</p>
             <p>Распознавания речи пока нет: игра не проверяет произношение, а даёт время сказать вслух. Следующий шаг — локальное распознавание речи.</p>
             <p>Версия ${APP_VERSION} · работает офлайн после установки.</p>
           </div>
+          </details>
         </div>
       </section>
     `;

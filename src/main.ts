@@ -11,6 +11,7 @@ import './styles/redball.css';
 import './styles/hub.css';
 import './styles/home-accordion.css';
 import './styles/dots.css';
+import './styles/parent-progress.css';
 
 import { App } from './app';
 
