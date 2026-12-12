@@ -32,6 +32,15 @@ export function dotsStarsForMistakes(mistakes: number): number {
   return 1;
 }
 
+/**
+ * Качество начертания для учебного прогресса: 1 звезда — 1/3, 2 — 2/3,
+ * 3 — 1. Это отдельная величина от кошелька звёзд «Точек».
+ */
+export function dotsDrawingQuality(stars: number): number {
+  if (!Number.isFinite(stars)) return 0;
+  return Math.max(0, Math.min(1, stars / 3));
+}
+
 export function validateDotsLetter(letter: DotsLetter): string | null {
   if (letter.points.length < 2) return 'Нужно хотя бы две точки';
   if (letter.edges.length < 1) return 'Нужна хотя бы одна линия';

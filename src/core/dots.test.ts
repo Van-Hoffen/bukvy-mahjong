@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DOTS_DEMOS,
+  dotsDrawingQuality,
   dotsStarsForMistakes,
   edgeKey,
   mergeDotsTemplates,
@@ -39,6 +40,15 @@ describe('«Точки»: данные и правила', () => {
     expect(dotsStarsForMistakes(1)).toBe(2);
     expect(dotsStarsForMistakes(2)).toBe(2);
     expect(dotsStarsForMistakes(3)).toBe(1);
+  });
+
+  it('качество начертания — звёзды / 3 с ограничением 0..1', () => {
+    expect(dotsDrawingQuality(3)).toBe(1);
+    expect(dotsDrawingQuality(2)).toBeCloseTo(2 / 3);
+    expect(dotsDrawingQuality(1)).toBeCloseTo(1 / 3);
+    expect(dotsDrawingQuality(0)).toBe(0);
+    expect(dotsDrawingQuality(4)).toBe(1);
+    expect(dotsDrawingQuality(Number.NaN)).toBe(0);
   });
 
   it('не принимает одну точку, петлю, дубликат и точку без линии', () => {

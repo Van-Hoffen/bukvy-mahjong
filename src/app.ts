@@ -61,6 +61,7 @@ import {
   DOTS_GATE_ANSWER,
   DOTS_ROWS,
   dotsStarsForMistakes,
+  dotsDrawingQuality,
   edgeKey,
   loadDotsTemplates,
   mergeDotsTemplates,
@@ -198,6 +199,56 @@ export function alphabetLetterStats(
     attempts: source.attempts,
     correct: source.successes,
     lastSeen: source.lastSeen ? source.lastSeen.slice(0, 10) : '',
+  };
+}
+
+/**
+ * Записывает успешное размещение букв в «Порядке». Это доказательство знания
+ * последовательности, а не прямое узнавание буквы, поэтому источник `order`,
+ * активность `alphabet-sequence`. Очки и звёзды игры не меняются.
+ */
+export function recordAlphabetOrderPlacement(
+  progress: Progress,
+  letters: readonly string[],
+  occurredAt = new Date().toISOString(),
+): Progress {
+  let learning = progress.learning;
+  for (const letter of letters) {
+    const token = letter.trim();
+    if (!token) continue;
+    learning = recordLearningEvidence(learning, {
+      token,
+      kind: 'letter',
+      source: 'order',
+      activity: 'alphabet-sequence',
+      outcome: 'success',
+      occurredAt,
+    });
+  }
+  return learning === progress.learning ? progress : { ...progress, learning };
+}
+
+/**
+ * Записывает завершённое начертание в «Точках». Качество — звёзды / 3.
+ * Кошелёк звёзд и рекорды букв меняет только `recordDotsWin`.
+ */
+export function recordDotsLetterDrawing(
+  progress: Progress,
+  letter: string,
+  stars: number,
+  occurredAt = new Date().toISOString(),
+): Progress {
+  return {
+    ...progress,
+    learning: recordLearningEvidence(progress.learning, {
+      token: letter,
+      kind: 'letter',
+      source: 'dots',
+      activity: 'letter-drawing',
+      outcome: 'success',
+      quality: dotsDrawingQuality(stars),
+      occurredAt,
+    }),
   };
 }
 
@@ -910,6 +961,10 @@ export class App {
     if (after > before) {
       const newlyPlaced = [first, index].filter(
         (position) => this.alphabetOrder[position] === target[position],
+      );
+      this.progress = recordAlphabetOrderPlacement(
+        this.progress,
+        newlyPlaced.map((position) => this.alphabetOrder[position]!),
       );
       this.sfx.knock();
       this.sfx.match();
@@ -4195,12 +4250,14 @@ export class App {
   }
 
   private finishDots(): void {
+    if (this.dotsResult) return;
     const template = this.dotsTemplate();
     const letter = this.dotsLetter;
     if (!template || !letter) return;
     const stars = dotsStarsForMistakes(this.dotsMistakes);
     const win = recordDotsWin(this.progress, letter, stars);
     this.progress.alphabet.points += win.walletAdded;
+    this.progress = recordDotsLetterDrawing(this.progress, letter, stars);
     this.progress.lastGame = 'dots';
     this.homeOpen = 'dots';
     this.persistProgress();

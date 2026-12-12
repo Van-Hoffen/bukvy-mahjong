@@ -4,6 +4,8 @@ import {
   alphabetLetterStats,
   mahjongPairEvidence,
   recordAlphabetLetterAnswer,
+  recordAlphabetOrderPlacement,
+  recordDotsLetterDrawing,
 } from '../app';
 import {
   deriveLetterContext,
@@ -189,6 +191,58 @@ describe('alphabet mode adapters', () => {
       expect(progress.learning.tokens).toEqual({});
       expect(alphabetLetterStats(progress, 'м')).toBeNull();
     }
+  });
+});
+
+describe('order and dots adapters', () => {
+  it('records one alphabet-sequence success per newly placed letter, not direct alphabet stats', () => {
+    let progress = recordAlphabetOrderPlacement(
+      createDefaultProgress(),
+      ['м', 'а'],
+      '2026-02-01T10:00:00Z',
+    );
+    for (const letter of ['м', 'а']) {
+      const token = progress.learning.tokens[learningTokenKey(letter, 'letter')];
+      expect(token.bySource.order).toMatchObject({
+        attempts: 1,
+        successes: 1,
+        mistakes: 0,
+      });
+      expect(token.bySource.alphabet).toBeUndefined();
+      expect(alphabetLetterStats(progress, letter)).toBeNull();
+    }
+    expect(progress.alphabet.points).toBe(0);
+  });
+
+  it('aggregates repeated order placements without touching rewards', () => {
+    let progress = recordAlphabetOrderPlacement(createDefaultProgress(), ['м'], '2026-02-01T10:00:00Z');
+    progress = recordAlphabetOrderPlacement(progress, ['м'], '2026-02-02T10:00:00Z');
+    const source = progress.learning.tokens[learningTokenKey('м', 'letter')].bySource.order;
+    expect(source).toMatchObject({ attempts: 2, successes: 2 });
+    expect(source.lastSeen).toBe('2026-02-02T10:00:00.000Z');
+    expect(progress.alphabet.points).toBe(0);
+    expect(progress.alphabet.bonusProgress).toBe(0);
+    expect(progress.order.bestStars).toEqual({});
+  });
+
+  it('records dots drawing quality without changing stars or wallet', () => {
+    let progress = recordDotsLetterDrawing(createDefaultProgress(), 'а', 2, '2026-02-01T10:00:00Z');
+    const source = progress.learning.tokens[learningTokenKey('а', 'letter')].bySource.dots;
+    expect(source).toMatchObject({ attempts: 1, successes: 1 });
+    expect(source.bestQuality).toBeCloseTo(2 / 3);
+    expect(progress.dots).toEqual({});
+    expect(progress.alphabet.points).toBe(0);
+  });
+
+  it('aggregates repeated dots results and keeps the best quality', () => {
+    let progress = recordDotsLetterDrawing(createDefaultProgress(), 'а', 1, '2026-02-01T10:00:00Z');
+    progress = recordDotsLetterDrawing(progress, 'а', 3, '2026-02-02T10:00:00Z');
+    const token = progress.learning.tokens[learningTokenKey('а', 'letter')];
+    expect(token.bySource.dots).toMatchObject({ attempts: 2, successes: 2 });
+    expect(token.bestQuality).toBe(1);
+    expect(token.lastSeen).toBe('2026-02-02T10:00:00.000Z');
+    expect(progress.dots).toEqual({});
+    expect(progress.alphabet.points).toBe(0);
   });
 });
 
