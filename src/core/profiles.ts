@@ -31,6 +31,8 @@ export interface ProfilesState {
   version: 1;
   activeChildId: string;
   children: ChildProfile[];
+  /** Настройки устройства/родителя, общие для всех детей. */
+  settings?: Progress['settings'];
 }
 
 const PROFILES_KEY = 'bukvy.profiles.v1';
@@ -146,7 +148,11 @@ export function loadProfiles(): ProfilesState {
           )
             ? (parsed.activeChildId as string)
             : children[0].id;
-          return { version: 1, activeChildId, children };
+          const settings =
+            parsed.settings && typeof parsed.settings === 'object'
+              ? normalizeProgress({ settings: parsed.settings }).settings
+              : children[0]?.progress.settings;
+          return { version: 1, activeChildId, children, settings };
         }
       }
     }
@@ -159,6 +165,7 @@ export function loadProfiles(): ProfilesState {
     version: 1,
     activeChildId: child.id,
     children: [child],
+    settings: child.progress.settings,
   };
 }
 
