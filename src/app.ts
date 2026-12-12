@@ -2072,6 +2072,7 @@ export class App {
           return;
         }
         this.parentFilter = filter;
+        this.parentLetter = null;
         this.sfx.select();
         this.render();
         break;
