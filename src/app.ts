@@ -458,6 +458,8 @@ export class App {
   /** Экран «Родителям»: выбранный фильтр и открытая буква. */
   private parentFilter: LetterFilter = 'all';
   private parentLetter: string | null = null;
+  private parentPane: 'children' | 'sound' | 'praise' | 'games' | 'app' =
+    'children';
 
   private miniTimer = 0;
   private miniBag: MiniGameId[] = [];
@@ -2133,6 +2135,26 @@ export class App {
         this.sfx.click();
         this.render();
         break;
+      case 'parent-pane': {
+        const pane = target.dataset.pane;
+        if (
+          pane === 'children' ||
+          pane === 'sound' ||
+          pane === 'praise' ||
+          pane === 'games' ||
+          pane === 'app'
+        ) {
+          this.parentPane = pane;
+          this.sfx.select();
+          this.render();
+          window.setTimeout(() => {
+            this.root
+              .querySelector<HTMLElement>('.settings-nav-item.is-active')
+              ?.scrollIntoView({ block: 'nearest', inline: 'center' });
+          }, 20);
+        }
+        break;
+      }
       default:
         break;
     }
@@ -2318,6 +2340,7 @@ export class App {
   private resetParentProgressState(): void {
     this.parentFilter = 'all';
     this.parentLetter = null;
+    this.parentPane = 'children';
     if (this.resetArmed) {
       this.resetArmed = false;
       window.clearTimeout(this.resetTimer);
@@ -5953,178 +5976,22 @@ export class App {
     `;
   }
 
-  private parentSettingsSectionsTemplate(): string {
-    return `
-          <details class="settings-section" open>
-            <summary><span>Звук и произношение</span><small>голос и повторы</small></summary>
-
-          <label class="setting-row">
-            <span class="setting-copy">
-              <strong>Звук и голос</strong>
-              <small>Щелчки, стук, колокольчики и произношение букв</small>
-            </span>
-            <span class="switch-wrap">
-              <input type="checkbox" data-setting="sound" ${this.settings.sound ? 'checked' : ''}>
-              <span class="switch" aria-hidden="true"></span>
-            </span>
-          </label>
-
-          <label class="setting-row">
-            <span class="setting-copy">
-              <strong>Проговаривать после пары</strong>
-              <small>Буква или слог, пауза и простое слово</small>
-            </span>
-            <span class="switch-wrap">
-              <input type="checkbox" data-setting="voice" ${this.settings.voice ? 'checked' : ''}>
-              <span class="switch" aria-hidden="true"></span>
-            </span>
-          </label>
-
-          <label class="setting-row">
-            <span class="setting-copy">
-              <strong>Просить повторить</strong>
-              <small>Показать большую букву и подождать, пока ребёнок скажет её вслух</small>
-            </span>
-            <span class="switch-wrap">
-              <input type="checkbox" data-setting="askRepeat" ${this.settings.askRepeat ? 'checked' : ''}>
-              <span class="switch" aria-hidden="true"></span>
-            </span>
-          </label>
-
-            <div class="setting-row setting-row-range">
-              <span class="setting-copy">
-                <strong>Скорость буквы</strong>
-                <small>Левее — протяжнее, правее — быстрее</small>
-              </span>
-              <div class="range-wrap">
-                <input type="range" data-setting="voiceRate" min="0.7" max="1.15" step="0.05" value="${this.settings.voiceRate.toFixed(2)}">
-                <output data-voice-rate>${this.settings.voiceRate.toFixed(2)}×</output>
-              </div>
-            </div>
-
-            <div class="voice-preview-row">
-              <button type="button" class="mini-btn" data-action="voice-preview" data-token="А" data-kind="letter">Проверить «А»</button>
-              <button type="button" class="mini-btn" data-action="voice-preview" data-token="ОН" data-kind="syllable">Проверить «ОН»</button>
-            </div>
-          </details>
-
-          <details class="settings-section">
-            <summary><span>Поощрение</span><small>фраза и запись</small></summary>
-          <div class="voice-lab">
-            <h3>Поощрение</h3>
-
-            <label class="praise-field">
-              <span class="praise-label">Фраза поощрения</span>
-              <input type="text" data-setting="praiseText" maxlength="80" value="${this.escapeHtml(this.settings.praiseText)}" placeholder="Молодец!">
-            </label>
-
-            <div class="preset-row">
-              <button type="button" class="mini-btn" data-action="praise-preset" data-text="Молодец!">Молодец!</button>
-              <button type="button" class="mini-btn" data-action="praise-preset" data-text="Умница!">Умница!</button>
-              <button type="button" class="mini-btn" data-action="praise-preset" data-text="Ты справился!">Ты справился!</button>
-              <button type="button" class="mini-btn" data-action="praise-preset" data-text="Супер!">Супер!</button>
-            </div>
-
-            <div class="praise-actions">
-              <button type="button" class="mini-btn" data-action="praise-preview">Прослушать</button>
-              <button type="button" class="mini-btn ${this.recording ? 'is-recording' : ''}" data-action="praise-record">${this.recording ? 'Стоп' : 'Записать голос'}</button>
-              ${this.settings.praiseAudio ? '<button type="button" class="mini-btn mini-btn-danger" data-action="praise-clear">Удалить запись</button>' : ''}
-            </div>
-
-            <p class="setting-note">
-              ${
-                this.settings.praiseAudio
-                  ? 'Сейчас играет ваша запись. Она хранится только на этом устройстве.'
-                  : 'Пока используется системный голос. Запишите своё поощрение: живой голос звучит теплее и не зависит от планшета.'
-              }
-            </p>
-
-            <label class="setting-row setting-row-plain">
-              <span class="setting-copy">
-                <strong>Хвалить после каждой пары</strong>
-                <small>Иначе поощрение звучит в конце уровня</small>
-              </span>
-              <span class="switch-wrap">
-                <input type="checkbox" data-setting="praiseEveryPair" ${this.settings.praiseEveryPair ? 'checked' : ''}>
-                <span class="switch" aria-hidden="true"></span>
-              </span>
-            </label>
-          </div>
-          </details>
-
-          <details class="settings-section">
-            <summary><span>Игры и подсказки</span><small>сложность и помощь</small></summary>
-
-          <label class="setting-row">
-            <span class="setting-copy">
-              <strong>Испытание с сердечками</strong>
-              <small>3 сердца. Домик без пары отнимает сердце; на нуле уровень начинается заново.</small>
-            </span>
-            <span class="switch-wrap">
-              <input type="checkbox" data-setting="strictMode" ${this.settings.strictMode ? 'checked' : ''}>
-              <span class="switch" aria-hidden="true"></span>
-            </span>
-          </label>
-
-          <label class="setting-row">
-            <span class="setting-copy">
-              <strong>Награды за звёзды в маджонге</strong>
-              <small>Подсказки и бонусы за уровни и поля. Выключите, если ребёнок зарабатывает их в азбуке.</small>
-            </span>
-            <span class="switch-wrap">
-              <input type="checkbox" data-setting="earnHintsInMahjong" ${this.settings.earnHintsInMahjong ? 'checked' : ''}>
-              <span class="switch" aria-hidden="true"></span>
-            </span>
-          </label>
-
-          <label class="setting-row">
-            <span class="setting-copy">
-              <strong>Подсказки в азбуке</strong>
-              <small>Через 3 секунды — слово, ещё через 3 — мигание буквы. Если выключить, останутся только вопросы.</small>
-            </span>
-            <span class="switch-wrap">
-              <input type="checkbox" data-setting="alphabetHints" ${this.settings.alphabetHints ? 'checked' : ''}>
-              <span class="switch" aria-hidden="true"></span>
-            </span>
-          </label>
-
-          <label class="setting-row">
-            <span class="setting-copy">
-              <strong>Номера букв в «Порядке»</strong>
-              <small>Показывать 1, 2, 3… на первом уровне. На остальных уровнях цифр нет.</small>
-            </span>
-            <span class="switch-wrap">
-              <input type="checkbox" data-setting="alphabetOrderNumbers" ${this.settings.alphabetOrderNumbers ? 'checked' : ''}>
-              <span class="switch" aria-hidden="true"></span>
-            </span>
-          </label>
-
-          <label class="setting-row">
-            <span class="setting-copy">
-              <strong>Игра-награда «Красный шарик»</strong>
-              <small>Показывать игру за очки азбуки на главном экране.</small>
-            </span>
-            <span class="switch-wrap">
-              <input type="checkbox" data-setting="redBallEnabled" ${this.settings.redBallEnabled ? 'checked' : ''}>
-              <span class="switch" aria-hidden="true"></span>
-            </span>
-          </label>
-
-          <label class="setting-row">
-            <span class="setting-copy">
-              <strong>Режим отладки</strong>
-              <small>Открыть все уровни, «Забег» и «Красный шарик» без затрат. Для проверки контента.</small>
-            </span>
-            <span class="switch-wrap">
-              <input type="checkbox" data-setting="debugMode" ${this.settings.debugMode ? 'checked' : ''}>
-              <span class="switch" aria-hidden="true"></span>
-            </span>
-          </label>
-          </details>
-    `;
+  private parentPaneTemplate(): string {
+    switch (this.parentPane) {
+      case 'sound':
+        return this.parentSoundPaneTemplate();
+      case 'praise':
+        return this.parentPraisePaneTemplate();
+      case 'games':
+        return this.parentGamesPaneTemplate();
+      case 'app':
+        return this.parentAppPaneTemplate();
+      default:
+        return this.parentChildrenPaneTemplate();
+    }
   }
 
-  private settingsTemplate(): string {
+  private parentChildrenPaneTemplate(): string {
     const children = this.profiles.children
       .map((child) => {
         const cards = buildLetterCards(child.progress.learning);
@@ -6148,14 +6015,244 @@ export class App {
         `;
       })
       .join('');
+    return `
+      <div class="parent-home-head">
+        <div>
+          <span class="parent-kicker">Дети</span>
+          <h3>Анкеты детей</h3>
+        </div>
+        <span class="parent-home-count">${this.profiles.children.length} / ${MAX_PROFILES}</span>
+      </div>
+      <p class="parent-home-lead">Учебный прогресс хранится в анкете каждого ребёнка отдельно. Общие настройки устройства — в меню слева.</p>
+      <div class="parent-child-grid">${children}</div>
+      <div class="profile-add parent-add-child">
+        <h4>Добавить ребёнка</h4>
+        <input type="text" data-setting="newChildName" maxlength="20" value="${this.escapeHtml(this.newChildName)}" placeholder="Имя ребёнка">
+        <div class="avatar-picker">
+          ${PROFILE_AVATARS.map(
+            (avatar) =>
+              `<button type="button" class="avatar-choice ${this.newChildAvatar === avatar ? 'is-active' : ''}" data-action="new-child-avatar" data-avatar="${avatar}" aria-label="Аватар ${avatar}">${avatar}</button>`,
+          ).join('')}
+        </div>
+        <button type="button" class="mini-btn" data-action="add-child" ${this.profiles.children.length >= MAX_PROFILES ? 'disabled' : ''}>Добавить ребёнка</button>
+      </div>
+    `;
+  }
 
+  private parentSoundPaneTemplate(): string {
+    return `
+      <div class="settings-pane-head">
+        <h3>Звук и произношение</h3>
+        <p>Голос, повторы и скорость звучания букв.</p>
+      </div>
+      <label class="setting-row">
+        <span class="setting-copy">
+          <strong>Звук и голос</strong>
+          <small>Щелчки, стук, колокольчики и произношение букв</small>
+        </span>
+        <span class="switch-wrap">
+          <input type="checkbox" data-setting="sound" ${this.settings.sound ? 'checked' : ''}>
+          <span class="switch" aria-hidden="true"></span>
+        </span>
+      </label>
+      <label class="setting-row">
+        <span class="setting-copy">
+          <strong>Проговаривать после пары</strong>
+          <small>Буква или слог, пауза и простое слово</small>
+        </span>
+        <span class="switch-wrap">
+          <input type="checkbox" data-setting="voice" ${this.settings.voice ? 'checked' : ''}>
+          <span class="switch" aria-hidden="true"></span>
+        </span>
+      </label>
+      <label class="setting-row">
+        <span class="setting-copy">
+          <strong>Просить повторить</strong>
+          <small>Показать большую букву и подождать, пока ребёнок скажет её вслух</small>
+        </span>
+        <span class="switch-wrap">
+          <input type="checkbox" data-setting="askRepeat" ${this.settings.askRepeat ? 'checked' : ''}>
+          <span class="switch" aria-hidden="true"></span>
+        </span>
+      </label>
+      <div class="setting-row setting-row-range">
+        <span class="setting-copy">
+          <strong>Скорость буквы</strong>
+          <small>Левее — протяжнее, правее — быстрее</small>
+        </span>
+        <div class="range-wrap">
+          <input type="range" data-setting="voiceRate" min="0.7" max="1.15" step="0.05" value="${this.settings.voiceRate.toFixed(2)}">
+          <output data-voice-rate>${this.settings.voiceRate.toFixed(2)}×</output>
+        </div>
+      </div>
+      <div class="voice-preview-row">
+        <button type="button" class="mini-btn" data-action="voice-preview" data-token="А" data-kind="letter">Проверить «А»</button>
+        <button type="button" class="mini-btn" data-action="voice-preview" data-token="ОН" data-kind="syllable">Проверить «ОН»</button>
+      </div>
+    `;
+  }
+
+  private parentPraisePaneTemplate(): string {
+    return `
+      <div class="settings-pane-head">
+        <h3>Поощрение</h3>
+        <p>Что ребёнок слышит после пары или в конце уровня.</p>
+      </div>
+      <div class="voice-lab">
+        <label class="praise-field">
+          <span class="praise-label">Фраза поощрения</span>
+          <input type="text" data-setting="praiseText" maxlength="80" value="${this.escapeHtml(this.settings.praiseText)}" placeholder="Молодец!">
+        </label>
+        <div class="preset-row">
+          <button type="button" class="mini-btn" data-action="praise-preset" data-text="Молодец!">Молодец!</button>
+          <button type="button" class="mini-btn" data-action="praise-preset" data-text="Умница!">Умница!</button>
+          <button type="button" class="mini-btn" data-action="praise-preset" data-text="Ты справился!">Ты справился!</button>
+          <button type="button" class="mini-btn" data-action="praise-preset" data-text="Супер!">Супер!</button>
+        </div>
+        <div class="praise-actions">
+          <button type="button" class="mini-btn" data-action="praise-preview">Прослушать</button>
+          <button type="button" class="mini-btn ${this.recording ? 'is-recording' : ''}" data-action="praise-record">${this.recording ? 'Стоп' : 'Записать голос'}</button>
+          ${this.settings.praiseAudio ? '<button type="button" class="mini-btn mini-btn-danger" data-action="praise-clear">Удалить запись</button>' : ''}
+        </div>
+        <p class="setting-note">
+          ${
+            this.settings.praiseAudio
+              ? 'Сейчас играет ваша запись. Она хранится только на этом устройстве.'
+              : 'Пока используется системный голос. Запишите своё поощрение: живой голос звучит теплее и не зависит от планшета.'
+          }
+        </p>
+        <label class="setting-row setting-row-plain">
+          <span class="setting-copy">
+            <strong>Хвалить после каждой пары</strong>
+            <small>Иначе поощрение звучит в конце уровня</small>
+          </span>
+          <span class="switch-wrap">
+            <input type="checkbox" data-setting="praiseEveryPair" ${this.settings.praiseEveryPair ? 'checked' : ''}>
+            <span class="switch" aria-hidden="true"></span>
+          </span>
+        </label>
+      </div>
+    `;
+  }
+
+  private parentGamesPaneTemplate(): string {
+    return `
+      <div class="settings-pane-head">
+        <h3>Игры и подсказки</h3>
+        <p>Сложность, помощь и доступность игр.</p>
+      </div>
+      <label class="setting-row">
+        <span class="setting-copy">
+          <strong>Испытание с сердечками</strong>
+          <small>3 сердца. Домик без пары отнимает сердце; на нуле уровень начинается заново.</small>
+        </span>
+        <span class="switch-wrap">
+          <input type="checkbox" data-setting="strictMode" ${this.settings.strictMode ? 'checked' : ''}>
+          <span class="switch" aria-hidden="true"></span>
+        </span>
+      </label>
+      <label class="setting-row">
+        <span class="setting-copy">
+          <strong>Награды за звёзды в маджонге</strong>
+          <small>Подсказки и бонусы за уровни и поля. Выключите, если ребёнок зарабатывает их в азбуке.</small>
+        </span>
+        <span class="switch-wrap">
+          <input type="checkbox" data-setting="earnHintsInMahjong" ${this.settings.earnHintsInMahjong ? 'checked' : ''}>
+          <span class="switch" aria-hidden="true"></span>
+        </span>
+      </label>
+      <label class="setting-row">
+        <span class="setting-copy">
+          <strong>Подсказки в азбуке</strong>
+          <small>Через 3 секунды — слово, ещё через 3 — мигание буквы. Если выключить, останутся только вопросы.</small>
+        </span>
+        <span class="switch-wrap">
+          <input type="checkbox" data-setting="alphabetHints" ${this.settings.alphabetHints ? 'checked' : ''}>
+          <span class="switch" aria-hidden="true"></span>
+        </span>
+      </label>
+      <label class="setting-row">
+        <span class="setting-copy">
+          <strong>Номера букв в «Порядке»</strong>
+          <small>Показывать 1, 2, 3… на первом уровне. На остальных уровнях цифр нет.</small>
+        </span>
+        <span class="switch-wrap">
+          <input type="checkbox" data-setting="alphabetOrderNumbers" ${this.settings.alphabetOrderNumbers ? 'checked' : ''}>
+          <span class="switch" aria-hidden="true"></span>
+        </span>
+      </label>
+      <label class="setting-row">
+        <span class="setting-copy">
+          <strong>Игра-награда «Красный шарик»</strong>
+          <small>Показывать игру за очки азбуки на главном экране.</small>
+        </span>
+        <span class="switch-wrap">
+          <input type="checkbox" data-setting="redBallEnabled" ${this.settings.redBallEnabled ? 'checked' : ''}>
+          <span class="switch" aria-hidden="true"></span>
+        </span>
+      </label>
+      <label class="setting-row">
+        <span class="setting-copy">
+          <strong>Режим отладки</strong>
+          <small>Открыть все уровни, «Забег» и «Красный шарик» без затрат. Для проверки контента.</small>
+        </span>
+        <span class="switch-wrap">
+          <input type="checkbox" data-setting="debugMode" ${this.settings.debugMode ? 'checked' : ''}>
+          <span class="switch" aria-hidden="true"></span>
+        </span>
+      </label>
+    `;
+  }
+
+  private parentAppPaneTemplate(): string {
+    return `
+      <div class="settings-pane-head">
+        <h3>Приложение</h3>
+        <p>Версия, обновление и локальность данных.</p>
+      </div>
+      <div class="update-zone">
+        <button type="button" class="mini-btn" data-action="force-update">Обновить игру</button>
+        <span class="version-label">Версия ${APP_VERSION}</span>
+        <p class="setting-note">Если открылась старая версия — нажмите «Обновить игру». Нужен интернет; прогресс сохранится.</p>
+      </div>
+      <div class="about">
+        <h3>Про голос</h3>
+        <p>Игра использует локальные записи букв и слогов. Поощрение можно записать своим голосом — оно останется на устройстве. Системный голос зависит от планшета.</p>
+        <p>Распознавания речи пока нет: игра не проверяет произношение, а даёт время сказать вслух. Следующий шаг — локальное распознавание речи.</p>
+        <p>Версия ${APP_VERSION} · работает офлайн после установки.</p>
+      </div>
+    `;
+  }
+
+  private settingsTemplate(): string {
+    const panes = [
+      ['children', 'Дети', 'профили и прогресс'],
+      ['sound', 'Звук и речь', 'голос и повторы'],
+      ['praise', 'Поощрение', 'фраза и запись'],
+      ['games', 'Игры', 'сложность и подсказки'],
+      ['app', 'Приложение', 'версия и данные'],
+    ] as const;
+    const nav = panes
+      .map(
+        ([id, label, meta]) => `
+          <button type="button" class="settings-nav-item ${
+            this.parentPane === id ? 'is-active' : ''
+          }" data-action="parent-pane" data-pane="${id}" aria-current="${
+            this.parentPane === id ? 'page' : 'false'
+          }">
+            <span>${label}</span>
+            <small>${meta}</small>
+          </button>
+        `,
+      )
+      .join('');
     return `
       <section class="screen settings-screen parent-home-screen">
         <header class="topbar">
           <button type="button" class="icon-btn" data-action="home" aria-label="Домой">${icon('home')}</button>
           <div class="topbar-title">
             <h2>Родителям</h2>
-            <span>дети и учебный прогресс</span>
+            <span>дети, звук и настройки</span>
           </div>
           <div class="alphabet-top-actions">
             <button type="button" class="icon-btn" data-action="fullscreen" aria-label="Во весь экран" title="Во весь экран">${icon('expand')}</button>
@@ -6163,45 +6260,9 @@ export class App {
           </div>
         </header>
 
-        <div class="settings-card parent-home-card">
-          <div class="parent-home-head">
-            <div>
-              <span class="parent-kicker">Дети</span>
-              <h3>Анкеты детей</h3>
-            </div>
-            <span class="parent-home-count">${this.profiles.children.length} / ${MAX_PROFILES}</span>
-          </div>
-          <p class="parent-home-lead">Учебный прогресс, буквы, слоги и настройки живут в анкете каждого ребёнка отдельно.</p>
-          <div class="parent-child-grid">${children}</div>
-
-          <div class="profile-add parent-add-child">
-            <h4>Добавить ребёнка</h4>
-            <input type="text" data-setting="newChildName" maxlength="20" value="${this.escapeHtml(this.newChildName)}" placeholder="Имя ребёнка">
-            <div class="avatar-picker">
-              ${PROFILE_AVATARS.map(
-                (avatar) =>
-                  `<button type="button" class="avatar-choice ${this.newChildAvatar === avatar ? 'is-active' : ''}" data-action="new-child-avatar" data-avatar="${avatar}" aria-label="Аватар ${avatar}">${avatar}</button>`,
-              ).join('')}
-            </div>
-            <button type="button" class="mini-btn" data-action="add-child" ${this.profiles.children.length >= MAX_PROFILES ? 'disabled' : ''}>Добавить ребёнка</button>
-          </div>
-
-          ${this.parentSettingsSectionsTemplate()}
-
-          <details class="settings-section">
-            <summary><span>Приложение</span><small>версия и обновление</small></summary>
-            <div class="update-zone">
-              <button type="button" class="mini-btn" data-action="force-update">Обновить игру</button>
-              <span class="version-label">Версия ${APP_VERSION}</span>
-              <p class="setting-note">Если открылась старая версия — нажмите «Обновить игру». Нужен интернет; прогресс сохранится.</p>
-            </div>
-            <div class="about">
-              <h3>Про голос</h3>
-              <p>Игра использует локальные записи букв и слогов. Поощрение можно записать своим голосом — оно останется на устройстве. Системный голос зависит от планшета.</p>
-              <p>Распознавания речи пока нет: игра не проверяет произношение, а даёт время сказать вслух. Следующий шаг — локальное распознавание речи.</p>
-              <p>Версия ${APP_VERSION} · работает офлайн после установки.</p>
-            </div>
-          </details>
+        <div class="settings-shell parent-settings-shell">
+          <nav class="settings-nav" aria-label="Разделы настроек">${nav}</nav>
+          <div class="settings-pane parent-home-card">${this.parentPaneTemplate()}</div>
         </div>
       </section>
     `;
