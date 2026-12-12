@@ -66,7 +66,7 @@
 - `src/core/learning-progress.test.ts`, `parent-progress.test.ts`,
   `storage.test.ts` — контракт, нормализация, миграция, контекст, статусы,
   фильтры, итоги.
-- `npm test` — **15 файлов / 147 тестов**; `npm run build` — **688 entries
-  (8885.32 KiB)**.
+- `npm test` — **15 файлов / 148 тестов**; `npm run build` — **688 entries
+  (8885.65 KiB)**.
 - Playwright 1280×800, 1024×600, 844×390, 390×844 — без overflow и ошибок
   консоли.
