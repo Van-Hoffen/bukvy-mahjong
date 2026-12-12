@@ -1,12 +1,13 @@
 # Буквы — docs map
 
-**Updated:** 2026-12-08
+**Updated:** 2026-12-12
 
 | Page | Role |
 |------|------|
 | [[STATUS]] | current truth (version, stage, evidence) |
 | [[log]] | append-only event log |
 | [[PIPELINE]] | approved agent pipeline (hybrid, L1) |
+| [[learning-progress]] | учебный прогресс: контракт, источники, статусы, миграция, родительский экран |
 | [[words]] | word/variant tables and audio links |
 | [[minigames]] | five mini-games and rules |
 | [[voice-plan]] | voice roadmap and ASR criteria |

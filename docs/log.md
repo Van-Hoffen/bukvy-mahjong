@@ -793,3 +793,47 @@ npm run preview
   0.20.0 (commit `d663b43`, asset `index-FQ1JYwTz.js`).
 - Rationale — `docs/decisions/2026-12-08-art-pack.md`; сессия —
   `docs/sessions/2026-12-08-art-pack-16.md`.
+
+## 2026-12-12 — v0.21.0: учебный прогресс и родительский экран
+
+- **Новый агрегат `progress.learning`.** `LearningEvidence` (`token`, `kind`
+  letter/syllable/word, `source`, `activity`, `outcome`, `quality`, `metadata`,
+  `occurredAt`) пишется только через `recordLearningEvidence`; ключи
+  kind-aware — `letter:М`, `syllable:МА`, `word:МА`; границы 512 токенов,
+  32 источника на токен, 512 пар; `lastSeen` монотонен, `bestQuality` — максимум.
+- **Прямое узнавание отделено от контекста.** `directSuccesses` растёт только от
+  `letter-recognition` / `picture-letter-recognition` (режимы 2/3 азбуки).
+  Режим 1 событий не даёт; режим 4 остаётся выключенным. «Порядок»
+  (`alphabet-sequence`), «Точки» (`letter-drawing`, `quality = звёзды/3`),
+  слоги и слова дают контекст и сами по себе оставляют статус «знакомится».
+- **Маджонг по фактическим лицам пары.** `mahjongPairEvidence` различает
+  `letter-pair`, `syllable-pair`, `word-pair`, `word-picture-match`;
+  «картинка + картинка» не даёт события. `readingSuccesses` — только
+  `word-pair`/`word-picture-match` при `kind = 'word'`. Награды «Точек» и
+  «Порядка» не менялись.
+- **Статусы:** не знакомится / знакомится / узнаёт / закрепляет / уверенно
+  знает; пороги 5 успехов и 2 источника; без `directSuccesses` — «знакомится».
+- **Миграция.** `alphabet.stats` переносится только в `letter`-токены (источник
+  `alphabet`, `directSuccesses = correct`); слоги и слова из старой таблицы не
+  выводятся; подсказки азбуки читают источник `alphabet` как раньше.
+- **Родительский экран «Что уже получается»:** сводка по пяти статусам, итоги
+  (прямое узнавание, слоги, слова, «слово + картинка», «Порядок», «Точки»),
+  фильтры, 33 карточки, деталь буквы с разбивкой по источникам (включая будущие
+  ключи), слоги и слова с буквой, освоенные токены; настройки в `<details>`;
+  старая таблица удалена.
+- Модель — `src/core/learning-progress.ts`, сводки — `src/core/parent-progress.ts`,
+  хранение — `src/core/storage.ts`, адаптеры/UI — `src/app.ts`, стили —
+  `src/styles/parent-progress.css`.
+- Проверки: `npm test` — **15 файлов / 147 тестов**; `npm run build` — успешно,
+  precache **688 entries (8885.17 KiB)**. Playwright 1280×800, 1024×600,
+  844×390, 390×844: сводка, карточки, фильтр, деталь, секции настроек; без
+  горизонтального overflow и ошибок консоли. Скриншоты
+  `docs/screens/parent-progress.webp`, `docs/screens/parent-letter.webp`.
+- Ветка `learning-progress`, коммиты `db74272`, `723107d`, `9b0ac9c`,
+  `119ccb3`, `d407ed9`, `e5e118d`, `e6e397e`, `f80c1da`, `599cd7f`, `804a93a`,
+  `6285337`. Живой `main` — 0.20.0; 0.21.0 не смержена и не опубликована.
+  Предпросмотр — `http://192.168.1.107:5174/` (dev-сервер из worktree,
+  локальная сеть).
+- Rationale — `docs/decisions/2026-12-12-learning-progress-contract.md`;
+  сессия — `docs/sessions/2026-12-12-learning-progress.md`; ТЗ —
+  `docs/learning-progress.md`.

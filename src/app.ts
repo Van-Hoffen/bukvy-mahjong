@@ -309,7 +309,7 @@ const PARENT_SOURCE_LABELS: Record<string, string> = {
   dots: 'Точки',
 };
 
-const APP_VERSION = '0.20.0';
+const APP_VERSION = '0.21.0';
 
 const MINI_LETTERS = ['А', 'О', 'М', 'У', 'С', 'К', 'П', 'Н', 'Т', 'Р', 'И', 'Л'];
 
