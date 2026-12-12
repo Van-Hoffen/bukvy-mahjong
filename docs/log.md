@@ -825,7 +825,7 @@ npm run preview
   хранение — `src/core/storage.ts`, адаптеры/UI — `src/app.ts`, стили —
   `src/styles/parent-progress.css`.
 - Проверки: `npm test` — **15 файлов / 147 тестов**; `npm run build` — успешно,
-  precache **688 entries (8885.17 KiB)**. Playwright 1280×800, 1024×600,
+  precache **688 entries (8885.32 KiB)**. Playwright 1280×800, 1024×600,
   844×390, 390×844: сводка, карточки, фильтр, деталь, секции настроек; без
   горизонтального overflow и ошибок консоли. Скриншоты
   `docs/screens/parent-progress.webp`, `docs/screens/parent-letter.webp`.
