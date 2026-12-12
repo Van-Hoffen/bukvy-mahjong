@@ -22,6 +22,8 @@ export class Voice {
   private rate: number;
   private readonly format: 'ogg' | 'mp3';
   private readonly base: string;
+  /** Эпоха воспроизведения: растёт при остановке и начале новой последовательности. */
+  private epoch = 0;
 
   constructor(enabled = true, rate = 0.9) {
     this.enabled = enabled;
@@ -41,6 +43,14 @@ export class Voice {
   }
 
   stop(): void {
+    // Отменяем незавершённые последовательности (буква → слово), чтобы
+    // «хвост» предыдущей партии не произносился после закрытия окна.
+    this.epoch += 1;
+    this.pauseCurrent();
+  }
+
+  /** Гасит текущий клип, не отменяя последовательность (старт следующего шага). */
+  private pauseCurrent(): void {
     if (this.current) {
       this.current.pause();
       this.current.currentTime = 0;
@@ -62,15 +72,19 @@ export class Voice {
     kind: SpeechKind,
     hint?: WordHint,
   ): Promise<void> {
+    // Новая последовательность отменяет все предыдущие.
+    const epoch = ++this.epoch;
     if (kind === 'word' && hint?.audio) {
       await this.speakWord(hint.audio, hint.word);
       return;
     }
 
     await this.speakToken(token, kind);
+    if (this.epoch !== epoch) return;
     if (kind === 'word') return;
     if (!hint?.audio) return;
     await new Promise((resolve) => window.setTimeout(resolve, 420));
+    if (this.epoch !== epoch) return;
     await this.speakWord(hint.audio, hint.word);
   }
 
@@ -121,7 +135,7 @@ export class Voice {
   ): Promise<void> {
     if (!this.enabled) return Promise.resolve();
 
-    this.stop();
+    this.pauseCurrent();
     const audio = new Audio(url);
     audio.preload = 'auto';
     audio.playbackRate = rate;
